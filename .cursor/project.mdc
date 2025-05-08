@@ -1,0 +1,33 @@
+---
+description: 
+globs: 
+---
+---
+description:
+globs:
+alwaysApply: false
+---
+# TMS Project
+
+This is a fullstack project with:
+
+## Frontend
+- Located in the `/frontend` directory
+- Uses React with TypeScript
+- Includes UI components with Chakra UI
+
+## Backend
+- Located in the `/backend` directory
+
+## Project Structure
+- The frontend and backend communicate via REST API
+- Authentication is implemented using JWT
+- Arabic language support is included in the UI
+
+## Development Workflow
+- Use npm commands to run the project
+- Frontend and backend can be run separately or together
+
+## Package manager
+ -backend using uv
+ -frontend using npm

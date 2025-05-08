@@ -170,3 +170,49 @@ The email templates are in `./backend/app/email-templates/`. Here, there are two
 Before continuing, ensure you have the [MJML extension](https://marketplace.visualstudio.com/items?itemName=attilabuti.vscode-mjml) installed in your VS Code.
 
 Once you have the MJML extension installed, you can create a new email template in the `src` directory. After creating the new email template and with the `.mjml` file open in your editor, open the command palette with `Ctrl+Shift+P` and search for `MJML: Export to HTML`. This will convert the `.mjml` file to a `.html` file and now you can save it in the build directory.
+
+## Logging
+
+The application uses a custom logging system that logs to both the console and files. Log files are stored in the `logs` directory and automatically rotated when they reach 10MB in size (keeping 5 backups).
+
+### Configuration
+
+The log level can be configured in the `.env` file with the `LOG_LEVEL` variable. Available levels are:
+- DEBUG
+- INFO (default)
+- WARNING
+- ERROR
+- CRITICAL
+
+### Usage
+
+To use the logger in your code, import it from the core module:
+
+```python
+from app.core.logger import get_logger
+
+# Create a logger for your module
+logger = get_logger(__name__)
+
+# Use the logger
+logger.debug("Debug message")
+logger.info("Info message")
+logger.warning("Warning message")
+logger.error("Error message")
+logger.critical("Critical message")
+```
+
+For application-wide logging, you can import the pre-configured app_logger:
+
+```python
+from app.core.logger import app_logger
+
+app_logger.info("Application info message")
+```
+
+### Log Output
+
+Logs include timestamp, logger name, log level, and message:
+```
+2023-08-10 15:30:45 - app.api.endpoints.users - INFO - User login successful: user@example.com
+```

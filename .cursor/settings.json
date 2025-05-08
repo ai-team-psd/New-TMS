@@ -1,0 +1,5 @@
+{
+    "projectType": "fullstack",
+    "frontendDir": "frontend",
+    "backendDir": "backend"
+  }

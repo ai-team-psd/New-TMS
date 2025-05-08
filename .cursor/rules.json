@@ -1,0 +1,63 @@
+{
+    "rules": [
+      {
+        "name": "frontend-components",
+        "pattern": "frontend/src/components/**/*.tsx",
+        "description": "React components for the frontend UI"
+      },
+      {
+        "name": "frontend-pages",
+        "pattern": "frontend/src/pages/**/*.tsx",
+        "description": "Page components that use the router"
+      },
+      {
+        "name": "backend-routes",
+        "pattern": "backend/app/api/**/*.py",
+        "description": "Backend API routes and controllers"
+      },
+      {
+        "name": "backend-models",
+        "pattern": "backend/app/models/**/*.py",
+        "description": "Database models and schemas"
+      },
+      {
+        "name": "config-files",
+        "pattern": "**/*.json",
+        "description": "Configuration files for the application"
+      },
+      {
+        "name": "documentation",
+        "pattern": "**/*.md",
+        "description": "Project documentation files"
+      },
+      {
+        "name": "tests",
+        "pattern": "**/*.test.{ts,tsx,js,jsx}",
+        "description": "Test files for both frontend and backend"
+      }
+    ],
+    "ignorePatterns": [
+      "node_modules/**",
+      ".git/**",
+      "dist/**",
+      "build/**",
+      ".vscode/**"
+    ],
+    "customCommands": [
+      {
+        "name": "run-frontend",
+        "command": "cd frontend && npm run dev",
+        "description": "Start the frontend development server"
+      },
+      {
+        "name": "run-backend",
+        "command": "cd backend && .venv/bin/python fastapi run --reload app/main.py",
+        "description": "Start the backend development server"
+      },
+      {
+        "name": "test",
+        "command": "npm test",
+        "description": "Run tests for the project"
+      }
+    ]
+  }

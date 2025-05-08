@@ -1,0 +1,42 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# Development Guidelines
+
+## Code Style and Quality
+
+### Frontend
+- TypeScript is mandatory for all new code
+- Use Biome for code formatting and linting
+- Follow React best practices and hooks guidelines
+- Components should be functional and use TypeScript interfaces
+- Use OpenAPI generated types for API interactions
+
+### Backend
+- Python code must be type-annotated
+- Follow PEP 8 style guidelines
+- Use async/await for asynchronous operations
+- Database operations should use SQLModel with SQLAlchemy ORM
+- API endpoints must have OpenAPI/Swagger documentation
+
+## Testing Requirements
+- Frontend tests use Playwright ([frontend/playwright.config.ts](mdc:frontend/playwright.config.ts))
+- Backend tests should achieve high coverage
+- Integration tests are required for API endpoints
+- E2E tests should cover critical user journeys
+
+## Git Workflow
+- Feature branches should branch from main
+- Commits must be signed
+- Pre-commit hooks are enforced ([.pre-commit-config.yaml](mdc:.pre-commit-config.yaml))
+- Pull requests require passing CI checks
+- Security scanning is mandatory ([SECURITY.md](mdc:SECURITY.md))
+
+## Local Development
+- Use Docker Compose for local development
+- Frontend hot-reload is enabled by default
+- Backend runs with auto-reload in development
+- Database migrations must be reversible
+- Local development setup is documented in [development.md](mdc:development.md)

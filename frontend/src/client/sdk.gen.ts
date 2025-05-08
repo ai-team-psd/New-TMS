@@ -4,6 +4,24 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
+  AnprReadAnprMinutelyData,
+  AnprReadAnprMinutelyResponse,
+  AnprReadAnprHourlyData,
+  AnprReadAnprHourlyResponse,
+  AnprReadAnprDailyData,
+  AnprReadAnprDailyResponse,
+  AnprReadAnprMinutelyByCamNumberData,
+  AnprReadAnprMinutelyByCamNumberResponse,
+  CamerasReadCamerasData,
+  CamerasReadCamerasResponse,
+  CamerasCreateCameraData,
+  CamerasCreateCameraResponse,
+  CamerasReadCameraData,
+  CamerasReadCameraResponse,
+  CamerasUpdateCameraData,
+  CamerasUpdateCameraResponse,
+  CamerasDeleteCameraData,
+  CamerasDeleteCameraResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
   ItemsCreateItemData,
@@ -23,6 +41,8 @@ import type {
   LoginResetPasswordResponse,
   LoginRecoverPasswordHtmlContentData,
   LoginRecoverPasswordHtmlContentResponse,
+  PrivateCreateUserData,
+  PrivateCreateUserResponse,
   UsersReadUsersData,
   UsersReadUsersResponse,
   UsersCreateUserData,
@@ -45,6 +65,233 @@ import type {
   UtilsTestEmailResponse,
   UtilsHealthCheckResponse,
 } from "./types.gen"
+
+export class AnprService {
+  /**
+   * Read Anpr Minutely
+   * Retrieve ANPR Minutely data.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns ANPRMinutelysPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAnprMinutely(
+    data: AnprReadAnprMinutelyData = {},
+  ): CancelablePromise<AnprReadAnprMinutelyResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/minutely",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Anpr Hourly
+   * Retrieve ANPR Minutely data.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns ANPRHourlysPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAnprHourly(
+    data: AnprReadAnprHourlyData = {},
+  ): CancelablePromise<AnprReadAnprHourlyResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/hourly",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Anpr Daily
+   * Retrieve ANPR Minutely data.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns ANPRDailysPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAnprDaily(
+    data: AnprReadAnprDailyData = {},
+  ): CancelablePromise<AnprReadAnprDailyResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/daily",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Anpr Minutely By Cam Number
+   * Retrieve ANPR Minutely data.
+   * @param data The data for the request.
+   * @param data.camNumber
+   * @param data.skip
+   * @param data.limit
+   * @returns ANPRMinutelysPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAnprMinutelyByCamNumber(
+    data: AnprReadAnprMinutelyByCamNumberData,
+  ): CancelablePromise<AnprReadAnprMinutelyByCamNumberResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/minutely/{cam_number}",
+      path: {
+        cam_number: data.camNumber,
+      },
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class CamerasService {
+  /**
+   * Read Cameras
+   * Retrieve cameras.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns CamerasPublics Successful Response
+   * @throws ApiError
+   */
+  public static readCameras(
+    data: CamerasReadCamerasData = {},
+  ): CancelablePromise<CamerasReadCamerasResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cameras/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Camera
+   * Create new camera.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns CamerasPublic Successful Response
+   * @throws ApiError
+   */
+  public static createCamera(
+    data: CamerasCreateCameraData,
+  ): CancelablePromise<CamerasCreateCameraResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/cameras/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Camera
+   * Get camera by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns CamerasPublic Successful Response
+   * @throws ApiError
+   */
+  public static readCamera(
+    data: CamerasReadCameraData,
+  ): CancelablePromise<CamerasReadCameraResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cameras/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Camera
+   * Update a camera.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns CamerasPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateCamera(
+    data: CamerasUpdateCameraData,
+  ): CancelablePromise<CamerasUpdateCameraResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/cameras/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Camera
+   * Delete a camera.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteCamera(
+    data: CamerasDeleteCameraData,
+  ): CancelablePromise<CamerasDeleteCameraResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/cameras/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
 
 export class ItemsService {
   /**
@@ -265,6 +512,30 @@ export class LoginService {
       path: {
         email: data.email,
       },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class PrivateService {
+  /**
+   * Create User
+   * Create a new user.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns UserPublic Successful Response
+   * @throws ApiError
+   */
+  public static createUser(
+    data: PrivateCreateUserData,
+  ): CancelablePromise<PrivateCreateUserResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/private/users/",
+      body: data.requestBody,
+      mediaType: "application/json",
       errors: {
         422: "Validation Error",
       },

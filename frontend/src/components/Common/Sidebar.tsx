@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { FaBars } from "react-icons/fa"
 import { FiLogOut } from "react-icons/fi"
+import { MdKeyboardArrowLeft, MdKeyboardArrowRight } from "react-icons/md"
 
 import type { UserPublic } from "@/client"
 import useAuth from "@/hooks/useAuth"
@@ -21,6 +22,11 @@ const Sidebar = () => {
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const { logout } = useAuth()
   const [open, setOpen] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(false)
+
+  const toggleCollapse = () => {
+    setIsCollapsed(prev => !prev)
+  }
 
   return (
     <>
@@ -80,15 +86,27 @@ const Sidebar = () => {
       <Box
         display={{ base: "none", md: "flex" }}
         position="sticky"
-        bg="bg.subtle"
+        bg="#1f2937"
         top={0}
-        minW="xs"
+        minW={isCollapsed ? "auto" : "170px"}
         h="100vh"
         p={4}
+        borderWidth="1px"
+        borderColor="gray.700"
       >
-        <Box w="100%">
-          <SidebarItems />
-        </Box>
+        <Flex w="100%" flexDir="column">
+          <Flex justify={isCollapsed ? "center" : "flex-end"} mb={4}>
+            <IconButton
+              aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleCollapse}
+              variant="ghost"
+              size="sm"
+            >
+              {isCollapsed ? <MdKeyboardArrowRight /> : <MdKeyboardArrowLeft />}
+            </IconButton>
+          </Flex>
+          <SidebarItems isCollapsed={isCollapsed} onClose={() => setOpen(false)}/>
+        </Flex>
       </Box>
     </>
   )
