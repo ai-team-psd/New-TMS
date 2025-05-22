@@ -5,3 +5,5 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 backend/logs/app.log*
+*.csv
+*.json
