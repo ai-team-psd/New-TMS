@@ -4,6 +4,16 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
+  AccidentsReadAccidentsData,
+  AccidentsReadAccidentsResponse,
+  AccidentsCreateAccidentData,
+  AccidentsCreateAccidentResponse,
+  AccidentsReadAccidentData,
+  AccidentsReadAccidentResponse,
+  AccidentsUpdateAccidentData,
+  AccidentsUpdateAccidentResponse,
+  AccidentsDeleteAccidentData,
+  AccidentsDeleteAccidentResponse,
   AnprReadAnprMinutelyData,
   AnprReadAnprMinutelyResponse,
   AnprReadAnprHourlyData,
@@ -22,6 +32,10 @@ import type {
   CamerasUpdateCameraResponse,
   CamerasDeleteCameraData,
   CamerasDeleteCameraResponse,
+  CamerasGetCameraByCountData,
+  CamerasGetCameraByCountResponse,
+  HistoryRoadsReadHistoryRoadsData,
+  HistoryRoadsReadHistoryRoadsResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
   ItemsCreateItemData,
@@ -43,6 +57,16 @@ import type {
   LoginRecoverPasswordHtmlContentResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
+  RoadsReadRoadsData,
+  RoadsReadRoadsResponse,
+  RoadsCreateRoadData,
+  RoadsCreateRoadResponse,
+  RoadsReadRoadData,
+  RoadsReadRoadResponse,
+  RoadsUpdateRoadData,
+  RoadsUpdateRoadResponse,
+  RoadsDeleteRoadData,
+  RoadsDeleteRoadResponse,
   UsersReadUsersData,
   UsersReadUsersResponse,
   UsersCreateUserData,
@@ -64,7 +88,138 @@ import type {
   UtilsTestEmailData,
   UtilsTestEmailResponse,
   UtilsHealthCheckResponse,
+  VehiclesReadVehiclesData,
+  VehiclesReadVehiclesResponse,
+  VehiclesCreateVehicleData,
+  VehiclesCreateVehicleResponse,
+  VehiclesReadVehicleData,
+  VehiclesReadVehicleResponse,
+  VehiclesUpdateVehicleData,
+  VehiclesUpdateVehicleResponse,
+  VehiclesDeleteVehicleData,
+  VehiclesDeleteVehicleResponse,
 } from "./types.gen"
+
+export class AccidentsService {
+  /**
+   * Read Accidents
+   * Retrieve accidents.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns AccidentsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAccidents(
+    data: AccidentsReadAccidentsData = {},
+  ): CancelablePromise<AccidentsReadAccidentsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/accidents/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Accident
+   * Create new accident.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AccidentPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAccident(
+    data: AccidentsCreateAccidentData,
+  ): CancelablePromise<AccidentsCreateAccidentResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/accidents/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Accident
+   * Get accident by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AccidentPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAccident(
+    data: AccidentsReadAccidentData,
+  ): CancelablePromise<AccidentsReadAccidentResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/accidents/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Accident
+   * Update an accident.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns AccidentPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateAccident(
+    data: AccidentsUpdateAccidentData,
+  ): CancelablePromise<AccidentsUpdateAccidentResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/accidents/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Accident
+   * Delete an accident.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAccident(
+    data: AccidentsDeleteAccidentData,
+  ): CancelablePromise<AccidentsDeleteAccidentResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/accidents/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
 
 export class AnprService {
   /**
@@ -285,6 +440,60 @@ export class CamerasService {
       url: "/api/v1/cameras/{id}",
       path: {
         id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Camera By Count
+   * Get camera by count.
+   * @param data The data for the request.
+   * @param data.camNumber
+   * @param data.filter
+   * @returns CameraChartLastHour Successful Response
+   * @throws ApiError
+   */
+  public static getCameraByCount(
+    data: CamerasGetCameraByCountData,
+  ): CancelablePromise<CamerasGetCameraByCountResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/cameras/get-camera-by-count/{cam_number}",
+      path: {
+        cam_number: data.camNumber,
+      },
+      query: {
+        filter: data.filter,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class HistoryRoadsService {
+  /**
+   * Read History Roads
+   * Retrieve history roads with optional filtering.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns HistoryRoadsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readHistoryRoads(
+    data: HistoryRoadsReadHistoryRoadsData = {},
+  ): CancelablePromise<HistoryRoadsReadHistoryRoadsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/history-roads/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
       },
       errors: {
         422: "Validation Error",
@@ -543,6 +752,127 @@ export class PrivateService {
   }
 }
 
+export class RoadsService {
+  /**
+   * Read Roads
+   * Retrieve roads.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns RoadsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readRoads(
+    data: RoadsReadRoadsData = {},
+  ): CancelablePromise<RoadsReadRoadsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Road
+   * Create new road.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns RoadsPublic Successful Response
+   * @throws ApiError
+   */
+  public static createRoad(
+    data: RoadsCreateRoadData,
+  ): CancelablePromise<RoadsCreateRoadResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Road
+   * Get road by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns RoadsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readRoad(
+    data: RoadsReadRoadData,
+  ): CancelablePromise<RoadsReadRoadResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Road
+   * Update a road.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns RoadsPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateRoad(
+    data: RoadsUpdateRoadData,
+  ): CancelablePromise<RoadsUpdateRoadResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/roads/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Road
+   * Delete a road.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteRoad(
+    data: RoadsDeleteRoadData,
+  ): CancelablePromise<RoadsDeleteRoadResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/roads/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
 export class UsersService {
   /**
    * Read Users
@@ -789,6 +1119,127 @@ export class UtilsService {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/utils/health-check/",
+    })
+  }
+}
+
+export class VehiclesService {
+  /**
+   * Read Vehicles
+   * Retrieve vehicles.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns VehiclesPublics Successful Response
+   * @throws ApiError
+   */
+  public static readVehicles(
+    data: VehiclesReadVehiclesData = {},
+  ): CancelablePromise<VehiclesReadVehiclesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Vehicle
+   * Create new vehicle.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns VehiclesPublic Successful Response
+   * @throws ApiError
+   */
+  public static createVehicle(
+    data: VehiclesCreateVehicleData,
+  ): CancelablePromise<VehiclesCreateVehicleResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/vehicles/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Vehicle
+   * Get vehicle by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns VehiclesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readVehicle(
+    data: VehiclesReadVehicleData,
+  ): CancelablePromise<VehiclesReadVehicleResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Vehicle
+   * Update a vehicle.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns VehiclesPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateVehicle(
+    data: VehiclesUpdateVehicleData,
+  ): CancelablePromise<VehiclesUpdateVehicleResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/vehicles/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Vehicle
+   * Delete a vehicle.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteVehicle(
+    data: VehiclesDeleteVehicleData,
+  ): CancelablePromise<VehiclesDeleteVehicleResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/vehicles/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
     })
   }
 }

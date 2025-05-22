@@ -89,8 +89,10 @@ def read_anpr_daily(
             .where(ANPRDaily.created_at >= cutoff_time)
             .where(ANPRDaily.cam_number == cam)
         ).first()
-        print(all_count)
-        couter += all_count.count
+        if all_count:
+            couter += all_count.count
+        else:
+            couter += 0
     return ANPRDailysPublic(data=[], count=couter)
 
 

@@ -24,3 +24,14 @@ export const useCamesDesc = (camId: string) =>{
         camDescription
     };
 };
+export const useCameraByCount = (camNumber: number, filter: string) => {
+    const { data: cameraByCount, isLoading: isLoadingCameraByCount } = useQuery({
+        queryKey: ["cameraByCount"],
+        queryFn: () => CamerasService.getCameraByCount({ camNumber, filter }),
+    });
+
+    return {
+        cameraByCount,
+        isLoadingCameraByCount
+    }
+}

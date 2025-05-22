@@ -17,10 +17,12 @@ import { Route as RecoverPasswordImport } from './routes/recover-password'
 import { Route as LoginImport } from './routes/login'
 import { Route as LayoutImport } from './routes/_layout'
 import { Route as LayoutIndexImport } from './routes/_layout/index'
+import { Route as LayoutTrafficMapImport } from './routes/_layout/traffic-map'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
-import { Route as LayoutMapsImport } from './routes/_layout/maps'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
+import { Route as LayoutCctvImport } from './routes/_layout/cctv'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
+import { Route as LayoutAccidentsImport } from './routes/_layout/accidents'
 
 // Create/Update Routes
 
@@ -54,13 +56,13 @@ const LayoutIndexRoute = LayoutIndexImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutSettingsRoute = LayoutSettingsImport.update({
-  path: '/settings',
+const LayoutTrafficMapRoute = LayoutTrafficMapImport.update({
+  path: '/traffic-map',
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutMapsRoute = LayoutMapsImport.update({
-  path: '/maps',
+const LayoutSettingsRoute = LayoutSettingsImport.update({
+  path: '/settings',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -69,8 +71,18 @@ const LayoutItemsRoute = LayoutItemsImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutCctvRoute = LayoutCctvImport.update({
+  path: '/cctv',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutAdminRoute = LayoutAdminImport.update({
   path: '/admin',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutAccidentsRoute = LayoutAccidentsImport.update({
+  path: '/accidents',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -98,20 +110,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupImport
       parentRoute: typeof rootRoute
     }
+    '/_layout/accidents': {
+      preLoaderRoute: typeof LayoutAccidentsImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/admin': {
       preLoaderRoute: typeof LayoutAdminImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/cctv': {
+      preLoaderRoute: typeof LayoutCctvImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
     }
-    '/_layout/maps': {
-      preLoaderRoute: typeof LayoutMapsImport
-      parentRoute: typeof LayoutImport
-    }
     '/_layout/settings': {
       preLoaderRoute: typeof LayoutSettingsImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/traffic-map': {
+      preLoaderRoute: typeof LayoutTrafficMapImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/': {
@@ -125,10 +145,12 @@ declare module '@tanstack/react-router' {
 
 export const routeTree = rootRoute.addChildren([
   LayoutRoute.addChildren([
+    LayoutAccidentsRoute,
     LayoutAdminRoute,
+    LayoutCctvRoute,
     LayoutItemsRoute,
-    LayoutMapsRoute,
     LayoutSettingsRoute,
+    LayoutTrafficMapRoute,
     LayoutIndexRoute,
   ]),
   LoginRoute,

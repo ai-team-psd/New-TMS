@@ -1,11 +1,11 @@
 import uuid
 from typing import Any
-
+from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException
 from sqlmodel import func, select
 
 from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
-from app.models.models import Cameras, CamerasCreate, CamerasPublic, CamerasPublics, CamerasUpdate, Message
+from app.models.models import CameraChartLastHour, Cameras, CamerasCreate, CamerasPublic, CamerasPublics, CamerasUpdate, Message, ANPRMinutely
 
 router = APIRouter(prefix="/cameras", tags=["cameras"])
 
@@ -114,3 +114,48 @@ def delete_camera(
     session.delete(camera)
     session.commit()
     return Message(message="Camera deleted successfully")
+
+
+@router.get("/get-camera-by-count/{cam_number}", response_model=CameraChartLastHour)
+def get_camera_by_count(
+    session: SessionDep,
+    cam_number: int,
+    filter: str = "last_hour"
+) -> Any:
+    """
+    Get camera by count."""
+    # if not current_user.is_superuser:
+    #     raise HTTPException(status_code=400, detail="Not enough permissions")
+
+    if filter == "last_hour":
+        total_count = 0
+        statement = (select(ANPRMinutely)
+        .where(ANPRMinutely.cam_number == cam_number)
+        .where(ANPRMinutely.created_at > datetime.fromisoformat('2025-05-05T09:49:47.886Z') - timedelta(hours=1))
+        .order_by(ANPRMinutely.created_at.desc()))
+        records = session.exec(statement).all()
+        for record in records:
+            total_count += record.count
+        return CameraChartLastHour(total_count=total_count, data=records)
+    elif filter == "evening":
+        total_count = 0
+        statement = (select(ANPRMinutely)
+        .where(ANPRMinutely.cam_number == cam_number)
+        .where(ANPRMinutely.created_at > datetime.fromisoformat('2025-05-05T09:49:47.886Z') - timedelta(hours=1))
+        .order_by(ANPRMinutely.created_at.desc()))
+        records = session.exec(statement).all()
+        for record in records:
+            total_count += record.count
+        return CameraChartLastHour(total_count=total_count, data=records)
+    elif filter == "morning":
+        total_count = 0
+        statement = (select(ANPRMinutely)
+        .where(ANPRMinutely.cam_number == cam_number)
+        .where(ANPRMinutely.created_at > datetime.fromisoformat('2025-05-05T09:49:47.886Z') - timedelta(hours=1))
+        .order_by(ANPRMinutely.created_at.desc()))
+        records = session.exec(statement).all()
+        for record in records:
+            total_count += record.count
+        return CameraChartLastHour(total_count=total_count, data=records)
+
+    return CameraChartLastHour(total_count=0, data=[])

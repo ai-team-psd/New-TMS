@@ -46,6 +46,8 @@ def update_road_data():
                         road.distance = updated_road['legs'][0]['distance']['text']
                         road.duration = updated_road['legs'][0]['duration']['text']
                         road.duration_in_traffic = updated_road['legs'][0]['duration_in_traffic']['text']
+                        road.duration_in_traffic_time = updated_road['legs'][0]['duration_in_traffic']['value']
+                        road.duration_time = updated_road['legs'][0]['duration']['value']
                         road.polyline = updated_road['overview_polyline']['points']
                         road.updated_at = datetime.now()
                         
@@ -61,6 +63,8 @@ def update_road_data():
                             distance=road.distance,
                             duration=road.duration,
                             duration_in_traffic=road.duration_in_traffic,
+                            duration_in_traffic_time=str(road.duration_in_traffic_time),
+                            duration_time=str(road.duration_time),
                             polyline=road.polyline,
                             traffic_conditions='Unknown',
                             weather_conditions='Unknown',

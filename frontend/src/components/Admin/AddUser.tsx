@@ -11,6 +11,7 @@ import {
   DialogTitle,
   Flex,
   Input,
+  NativeSelect,
   Text,
   VStack,
 } from "@chakra-ui/react"
@@ -53,6 +54,7 @@ const AddUser = () => {
       confirm_password: "",
       is_superuser: false,
       is_active: false,
+      role: "user",
     },
   })
 
@@ -166,6 +168,24 @@ const AddUser = () => {
                   placeholder="Password"
                   type="password"
                 />
+              </Field>
+              <Field
+                required
+                invalid={!!errors.role}
+                errorText={errors.role?.message}
+                label="Role"
+              >
+                <NativeSelect.Root>
+                  <NativeSelect.Field
+                    id="role"
+                    {...register("role")}
+                  >
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                    <option value="accident">Accident</option>
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
               </Field>
             </VStack>
 

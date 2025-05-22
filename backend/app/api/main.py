@@ -10,6 +10,8 @@ from app.api.routes import (
     users,
     utils,
     vehicles,
+    history_roads,
+    accidents,
 )
 from app.core.config import settings
 
@@ -22,6 +24,7 @@ api_router.include_router(anpr.router)
 api_router.include_router(cameras.router)
 api_router.include_router(vehicles.router)
 api_router.include_router(roads.router)
-
+api_router.include_router(history_roads.router)
+api_router.include_router(accidents.router)
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

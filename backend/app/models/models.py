@@ -1,3 +1,4 @@
+from enum import Enum
 import uuid
 from datetime import datetime
 
@@ -5,6 +6,20 @@ from beanie import Document
 from pydantic import EmailStr
 from sqlmodel import JSON, Column, Field, Relationship, SQLModel
 
+class AccidentStatus(str, Enum):
+    pending = "pending"
+    resolved = "resolved"
+    in_progress = "in_progress"
+    completed = "completed"
+    cancelled = "cancelled"
+
+class UserRole(str, Enum):
+    admin = "admin"
+    user = "user"
+    accident = "accident"
+    camera = "camera"
+    road = "road"
+    vehicle = "vehicle"
 
 # Shared properties
 class UserBase(SQLModel):
@@ -12,7 +27,7 @@ class UserBase(SQLModel):
     is_active: bool = True
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
-
+    role: UserRole | None = Field(default=UserRole.user)
 
 # Properties to receive via API on creation
 class UserCreate(UserBase):
@@ -272,6 +287,8 @@ class RoadsBase(SQLModel):
     distance: str = Field(max_length=50)
     duration: str = Field(max_length=50)
     duration_in_traffic: str = Field(max_length=50)
+    duration_in_traffic_time: str | None = Field(max_length=50, nullable=True, default=None)
+    duration_time: str | None = Field(max_length=50, nullable=True, default=None)
     polyline: str = Field(max_length=4000)
 
 class Roads(RoadsBase, table=True):
@@ -320,10 +337,13 @@ class HistoryRoadsBase(SQLModel):
     distance: str = Field(max_length=50)
     duration: str = Field(max_length=50)
     duration_in_traffic: str = Field(max_length=50)
+    duration_in_traffic_time: str | None = Field(max_length=50, nullable=True, default=None)
+    duration_time: str | None = Field(max_length=50, nullable=True, default=None)
     polyline: str = Field(max_length=4000)
     traffic_conditions: str = Field(max_length=255)
     weather_conditions: str = Field(max_length=255)
     source: str = Field(max_length=255)
+
     api_response: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
@@ -372,3 +392,50 @@ class HistoryRoadsUpdate(HistoryRoadsBase):
     weather_conditions: str | None = Field(default=None, max_length=255)
     source: str | None = Field(default=None, max_length=255)
     api_response: dict | None = Field(default=None)
+
+class CameraChartDataLastHour(SQLModel):
+    count: int
+    created_at: datetime
+
+class CameraChartLastHour(SQLModel):
+    total_count: int
+    data: list[CameraChartDataLastHour]
+
+class AccidentBase(SQLModel):
+    city: str | None = Field(default=None)
+    name_caller: str | None = Field(default=None)
+    phone_caller: str | None = Field(default=None)
+    number_vehicles: int | None = Field(default=None)
+    number_injury: int | None = Field(default=None)
+    number_death: int | None = Field(default=None)
+    road_name: str | None = Field(default=None)
+    latitude: float
+    longitude: float
+    description: str | None = Field(default=None)
+    responser_name: str | None = Field(default=None)
+    responser_phone: str | None = Field(default=None)
+    cad_number: str | None = Field(default=None)
+
+class Accident(AccidentBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    number_accident: int = Field(default=0)
+    status: AccidentStatus = Field(default=AccidentStatus.pending)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+    updated_at: datetime = Field(default_factory=datetime.now, index=True)
+
+class AccidentPublic(AccidentBase):
+    id: uuid.UUID
+    number_accident: int
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+class AccidentsPublic(SQLModel):
+    data: list[AccidentPublic]
+    count: int
+
+class AccidentCreate(AccidentBase):
+    pass
+
+class AccidentUpdate(AccidentBase):
+    status: str

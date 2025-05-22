@@ -5,20 +5,24 @@ import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import { FiUsers } from "react-icons/fi"
 import { 
   Home, Map, Bell, Settings, BarChart2, 
-  FileText, Camera, Leaf, Car 
+  FileText, Camera, Leaf, Car, AlertTriangle
 } from "lucide-react"
 import type { UserPublic } from "@/client"
 
 const items = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
-  { icon: Map, title: "خريطة المرور", path: "/maps" },
-  { icon: Camera, title: "الكاميرات", path: "/cameras" },
+  { icon: Map, title: "خريطة المرور", path: "/traffic-map" },
+  { icon: Camera, title: "الكاميرات", path: "/cctv" },
   { icon: Car, title: "نظام قراءة اللوحات", path: "/vehicles" },
   { icon: BarChart2, title: "التحليلات", path: "/analytics" },
   { icon: FileText, title: "التقارير", path: "/reports" },
   { icon: Leaf, title: "المراقبة البيئية", path: "/environmental-monitoring" },
   { icon: Bell, title: "الإشعارات", path: "/notifications" },
   { icon: Settings, title: "الإعدادات", path: "/settings" },
+]
+const accidentItems = [
+  { icon: Home, title: "اللوحة الرئيسية", path: "/" },
+  { icon: AlertTriangle, title: "الحوادث المرورية", path: "/accidents" }
 ]
 
 interface SidebarItemsProps {
@@ -88,9 +92,10 @@ const SidebarItems = ({ onClose, isCollapsed = false }: SidebarItemsProps) => {
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
 
   const finalItems = currentUser?.is_superuser
-    ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }]
-    : items
-
+    ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }] 
+    : currentUser?.role === "accident" ?
+      accidentItems :
+      items
   return (
     <VStack gap={1} align="stretch" py={4}>
       <NavGroup label="نظرة عامة" isCollapsed={isCollapsed} />

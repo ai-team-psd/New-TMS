@@ -4,8 +4,19 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.core.security import get_password_hash, verify_password
-from app.models.models import Item, ItemCreate, User, UserCreate, UserUpdate
-
+from app.models.models import (
+    Item, 
+    ItemCreate, 
+    User, 
+    UserCreate, 
+    UserUpdate,
+    Accident,
+)
+def autogenerate_number_accident(session: Session) -> int:
+    last_accident = session.exec(select(Accident).order_by(Accident.created_at.desc())).first()
+    if last_accident:
+        return last_accident.number_accident + 1
+    return 1
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
     db_obj = User.model_validate(

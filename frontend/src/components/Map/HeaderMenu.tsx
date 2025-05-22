@@ -29,7 +29,7 @@ export const HeaderMenu = ({setTimeFilter}: HeaderMenuProps) => {
             </Button>
           </MenuTrigger>
           <MenuContent dir="rtl">
-            <MenuItem value="last-hour" onClick={() => setTimeFilter('last-hour')}>
+            <MenuItem value="last-hour" onClick={() => setTimeFilter('last_hour')}>
               آخر ساعة
             </MenuItem>
             <MenuItem value="morning" onClick={() => setTimeFilter('morning')}>
@@ -37,9 +37,6 @@ export const HeaderMenu = ({setTimeFilter}: HeaderMenuProps) => {
             </MenuItem>
             <MenuItem value="evening" onClick={() => setTimeFilter('evening')}>
               ساعة الذروة المسائية
-            </MenuItem>
-            <MenuItem value="custom" onClick={() => setTimeFilter('custom')}>
-              تخصيص
             </MenuItem>
           </MenuContent>
         </MenuRoot>
