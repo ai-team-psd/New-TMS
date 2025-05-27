@@ -1,0 +1,179 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# TMS Domain-Specific Guidelines
+
+## Traffic Management System Overview
+
+This is a comprehensive Traffic Management System (TMS) with the following core domains:
+- Accident Management and Reporting
+- CCTV Camera Monitoring and Control
+- ANPR (Automatic Number Plate Recognition)
+- Vehicle Tracking and Management
+- Road Network Management
+- Real-time Traffic Analytics
+
+## Domain Models and Entities
+
+### Accidents Domain
+Key components in [frontend/src/components/Accidents/](mdc:frontend/src/components/Accidents):
+- Accident reporting and management
+- Geographic location mapping with Leaflet
+- Custom accident markers and visualization
+- Integration with map-based incident reporting
+
+### CCTV and Camera Management
+Components in [frontend/src/components/Cctv/](mdc:frontend/src/components/Cctv):
+- Camera status monitoring
+- Live feed integration
+- Camera positioning and coverage mapping
+- Maintenance and operational status tracking
+
+### ANPR System
+- License plate recognition and tracking
+- Vehicle identification and logging
+- Timeline analysis for vehicle movements
+- Integration with camera systems
+
+### Geographic and Mapping Features
+- RTL (Right-to-Left) map interface for Arabic regions
+- Custom tile server integration
+- Interactive map components for incident reporting
+- Geographic data visualization and analysis
+
+## Business Logic Patterns
+
+### Data Flow Architecture
+1. **Frontend Data Fetching**: Use custom hooks ([frontend/src/hooks/](mdc:frontend/src/hooks)) for API integration
+2. **Backend Processing**: API routes handle business logic and data validation
+3. **Database Operations**: Centralized CRUD operations with proper transaction handling
+4. **Real-time Updates**: WebSocket or polling for live data updates
+
+### State Management Patterns
+- **Server State**: Use React Query for caching and synchronization
+- **UI State**: Local component state for form inputs and UI interactions
+- **Global State**: Context API for user authentication and app-wide settings
+
+## API Design Patterns
+
+### RESTful Endpoints
+Follow consistent patterns for all domain endpoints:
+```
+GET    /api/v1/accidents/          # List accidents
+POST   /api/v1/accidents/          # Create accident
+GET    /api/v1/accidents/{id}      # Get specific accident
+PUT    /api/v1/accidents/{id}      # Update accident
+DELETE /api/v1/accidents/{id}      # Delete accident
+```
+
+### Geographic Data Handling
+- Use proper coordinate systems (WGS84)
+- Implement spatial queries for location-based searches
+- Handle geographic boundaries and regions
+- Support for different map projections
+
+### Real-time Data Processing
+- Implement efficient data streaming for live camera feeds
+- Use background tasks for processing ANPR data
+- Cache frequently accessed traffic data
+- Implement proper data retention policies
+
+## Security Considerations
+
+### Traffic Data Security
+- Sensitive location data requires proper access controls
+- ANPR data must comply with privacy regulations
+- Camera access should be role-based and audited
+- Implement data anonymization for analytics
+
+### API Security
+- Rate limiting for public-facing endpoints
+- Proper authentication for camera control endpoints
+- Audit logging for all administrative actions
+- Secure handling of vehicle and personal data
+
+## Performance Optimization
+
+### Map and Geographic Data
+- Implement tile caching for map performance
+- Use clustering for large numbers of markers
+- Optimize geographic queries with proper indexing
+- Implement viewport-based data loading
+
+### Real-time Data Handling
+- Use efficient data structures for live updates
+- Implement proper connection pooling for camera streams
+- Cache static reference data (roads, cameras)
+- Use background processing for heavy analytics
+
+## Integration Patterns
+
+### External Systems
+- Camera system APIs for live feeds and control
+- ANPR system integration for plate recognition
+- Traffic signal systems for coordination
+- Emergency services integration for incidents
+
+### Data Sources
+- Geographic information systems (GIS)
+- Traffic sensor networks
+- Weather data integration
+- Historical traffic patterns
+
+## Monitoring and Analytics
+
+### Traffic Metrics
+- Real-time traffic flow monitoring
+- Incident response time tracking
+- Camera uptime and performance metrics
+- ANPR accuracy and processing rates
+
+### System Health
+- API response time monitoring
+- Database performance tracking
+- Camera connectivity status
+- Data processing pipeline health
+
+## Localization and Accessibility
+
+### Arabic/RTL Support
+- RTL layout for Arabic interface
+- Proper text direction handling in maps
+- Arabic font support (Cairo family)
+- Cultural considerations for UI/UX
+
+### Accessibility
+- Screen reader support for traffic data
+- Keyboard navigation for map interfaces
+- High contrast modes for monitoring displays
+- Mobile-responsive design for field operations
+
+## Data Management
+
+### Data Retention
+- Implement proper data lifecycle management
+- Archive old incident data
+- Maintain camera footage retention policies
+- Clean up temporary processing data
+
+### Backup and Recovery
+- Regular backups of critical traffic data
+- Disaster recovery procedures
+- Data integrity verification
+- Cross-region data replication for high availability
+
+## Compliance and Regulations
+
+### Traffic Data Compliance
+- Follow local traffic data regulations
+- Implement proper data privacy controls
+- Maintain audit trails for regulatory compliance
+- Ensure data accuracy for legal proceedings
+
+### System Certification
+- Meet traffic management system standards
+- Implement required safety protocols
+- Maintain system documentation for audits
+- Follow cybersecurity frameworks for critical infrastructure

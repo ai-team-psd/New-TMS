@@ -98,6 +98,12 @@ import type {
   VehiclesUpdateVehicleResponse,
   VehiclesDeleteVehicleData,
   VehiclesDeleteVehicleResponse,
+  VehiclesExportVehiclesCsvData,
+  VehiclesExportVehiclesCsvResponse,
+  VehiclesImportVehiclesCsvData,
+  VehiclesImportVehiclesCsvResponse,
+  VehiclesUpdateVehiclesCsvData,
+  VehiclesUpdateVehiclesCsvResponse,
 } from "./types.gen"
 
 export class AccidentsService {
@@ -1237,6 +1243,84 @@ export class VehiclesService {
       path: {
         id: data.id,
       },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Export Vehicles Csv
+   * Export vehicles data to CSV format.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static exportVehiclesCsv(
+    data: VehiclesExportVehiclesCsvData = {},
+  ): CancelablePromise<VehiclesExportVehiclesCsvResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/export/csv",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Import Vehicles Csv
+   * Import vehicles data from CSV file.
+   *
+   * Args:
+   * file: CSV file containing vehicles data
+   * update_existing: If True, update existing vehicles; if False, only create new ones
+   * @param data The data for the request.
+   * @param data.formData
+   * @param data.updateExisting
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static importVehiclesCsv(
+    data: VehiclesImportVehiclesCsvData,
+  ): CancelablePromise<VehiclesImportVehiclesCsvResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/vehicles/import/csv",
+      query: {
+        update_existing: data.updateExisting,
+      },
+      formData: data.formData,
+      mediaType: "multipart/form-data",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Vehicles Csv
+   * Update existing vehicles data from CSV file.
+   * This endpoint only updates existing vehicles and does not create new ones.
+   * @param data The data for the request.
+   * @param data.formData
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static updateVehiclesCsv(
+    data: VehiclesUpdateVehiclesCsvData,
+  ): CancelablePromise<VehiclesUpdateVehiclesCsvResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/vehicles/update/csv",
+      formData: data.formData,
+      mediaType: "multipart/form-data",
       errors: {
         422: "Validation Error",
       },

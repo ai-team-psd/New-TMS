@@ -3,6 +3,7 @@ import { Outlet, createFileRoute, redirect } from "@tanstack/react-router"
 
 import Navbar from "@/components/Common/Navbar"
 import Sidebar from "@/components/Common/Sidebar"
+import { RTLBox } from "@/components/ui/rtl-box"
 import { isLoggedIn } from "@/hooks/useAuth"
 
 export const Route = createFileRoute("/_layout")({
@@ -18,15 +19,23 @@ export const Route = createFileRoute("/_layout")({
 
 function Layout() {
   return (
-    <Flex direction="column" h="100vh" dir="rtl">
-      <Navbar />
-      <Flex flex="1" overflow="hidden">
-        <Sidebar />
-        <Flex flex="1" direction="column" p={4} overflowY="auto">
-          <Outlet />
+    <RTLBox h="100vh" direction="rtl">
+      <Flex direction="column" h="100vh">
+        <Navbar />
+        <Flex flex="1" overflow="hidden">
+          <Sidebar />
+          <Flex 
+            flex="1" 
+            direction="column" 
+            p={4} 
+            overflowY="auto"
+            textAlign="right"
+          >
+            <Outlet />
+          </Flex>
         </Flex>
       </Flex>
-    </Flex>
+    </RTLBox>
   )
 }
 

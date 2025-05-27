@@ -1,0 +1,348 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Code Quality Standards
+
+## Code Formatting and Linting
+
+### Frontend Standards
+- **Biome**: Primary tool for TypeScript/JavaScript formatting and linting
+- Configuration in [frontend/biome.json](mdc:frontend/biome.json)
+- Run `npm run lint` to check and auto-fix issues
+- Pre-commit hooks enforce formatting standards
+
+### Backend Standards
+- **Ruff**: Fast Python linter and formatter
+- **MyPy**: Static type checking with strict mode
+- Configuration in [backend/pyproject.toml](mdc:backend/pyproject.toml)
+- All code must pass type checking and linting
+
+## TypeScript Standards
+
+### Type Safety Requirements
+```typescript
+// ✅ Good: Explicit interfaces and types
+interface UserData {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: Date;
+}
+
+const fetchUser = async (id: string): Promise<UserData> => {
+  // Implementation
+};
+
+// ❌ Bad: Using any or implicit types
+const fetchUser = async (id: any): Promise<any> => {
+  // Implementation
+};
+```
+
+### Import Organization
+```typescript
+// 1. External libraries
+import React from 'react';
+import { Box, Button } from '@chakra-ui/react';
+
+// 2. Internal utilities and types
+import { ApiClient } from '@/client';
+import type { UserData } from '@/types';
+
+// 3. Relative imports
+import { UserCard } from './UserCard';
+import './styles.css';
+```
+
+### Component Patterns
+```typescript
+// ✅ Preferred: Functional components with proper typing
+interface ComponentProps {
+  data: UserData[];
+  onSelect: (user: UserData) => void;
+  loading?: boolean;
+}
+
+export const UserList = ({ data, onSelect, loading = false }: ComponentProps) => {
+  // Component implementation
+};
+
+// ✅ Export with proper naming
+export default UserList;
+```
+
+## Python Standards
+
+### Type Annotations
+```python
+# ✅ Required: Full type annotations
+from typing import Optional, List
+from sqlmodel import Session
+
+async def get_users(
+    session: Session,
+    skip: int = 0,
+    limit: int = 100,
+    active_only: bool = True
+) -> List[User]:
+    """Retrieve users with pagination and filtering."""
+    # Implementation
+
+# ❌ Avoid: Missing type annotations
+def get_users(session, skip=0, limit=100):
+    # Implementation
+```
+
+### Error Handling
+```python
+# ✅ Proper exception handling
+from fastapi import HTTPException, status
+
+async def get_user_by_id(user_id: str, session: Session) -> User:
+    user = await session.get(User, user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"User with id {user_id} not found"
+        )
+    return user
+
+# ❌ Avoid: Generic exceptions
+def get_user_by_id(user_id: str, session: Session) -> User:
+    user = session.get(User, user_id)
+    if not user:
+        raise Exception("User not found")
+    return user
+```
+
+## Documentation Standards
+
+### Code Comments
+```typescript
+// ✅ Good: Explain why, not what
+// Calculate the distance using Haversine formula for accurate geographic distance
+const distance = calculateHaversineDistance(point1, point2);
+
+// ✅ Good: Document complex business logic
+// Apply traffic flow algorithm based on historical patterns
+// This accounts for rush hour multipliers and weather conditions
+const trafficFlow = calculateTrafficFlow(roadData, timeOfDay, weatherConditions);
+
+// ❌ Avoid: Obvious comments
+// Increment counter by 1
+counter++;
+```
+
+### Function Documentation
+```python
+# ✅ Required: Comprehensive docstrings
+async def process_anpr_data(
+    plate_number: str,
+    camera_id: str,
+    timestamp: datetime,
+    confidence: float
+) -> ANPRRecord:
+    """
+    Process ANPR (Automatic Number Plate Recognition) data.
+    
+    Args:
+        plate_number: The recognized license plate number
+        camera_id: Unique identifier of the camera that captured the plate
+        timestamp: When the plate was captured
+        confidence: Recognition confidence score (0.0 to 1.0)
+    
+    Returns:
+        ANPRRecord: Processed and validated ANPR record
+        
+    Raises:
+        ValidationError: If plate number format is invalid
+        CameraNotFoundError: If camera_id doesn't exist
+    """
+    # Implementation
+```
+
+## Testing Standards
+
+### Frontend Testing
+```typescript
+// ✅ Component testing with proper mocking
+import { render, screen, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
+import { UserList } from './UserList';
+
+describe('UserList', () => {
+  const mockUsers = [
+    { id: '1', name: 'John Doe', email: 'john@example.com' }
+  ];
+  
+  it('should call onSelect when user is clicked', () => {
+    const onSelect = vi.fn();
+    render(<UserList data={mockUsers} onSelect={onSelect} />);
+    
+    fireEvent.click(screen.getByText('John Doe'));
+    expect(onSelect).toHaveBeenCalledWith(mockUsers[0]);
+  });
+});
+```
+
+### Backend Testing
+```python
+# ✅ Comprehensive API testing
+import pytest
+from httpx import AsyncClient
+from app.main import app
+
+@pytest.mark.asyncio
+async def test_create_accident_report():
+    async with AsyncClient(app=app, base_url="http://test") as client:
+        accident_data = {
+            "latitude": 24.7136,
+            "longitude": 46.6753,
+            "description": "Minor collision",
+            "severity": "low"
+        }
+        
+        response = await client.post("/api/v1/accidents/", json=accident_data)
+        
+        assert response.status_code == 201
+        data = response.json()
+        assert data["latitude"] == accident_data["latitude"]
+        assert "id" in data
+```
+
+## Performance Standards
+
+### Frontend Performance
+```typescript
+// ✅ Optimize expensive operations
+import { useMemo, useCallback } from 'react';
+
+const TrafficDashboard = ({ trafficData, filters }) => {
+  // Memoize expensive calculations
+  const processedData = useMemo(() => {
+    return processTrafficData(trafficData, filters);
+  }, [trafficData, filters]);
+  
+  // Memoize event handlers
+  const handleFilterChange = useCallback((newFilters) => {
+    setFilters(newFilters);
+  }, []);
+  
+  return (
+    <Dashboard data={processedData} onFilterChange={handleFilterChange} />
+  );
+};
+```
+
+### Backend Performance
+```python
+# ✅ Efficient database queries
+from sqlmodel import select
+from sqlalchemy.orm import selectinload
+
+async def get_accidents_with_cameras(
+    session: Session,
+    limit: int = 100
+) -> List[Accident]:
+    """Efficiently load accidents with related camera data."""
+    statement = (
+        select(Accident)
+        .options(selectinload(Accident.cameras))  # Avoid N+1 queries
+        .limit(limit)
+    )
+    result = await session.exec(statement)
+    return result.all()
+```
+
+## Security Standards
+
+### Input Validation
+```python
+# ✅ Proper input validation
+from pydantic import BaseModel, validator
+import re
+
+class AccidentCreate(BaseModel):
+    latitude: float
+    longitude: float
+    description: str
+    
+    @validator('latitude')
+    def validate_latitude(cls, v):
+        if not -90 <= v <= 90:
+            raise ValueError('Latitude must be between -90 and 90')
+        return v
+    
+    @validator('description')
+    def validate_description(cls, v):
+        if len(v.strip()) < 10:
+            raise ValueError('Description must be at least 10 characters')
+        return v.strip()
+```
+
+### Authentication Patterns
+```typescript
+// ✅ Secure API calls with proper error handling
+const useSecureApiCall = () => {
+  const { token } = useAuth();
+  
+  const apiCall = useCallback(async (endpoint: string, options: RequestInit = {}) => {
+    try {
+      const response = await fetch(endpoint, {
+        ...options,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API call failed: ${response.statusText}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('API call error:', error);
+      throw error;
+    }
+  }, [token]);
+  
+  return apiCall;
+};
+```
+
+## Code Review Standards
+
+### Review Checklist
+- [ ] Code follows established patterns and conventions
+- [ ] All functions have proper type annotations/interfaces
+- [ ] Error handling is comprehensive and appropriate
+- [ ] Tests cover new functionality and edge cases
+- [ ] Documentation is updated for public APIs
+- [ ] Performance implications are considered
+- [ ] Security best practices are followed
+- [ ] No hardcoded secrets or sensitive data
+
+### Review Process
+1. **Automated Checks**: All CI checks must pass
+2. **Peer Review**: At least one team member review required
+3. **Security Review**: Required for authentication/authorization changes
+4. **Performance Review**: Required for database schema changes
+5. **Documentation Review**: Required for API changes
+
+## Continuous Improvement
+
+### Code Metrics
+- Maintain test coverage above 80%
+- Keep cyclomatic complexity under 10
+- Monitor bundle size and performance metrics
+- Track and reduce technical debt
+
+### Regular Audits
+- Monthly code quality reviews
+- Quarterly dependency updates
+- Annual security assessments
+- Performance benchmarking and optimization

@@ -1,0 +1,958 @@
+# Traffic Management System (TMS) - Cursor Rules
+
+## Project Overview
+This is a comprehensive Traffic Management System built with a modern full-stack architecture:
+- **Frontend**: TypeScript + React + Vite + Chakra UI v3
+- **Backend**: Python + FastAPI + SQLModel + PostgreSQL
+- **Deployment**: Docker Compose + Traefik
+- **Domain**: Traffic management, accident reporting, CCTV monitoring, ANPR, vehicle tracking
+
+## Architecture Guidelines
+
+### Frontend Structure
+- **Components**: Organized by domain in `frontend/src/components/` (Accidents, Cctv, Admin, Dashboard, Map, etc.)
+- **Hooks**: Custom hooks in `frontend/src/hooks/` for API integration and state management
+- **Theme**: Chakra UI v3 with RTL support and Cairo font for Arabic interface
+- **API**: OpenAPI-generated TypeScript client from `frontend/openapi.json`
+- **Maps**: React Leaflet integration with custom markers and tile server
+
+### Backend Structure
+- **API Routes**: Modularized in `backend/app/api/routes/` by domain (accidents, cameras, users, anpr, etc.)
+- **Models**: SQLModel for database models in `backend/app/models/`
+- **Dependencies**: FastAPI dependency injection in `backend/app/api/deps.py`
+- **Tasks**: Background processing in `backend/app/tasks.py`
+- **Migrations**: Alembic for database schema management
+
+## Code Quality Standards
+
+### TypeScript/Frontend
+- **Mandatory TypeScript** for all new code
+- **Biome** for linting/formatting (config: `frontend/biome.json`)
+- **Functional components** with proper TypeScript interfaces
+- **No `any` types** - use proper type annotations
+- **Import organization**: External libs → Internal utils → Relative imports
+
+### Python/Backend
+- **Full type annotations** required (mypy strict mode)
+- **Ruff** for linting/formatting (config: `backend/pyproject.toml`)
+- **Async/await** for I/O operations
+- **FastAPI patterns** with proper dependency injection
+- **Comprehensive docstrings** for all functions
+
+### Component Patterns
+```typescript
+// ✅ Preferred pattern
+interface ComponentProps {
+  data: DataType[];
+  onAction: (id: string) => void;
+  loading?: boolean;
+}
+
+export const Component = ({ data, onAction, loading = false }: ComponentProps) => {
+  // Implementation
+};
+```
+
+### API Patterns
+```python
+# ✅ Preferred pattern
+@router.get("/items/", response_model=list[ItemPublic])
+async def read_items(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_active_user),
+    skip: int = 0,
+    limit: int = 100,
+) -> list[Item]:
+    """Retrieve items with pagination."""
+    # Implementation
+```
+
+## STRICT TESTING REQUIREMENTS
+
+### Backend Testing with Pytest
+**MANDATORY DIRECTORY**: All backend tests MUST be placed in `backend/app/tests/`
+
+#### Test File Structure
+```
+backend/app/tests/
+├── conftest.py              # Shared fixtures and configuration
+├── test_api/               # API endpoint tests
+│   ├── test_accidents.py
+│   ├── test_cameras.py
+│   ├── test_users.py
+│   └── test_anpr.py
+├── test_models/            # Database model tests
+│   ├── test_accident_model.py
+│   └── test_user_model.py
+├── test_utils/             # Utility function tests
+│   └── test_helpers.py
+└── test_integration/       # Integration tests
+    └── test_full_workflow.py
+```
+
+#### Pytest Best Practices
+```python
+# ✅ Required test patterns
+import pytest
+from httpx import AsyncClient
+from sqlmodel import Session
+from app.main import app
+
+@pytest.mark.asyncio
+async def test_create_accident_report():
+    """Test accident creation with proper async/await."""
+    async with AsyncClient(app=app, base_url="http://test") as client:
+        accident_data = {
+            "latitude": 24.7136,
+            "longitude": 46.6753,
+            "description": "Minor collision",
+            "severity": "low"
+        }
+        
+        response = await client.post("/api/v1/accidents/", json=accident_data)
+        
+        assert response.status_code == 201
+        data = response.json()
+        assert data["latitude"] == accident_data["latitude"]
+        assert "id" in data
+
+# ✅ Use fixtures for database setup
+@pytest.fixture
+async def test_session():
+    """Provide test database session."""
+    # Implementation
+    
+# ✅ Test both success and error cases
+def test_invalid_accident_data():
+    """Test validation errors."""
+    # Implementation
+```
+
+#### Required Test Coverage
+- **API endpoints**: All routes in `backend/app/api/routes/`
+- **Database models**: All SQLModel classes
+- **Business logic**: Core functions and utilities
+- **Error handling**: Exception scenarios
+- **Authentication**: JWT and permission tests
+- **Minimum 80% coverage** requirement
+
+### Frontend Testing with Playwright
+**MANDATORY DIRECTORY**: All frontend tests MUST be placed in `frontend/tests/`
+
+#### Test File Structure
+```
+frontend/tests/
+├── playwright.config.ts    # Playwright configuration
+├── fixtures/              # Test fixtures and helpers
+│   └── test-helpers.ts
+├── e2e/                   # End-to-end tests
+│   ├── accidents.spec.ts
+│   ├── dashboard.spec.ts
+│   ├── login.spec.ts
+│   └── map-interactions.spec.ts
+├── component/             # Component tests
+│   ├── accident-form.spec.ts
+│   └── camera-list.spec.ts
+└── api/                   # API integration tests
+    └── accident-api.spec.ts
+```
+
+#### Playwright Best Practices
+```typescript
+// ✅ Required test patterns
+import { test, expect } from '@playwright/test';
+
+test.describe('Accident Management', () => {
+  test.beforeEach(async ({ page }) => {
+    // Setup before each test
+    await page.goto('/accidents');
+  });
+
+  test('should create new accident report', async ({ page }) => {
+    // Use web-first assertions
+    await expect(page.getByText('Add Accident')).toBeVisible();
+    
+    // Use proper locators
+    await page.getByRole('button', { name: 'Add Accident' }).click();
+    
+    // Fill form with test data
+    await page.getByLabel('Description').fill('Test accident');
+    await page.getByLabel('Latitude').fill('24.7136');
+    await page.getByLabel('Longitude').fill('46.6753');
+    
+    // Submit and verify
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByText('Accident created successfully')).toBeVisible();
+  });
+
+  test('should handle map interactions', async ({ page }) => {
+    // Test map-specific functionality
+    await page.getByTestId('map-container').click({ position: { x: 100, y: 100 } });
+    await expect(page.getByTestId('selected-coordinates')).toBeVisible();
+  });
+});
+
+// ✅ Use Page Object Model for complex interactions
+class AccidentPage {
+  constructor(private page: Page) {}
+  
+  async createAccident(data: AccidentData) {
+    // Implementation
+  }
+}
+```
+
+#### Required Test Coverage
+- **Critical user journeys**: Login, accident reporting, map interactions
+- **Component behavior**: Form validation, data display
+- **API integration**: Error handling, loading states
+- **Cross-browser testing**: Chromium, Firefox, WebKit
+- **Mobile responsiveness**: Different viewport sizes
+- **Accessibility**: Screen reader compatibility
+
+### Test Configuration Requirements
+
+#### Backend pytest.ini
+```ini
+[pytest]
+testpaths = backend/app/tests
+python_files = test_*.py
+python_classes = Test*
+python_functions = test_*
+addopts = 
+    --strict-markers
+    --strict-config
+    --cov=backend/app
+    --cov-report=html
+    --cov-report=term-missing
+    --cov-fail-under=80
+asyncio_mode = auto
+markers =
+    slow: marks tests as slow
+    integration: marks tests as integration tests
+    unit: marks tests as unit tests
+```
+
+#### Frontend playwright.config.ts
+```typescript
+import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: 'html',
+  use: {
+    baseURL: 'http://localhost:5173',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+    },
+  ],
+  webServer: {
+    command: 'npm run dev',
+    url: 'http://localhost:5173',
+    reuseExistingServer: !process.env.CI,
+  },
+});
+```
+
+### Test Execution Commands
+
+#### Backend Testing
+```bash
+# Run all backend tests
+cd backend && pytest
+
+# Run specific test file
+cd backend && pytest app/tests/test_api/test_accidents.py
+
+# Run with coverage
+cd backend && pytest --cov=app --cov-report=html
+
+# Run only unit tests
+cd backend && pytest -m unit
+
+# Run integration tests
+cd backend && pytest -m integration
+```
+
+#### Frontend Testing
+```bash
+# Run all frontend tests
+cd frontend && npx playwright test
+
+# Run specific test file
+cd frontend && npx playwright test tests/e2e/accidents.spec.ts
+
+# Run in headed mode
+cd frontend && npx playwright test --headed
+
+# Run specific browser
+cd frontend && npx playwright test --project=chromium
+
+# Debug mode
+cd frontend && npx playwright test --debug
+```
+
+## Domain-Specific Guidelines
+
+### Traffic Management Features
+- **Accidents**: Geographic mapping, incident reporting, custom markers
+- **CCTV**: Camera monitoring, live feeds, status tracking
+- **ANPR**: License plate recognition, vehicle tracking, timeline analysis
+- **Maps**: RTL interface, custom tile server, interactive components
+
+### Geographic Data
+- Use **WGS84 coordinate system**
+- Implement **spatial queries** for location-based searches
+- **Tile caching** for map performance
+- **Viewport-based data loading** for large datasets
+
+### Security Considerations
+- **Role-based access control** for camera systems
+- **ANPR data privacy compliance**
+- **Audit logging** for administrative actions
+- **Rate limiting** for public endpoints
+
+## Development Workflow
+
+### STRICT HYBRID DEVELOPMENT PROCESS
+**MANDATORY APPROACH**: Backend and Frontend MUST run locally, other services in Docker
+
+#### Developer Responsibility
+- **Developers handle**: Backend and Frontend execution locally
+- **AI Assistants**: Do NOT attempt to run backend/frontend services
+- **When needed**: AI assistants should request logs, error messages, or specific information from developers
+
+#### Required Development Setup
+```bash
+# 1. Start only infrastructure services in Docker
+docker-compose up -d db redis traefik
+
+# 2. Backend runs locally (Developer handles this)
+cd backend
+python -m venv .venv
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install -e .
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+# 3. Frontend runs locally (Developer handles this)
+cd frontend
+npm install
+npm run dev  # Runs on port 5173 with hot-reload
+```
+
+#### Services Distribution
+- **Local Development** (Developer Managed):
+  - ✅ Backend FastAPI server (port 8000) - Developer runs and monitors
+  - ✅ Frontend Vite dev server (port 5173) - Developer runs and monitors
+  
+- **Docker Containers** (AI can help manage):
+  - ✅ PostgreSQL database (port 5432)
+  - ✅ Redis cache (if used)
+  - ✅ Traefik reverse proxy
+  - ✅ Any background services
+  - ✅ External dependencies (tile server, etc.)
+
+#### AI Assistant Guidelines
+1. **DO NOT** attempt to run `uvicorn`, `npm run dev`, or similar commands
+2. **DO** help with Docker infrastructure services when needed
+3. **ASK** for logs, error messages, or console output when debugging
+4. **REQUEST** specific information: "Please share the backend logs" or "What error do you see in the frontend console?"
+5. **FOCUS** on code analysis, configuration, and infrastructure services
+6. **PROVIDE** guidance on setup commands but let developers execute them
+
+#### When AI Assistance is Needed
+```bash
+# AI can help with infrastructure
+docker-compose up -d db redis traefik
+docker-compose logs db
+docker-compose down
+
+# AI should request information for backend/frontend issues
+# "Please run the backend and share any error logs"
+# "Can you check the frontend console for errors?"
+# "Please share the output of 'npm run dev'"
+```
+
+#### Development Benefits
+- **Hot Reload**: Instant code changes for both frontend and backend
+- **Debugging**: Full IDE debugging support with breakpoints
+- **Performance**: No container overhead for active development
+- **Flexibility**: Easy dependency management and environment switching
+- **Testing**: Direct access to running services for testing
+
+#### Docker Compose Override
+Create `docker-compose.dev.yml` for development:
+```yaml
+version: '3.8'
+services:
+  # Remove backend and frontend from docker-compose
+  # Keep only infrastructure services
+  db:
+    ports:
+      - "5432:5432"
+  
+  redis:
+    ports:
+      - "6379:6379"
+  
+  traefik:
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"  # Traefik dashboard
+```
+
+#### Environment Configuration
+```bash
+# Backend .env (local development)
+DATABASE_URL=postgresql://postgres:password@localhost:5432/app
+REDIS_URL=redis://localhost:6379
+ENVIRONMENT=development
+DEBUG=true
+
+# Frontend .env.local
+VITE_API_URL=http://localhost:8000
+VITE_ENVIRONMENT=development
+```
+
+#### Strict Development Rules
+1. **DEVELOPERS run backend/frontend locally** - AI assistants do not execute these
+2. **AI assistants manage Docker infrastructure** services only
+3. **ALWAYS request logs/output** when debugging backend/frontend issues
+4. **Database MUST run in Docker** for consistency
+5. **All external services MUST run in Docker**
+6. **IDE debugging handled by developers** with AI providing guidance
+7. **Local environment variables** take precedence over Docker
+
+#### Development Commands Reference
+```bash
+# Infrastructure (AI can help with these)
+docker-compose -f docker-compose.yml -f docker-compose.dev.yml up -d db redis
+docker-compose logs db
+docker-compose down
+
+# Backend/Frontend (Developer executes, AI provides guidance)
+# cd backend && source .venv/bin/activate && uvicorn app.main:app --reload
+# cd frontend && npm run dev
+
+# Testing (Developer executes, AI analyzes results)
+# cd backend && pytest
+# cd frontend && npx playwright test
+```
+
+### Local Development
+- Use **Docker Compose** for infrastructure services only
+- Frontend hot-reload on port 5173
+- Backend auto-reload on port 8000
+- PostgreSQL on port 5432 (Docker)
+
+### Testing Requirements
+- **Playwright** for E2E testing (frontend)
+- **pytest** for backend testing
+- **80%+ test coverage** requirement
+- Test both success and error cases
+
+### Git Workflow
+- Feature branches from `main`
+- **Pre-commit hooks** enforced (`.pre-commit-config.yaml`)
+- **Signed commits** required
+- All CI checks must pass
+
+## Performance Guidelines
+
+### Frontend Optimization
+- **Memoize expensive calculations** with `useMemo`
+- **Use `useCallback`** for event handlers
+- **Code splitting** with dynamic imports
+- **Virtual scrolling** for large lists
+
+### Backend Optimization
+- **Efficient database queries** with proper indexing
+- **Connection pooling** for database operations
+- **Background tasks** for heavy processing
+- **Caching strategies** for frequently accessed data
+
+## File Organization
+
+### Key Configuration Files
+- `frontend/vite.config.ts` - Vite configuration
+- `frontend/biome.json` - Frontend linting/formatting
+- `frontend/openapi-ts.config.ts` - API client generation
+- `backend/pyproject.toml` - Python dependencies and tools
+- `backend/alembic.ini` - Database migrations
+- `docker-compose.yml` - Base deployment configuration
+
+### Important Directories
+- `frontend/src/components/` - React components by domain
+- `frontend/src/hooks/` - Custom React hooks
+- `frontend/src/theme/` - Chakra UI theme customization
+- `backend/app/api/routes/` - FastAPI route modules
+- `backend/app/models/` - Database models
+- `backend/app/core/` - Core configuration
+
+## Common Patterns
+
+### Error Handling
+```python
+# Backend
+from fastapi import HTTPException, status
+
+if not item:
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="Item not found"
+    )
+```
+
+```typescript
+// Frontend
+const useSecureApiCall = () => {
+  const { token } = useAuth();
+  
+  const apiCall = useCallback(async (endpoint: string, options: RequestInit = {}) => {
+    try {
+      const response = await fetch(endpoint, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API call failed: ${response.statusText}`);
+      }
+      
+      return await response.json();
+    } catch (error) {
+      console.error('API call error:', error);
+      throw error;
+    }
+  }, [token]);
+  
+  return apiCall;
+};
+```
+
+### State Management
+- **React Query** for server state
+- **useState/useReducer** for local state
+- **Context API** for global app state
+- **Custom hooks** for domain-specific logic
+
+## Deployment & DevOps
+
+### Docker Strategy
+- Multi-stage builds for optimization
+- Environment-specific compose files
+- Traefik for reverse proxy and SSL
+- Health checks for all services
+
+### Environment Variables
+```bash
+# Security
+SECRET_KEY=your-secret-key
+FIRST_SUPERUSER_PASSWORD=secure-password
+
+# Database
+POSTGRES_SERVER=db
+POSTGRES_DB=app
+POSTGRES_USER=postgres
+
+# Domain
+DOMAIN=your-domain.com
+ENVIRONMENT=production
+```
+
+## Accessibility & Localization
+
+### RTL Support
+- Arabic interface with proper text direction
+- Cairo font family for Arabic text
+- Cultural considerations for UI/UX
+- Right-to-left map interfaces
+
+### Accessibility
+- Screen reader support
+- Keyboard navigation
+- High contrast modes
+- Mobile-responsive design
+
+## RTL (Right-to-Left) SYSTEM REQUIREMENTS
+
+### MANDATORY RTL Implementation
+**ALL frontend layouts MUST support RTL for Arabic interface**
+
+#### Core RTL Architecture
+```typescript
+// ✅ REQUIRED: Use RTL-aware components
+import { RTLBox } from "@/components/ui/rtl-box"
+import { useRTL } from "@/hooks/useRTL"
+
+function Component() {
+  const { getTextAlign, getFlexDirection } = useRTL()
+  
+  return (
+    <RTLBox>
+      <Flex direction={getFlexDirection("row")}>
+        <Text textAlign={getTextAlign()}>النص العربي</Text>
+      </Flex>
+    </RTLBox>
+  )
+}
+```
+
+#### RTL Provider Hierarchy (MANDATORY)
+```typescript
+// ✅ REQUIRED: Provider structure in main.tsx
+<ChakraProvider value={system}>
+  <ColorModeProvider defaultTheme="dark">
+    <RTLProvider locale="ar-SA" direction="rtl">
+      {children}
+    </RTLProvider>
+  </ColorModeProvider>
+</ChakraProvider>
+```
+
+#### Theme System RTL Configuration (MANDATORY)
+```typescript
+// ✅ REQUIRED: Global RTL styles in theme.tsx
+export const system = createSystem(defaultConfig, {
+  globalCss: {
+    html: {
+      direction: "rtl",
+      textAlign: "right",
+    },
+    body: {
+      direction: "rtl",
+      textAlign: "right",
+    },
+    // RTL-specific component styles
+    "input, textarea, select": {
+      textAlign: "right",
+      direction: "rtl",
+    },
+    // LTR exceptions for technical content
+    "input[type='number'], input[type='email'], input[type='url']": {
+      textAlign: "left",
+      direction: "ltr",
+    },
+    // Map components remain LTR
+    ".leaflet-container": {
+      direction: "ltr",
+    },
+  },
+})
+```
+
+### RTL Component Requirements
+
+#### 1. Layout Components (MANDATORY)
+```typescript
+// ✅ REQUIRED: All layout components must use RTL-aware patterns
+function Layout() {
+  return (
+    <RTLBox h="100vh" direction="rtl">
+      <Flex direction="column" h="100vh">
+        <Navbar />
+        <Flex flex="1" overflow="hidden">
+          <Sidebar />
+          <Flex flex="1" direction="column" p={4} textAlign="right">
+            <Outlet />
+          </Flex>
+        </Flex>
+      </Flex>
+    </RTLBox>
+  )
+}
+```
+
+#### 2. Form Components (MANDATORY)
+```typescript
+// ✅ REQUIRED: Forms must support RTL input alignment
+function RTLForm() {
+  return (
+    <Stack gap={4}>
+      <Input placeholder="أدخل النص هنا..." />  {/* RTL aligned */}
+      <Input type="email" placeholder="email@example.com" />  {/* LTR aligned */}
+      <Textarea placeholder="منطقة النص الطويل..." />  {/* RTL aligned */}
+      <Button>إرسال</Button>  {/* RTL button */}
+    </Stack>
+  )
+}
+```
+
+#### 3. Navigation Components (MANDATORY)
+```typescript
+// ✅ REQUIRED: Navigation must follow RTL flow
+function Sidebar() {
+  const { getFlexDirection } = useRTL()
+  
+  return (
+    <Box direction="rtl">
+      <Stack gap={2}>
+        <Flex direction={getFlexDirection("row")} align="center" gap={3}>
+          <Icon />
+          <Text>العنصر</Text>
+        </Flex>
+      </Stack>
+    </Box>
+  )
+}
+```
+
+#### 4. Data Display Components (MANDATORY)
+```typescript
+// ✅ REQUIRED: Tables and lists must support RTL
+function DataTable() {
+  return (
+    <Table direction="rtl">
+      <Thead>
+        <Tr>
+          <Th textAlign="right">العمود الأول</Th>
+          <Th textAlign="right">العمود الثاني</Th>
+        </Tr>
+      </Thead>
+      <Tbody>
+        <Tr>
+          <Td textAlign="right">البيانات</Td>
+          <Td textAlign="right">المزيد من البيانات</Td>
+        </Tr>
+      </Tbody>
+    </Table>
+  )
+}
+```
+
+### RTL Hook Usage (MANDATORY)
+
+#### useRTL Hook Implementation
+```typescript
+// ✅ REQUIRED: Use useRTL for direction-aware styling
+const { 
+  isRTL, 
+  direction, 
+  getTextAlign, 
+  getFlexDirection,
+  getMarginStart,
+  getMarginEnd,
+  getPaddingStart,
+  getPaddingEnd 
+} = useRTL()
+
+// Apply RTL-aware styles
+const styles = {
+  textAlign: getTextAlign(),
+  ...getMarginStart("4"),
+  ...getPaddingEnd("2"),
+}
+```
+
+### RTL CSS Requirements (MANDATORY)
+
+#### Global RTL Styles
+```css
+/* ✅ REQUIRED: Import rtl.css in main.tsx */
+import "./styles/rtl.css"
+
+/* RTL-specific component fixes */
+[dir="rtl"] .chakra-button {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-input {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-table th,
+[dir="rtl"] .chakra-table td {
+  text-align: right;
+}
+```
+
+### RTL Testing Requirements (MANDATORY)
+
+#### Visual RTL Testing
+```typescript
+// ✅ REQUIRED: Test RTL layouts in Playwright
+test('should display RTL layout correctly', async ({ page }) => {
+  await page.goto('/dashboard')
+  
+  // Verify RTL direction
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('dir', 'rtl')
+  
+  // Test Arabic text alignment
+  const arabicText = page.getByText('لوحة تحكم إدارة المرور')
+  await expect(arabicText).toHaveCSS('text-align', 'right')
+  
+  // Test form input alignment
+  const input = page.getByPlaceholder('أدخل النص هنا...')
+  await expect(input).toHaveCSS('text-align', 'right')
+})
+```
+
+#### RTL Component Testing
+```typescript
+// ✅ REQUIRED: Test RTL components with Arabic content
+test('should handle mixed language content', async ({ page }) => {
+  await page.goto('/rtl-demo')
+  
+  // Test Arabic text
+  await expect(page.getByText('النص العربي')).toBeVisible()
+  
+  // Test English text (should remain LTR in context)
+  await expect(page.getByText('English Text')).toBeVisible()
+  
+  // Test email input (should be LTR)
+  const emailInput = page.getByPlaceholder('user@example.com')
+  await expect(emailInput).toHaveCSS('direction', 'ltr')
+})
+```
+
+### RTL Special Considerations (MANDATORY)
+
+#### 1. Maps and Geographic Components
+```typescript
+// ✅ REQUIRED: Maps must remain LTR for functionality
+function MapComponent() {
+  return (
+    <Box className="rtl-dir-ltr">  {/* Force LTR for maps */}
+      <MapContainer>
+        {/* Map content */}
+      </MapContainer>
+    </Box>
+  )
+}
+```
+
+#### 2. Technical Content
+```typescript
+// ✅ REQUIRED: Code, emails, URLs remain LTR
+function TechnicalContent() {
+  return (
+    <Stack gap={4}>
+      <Text>البريد الإلكتروني:</Text>
+      <Input 
+        type="email" 
+        placeholder="user@example.com"  // Automatically LTR
+        className="rtl-dir-ltr"
+      />
+      <Text>الكود:</Text>
+      <Code className="rtl-dir-ltr">console.log('hello')</Code>
+    </Stack>
+  )
+}
+```
+
+#### 3. Mixed Language Content
+```typescript
+// ✅ REQUIRED: Handle Arabic + English + Numbers
+function MixedContent() {
+  return (
+    <Text>
+      النص العربي: مرحباً | English Text: Welcome | 
+      Numbers: 123 | Email: test@example.com
+    </Text>
+  )
+}
+```
+
+### RTL Development Checklist (MANDATORY)
+
+#### Before Creating Any Component:
+- [ ] **Import RTL utilities**: `useRTL`, `RTLBox`
+- [ ] **Test with Arabic content**: Use real Arabic text
+- [ ] **Verify text alignment**: Right-aligned for Arabic
+- [ ] **Check form inputs**: Proper direction for input types
+- [ ] **Test navigation flow**: RTL-aware button/link placement
+- [ ] **Validate mixed content**: Arabic + English + technical content
+
+#### Before Committing Code:
+- [ ] **RTL CSS imported**: `import "./styles/rtl.css"`
+- [ ] **Theme RTL configured**: Global RTL styles in theme
+- [ ] **Provider hierarchy**: RTLProvider wrapping app
+- [ ] **Component testing**: Playwright tests for RTL
+- [ ] **Visual verification**: Manual testing with Arabic UI
+- [ ] **Map functionality**: Geographic components remain LTR
+
+### RTL Error Prevention (MANDATORY)
+
+#### Common RTL Mistakes to Avoid:
+```typescript
+// ❌ WRONG: Hardcoded left/right values
+<Box marginLeft="4" textAlign="left">
+
+// ✅ CORRECT: Use RTL-aware utilities
+const { getMarginStart, getTextAlign } = useRTL()
+<Box {...getMarginStart("4")} textAlign={getTextAlign()}>
+
+// ❌ WRONG: Fixed flex direction
+<Flex direction="row">
+
+// ✅ CORRECT: RTL-aware flex direction
+<Flex direction={getFlexDirection("row")}>
+
+// ❌ WRONG: Ignoring input types
+<Input type="email" textAlign="right" />
+
+// ✅ CORRECT: Let CSS handle input direction
+<Input type="email" />  // Automatically LTR for email
+```
+
+### RTL Documentation Requirements (MANDATORY)
+
+#### Component Documentation:
+```typescript
+/**
+ * RTL-aware component for displaying user information
+ * 
+ * @example
+ * // Arabic interface (RTL)
+ * <UserCard user={arabicUser} />
+ * 
+ * @requirements
+ * - Must support Arabic text (RTL)
+ * - Email fields remain LTR
+ * - Navigation follows RTL flow
+ */
+function UserCard({ user }: UserCardProps) {
+  // Implementation with RTL support
+}
+```
+
+## When Working on This Codebase
+
+1. **Always check existing patterns** before implementing new features
+2. **Follow the established directory structure** for new components/modules
+3. **Use the OpenAPI-generated types** for all API interactions
+4. **Implement proper error handling** at all levels
+5. **Add comprehensive tests** for new functionality
+6. **Update documentation** when adding new APIs or components
+7. **Consider performance implications** especially for map and real-time features
+8. **Follow security best practices** for traffic data handling
+9. **MANDATORY: Maintain RTL compatibility** for all UI components
+10. **Use the established theming system** for consistent styling
+11. **STRICTLY follow testing directory requirements** - backend tests in `backend/app/tests/`, frontend tests in `frontend/tests/`
+12. **Achieve minimum 80% test coverage** for all new code
+13. **MANDATORY: Test RTL layouts** with Arabic content before committing
+14. **MANDATORY: Use RTL-aware components** (`RTLBox`, `useRTL`) for all layouts
+15. **MANDATORY: Verify mixed language content** (Arabic + English + technical) displays correctly 

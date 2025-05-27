@@ -1,0 +1,211 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Deployment and DevOps Guidelines
+
+## Docker Architecture
+
+### Multi-Environment Setup
+The project uses multiple Docker Compose configurations:
+- [docker-compose.yml](mdc:docker-compose.yml) - Base production configuration
+- [docker-compose.override.yml](mdc:docker-compose.override.yml) - Development overrides
+- [docker-compose.traefik.yml](mdc:docker-compose.traefik.yml) - Traefik reverse proxy setup
+
+### Container Strategy
+- **Frontend**: Nginx-based container with built React app
+- **Backend**: Python FastAPI container with uvicorn
+- **Database**: PostgreSQL with persistent volumes
+- **Reverse Proxy**: Traefik for SSL termination and routing
+
+## Development Environment
+
+### Local Development Setup
+Follow the setup documented in [development.md](mdc:development.md):
+1. Clone repository and set up environment variables
+2. Run `docker-compose up` for full stack development
+3. Frontend hot-reload enabled on port 5173
+4. Backend auto-reload enabled on port 8000
+5. Database accessible on port 5432
+
+### Development Tools
+- **Frontend**: Vite dev server with HMR
+- **Backend**: FastAPI with auto-reload
+- **Database**: PostgreSQL with development data
+- **Monitoring**: Built-in health checks and logging
+
+## CI/CD Pipeline
+
+### GitHub Actions Workflow
+The project includes automated CI/CD with:
+- Code quality checks (linting, formatting)
+- Security scanning with pre-commit hooks
+- Automated testing (unit, integration, E2E)
+- Docker image building and publishing
+- Deployment automation
+
+### Pre-commit Hooks
+Configuration in [.pre-commit-config.yaml](mdc:.pre-commit-config.yaml):
+- Code formatting with Biome (frontend) and Ruff (backend)
+- Security scanning and vulnerability detection
+- Commit message validation
+- File size and content checks
+
+## Production Deployment
+
+### Infrastructure Requirements
+- **Compute**: Minimum 2 CPU cores, 4GB RAM
+- **Storage**: SSD storage for database and logs
+- **Network**: SSL certificate for HTTPS
+- **Monitoring**: Log aggregation and metrics collection
+
+### Environment Configuration
+Key environment variables to configure:
+```bash
+# Security
+SECRET_KEY=your-secret-key
+FIRST_SUPERUSER_PASSWORD=secure-password
+POSTGRES_PASSWORD=database-password
+
+# Database
+POSTGRES_SERVER=db
+POSTGRES_DB=app
+POSTGRES_USER=postgres
+
+# Domain and SSL
+DOMAIN=your-domain.com
+ENVIRONMENT=production
+```
+
+### SSL and Security
+- Traefik handles automatic SSL certificate generation
+- Let's Encrypt integration for free SSL certificates
+- Automatic HTTP to HTTPS redirection
+- Security headers and CORS configuration
+
+## Database Management
+
+### PostgreSQL Configuration
+- Persistent volume mounting for data retention
+- Regular automated backups
+- Connection pooling for performance
+- Read replicas for high availability (if needed)
+
+### Migration Strategy
+- Alembic for database schema migrations
+- Automated migration execution in deployment
+- Rollback procedures for failed deployments
+- Database backup before major migrations
+
+## Monitoring and Logging
+
+### Application Monitoring
+- Health check endpoints for all services
+- Prometheus metrics collection (if configured)
+- Application performance monitoring
+- Error tracking and alerting
+
+### Log Management
+- Centralized logging with structured format
+- Log rotation and retention policies
+- Error log aggregation and analysis
+- Security event logging and monitoring
+
+## Backup and Recovery
+
+### Data Backup Strategy
+- Daily automated database backups
+- File system backups for uploaded content
+- Cross-region backup replication
+- Regular backup restoration testing
+
+### Disaster Recovery
+- Recovery time objective (RTO): 4 hours
+- Recovery point objective (RPO): 1 hour
+- Documented recovery procedures
+- Regular disaster recovery drills
+
+## Security Hardening
+
+### Container Security
+- Non-root user execution in containers
+- Minimal base images with security updates
+- Regular vulnerability scanning
+- Secrets management with Docker secrets
+
+### Network Security
+- Firewall configuration for required ports only
+- VPN access for administrative functions
+- Rate limiting and DDoS protection
+- Regular security audits and penetration testing
+
+## Performance Optimization
+
+### Frontend Optimization
+- Static asset optimization and compression
+- CDN integration for global content delivery
+- Browser caching strategies
+- Progressive web app features
+
+### Backend Optimization
+- Database query optimization and indexing
+- API response caching strategies
+- Connection pooling and resource management
+- Horizontal scaling with load balancing
+
+## Scaling Strategies
+
+### Horizontal Scaling
+- Load balancer configuration for multiple backend instances
+- Database read replicas for read-heavy workloads
+- Microservice decomposition for independent scaling
+- Container orchestration with Kubernetes (future consideration)
+
+### Vertical Scaling
+- Resource monitoring and capacity planning
+- Automated scaling based on metrics
+- Performance bottleneck identification
+- Resource allocation optimization
+
+## Maintenance Procedures
+
+### Regular Maintenance
+- Security updates and patch management
+- Database maintenance and optimization
+- Log cleanup and archival
+- Performance monitoring and tuning
+
+### Update Procedures
+- Blue-green deployment strategy
+- Canary releases for major updates
+- Automated rollback procedures
+- Change management and documentation
+
+## Compliance and Auditing
+
+### Security Compliance
+- Regular security assessments
+- Compliance with data protection regulations
+- Audit trail maintenance
+- Incident response procedures
+
+### Documentation Requirements
+- Deployment runbooks and procedures
+- System architecture documentation
+- Security policies and procedures
+- Change management documentation
+
+## Troubleshooting Guide
+
+### Common Issues
+- Container startup failures and debugging
+- Database connection issues
+- SSL certificate problems
+- Performance degradation investigation
+
+### Debugging Tools
+- Container logs and debugging commands
+- Database query analysis tools
+- Network connectivity testing
+- Performance profiling utilities

@@ -23,17 +23,70 @@ export const system = createSystem(defaultConfig, {
       color: "brand.600",
       fontWeight: "bold",
     },
-    // RTL specific styles
+    // Enhanced RTL specific styles
     "[dir='rtl']": {
       textAlign: "right",
+      "& *": {
+        direction: "rtl",
+      },
     },
-    // Fix for input and textarea elements
-    "input, textarea": {
+    "[dir='ltr']": {
+      textAlign: "left",
+      "& *": {
+        direction: "ltr",
+      },
+    },
+    // Fix for input and textarea elements in RTL
+    "input, textarea, select": {
       textAlign: "right",
+      direction: "rtl",
     },
-    // Fix for number inputs
+    // Fix for number inputs (should remain LTR)
     "input[type='number']": {
       textAlign: "left",
+      direction: "ltr",
+    },
+    // Fix for email and URL inputs (should remain LTR)
+    "input[type='email'], input[type='url'], input[type='password']": {
+      textAlign: "left",
+      direction: "ltr",
+    },
+    // RTL fixes for common UI elements
+    ".chakra-button": {
+      direction: "rtl",
+    },
+    ".chakra-menu__list": {
+      direction: "rtl",
+    },
+    ".chakra-modal__content": {
+      direction: "rtl",
+    },
+    ".chakra-drawer__content": {
+      direction: "rtl",
+    },
+    // Map specific RTL fixes
+    ".leaflet-container": {
+      direction: "ltr", // Maps should remain LTR for proper functionality
+    },
+    ".leaflet-control": {
+      direction: "ltr",
+    },
+    // Table RTL support
+    "table": {
+      direction: "rtl",
+    },
+    "th, td": {
+      textAlign: "right",
+    },
+    // Form elements RTL alignment
+    ".chakra-form__label": {
+      textAlign: "right",
+    },
+    ".chakra-form__error-message": {
+      textAlign: "right",
+    },
+    ".chakra-form__helper-text": {
+      textAlign: "right",
     },
   },
   theme: {
@@ -84,6 +137,7 @@ export const system = createSystem(defaultConfig, {
           borderColor: "gray.700",
           borderWidth: "1px",
           overflow: "hidden",
+          direction: "rtl",
         },
       },
       Input: {
@@ -93,6 +147,8 @@ export const system = createSystem(defaultConfig, {
               backgroundColor: "gray.800",
               borderWidth: "1px",
               borderColor: "gray.700",
+              direction: "rtl",
+              textAlign: "right",
               _hover: {
                 backgroundColor: "gray.700",
               },
@@ -102,6 +158,18 @@ export const system = createSystem(defaultConfig, {
               },
             }
           },
+        },
+      },
+      Textarea: {
+        base: {
+          direction: "rtl",
+          textAlign: "right",
+        },
+      },
+      Select: {
+        base: {
+          direction: "rtl",
+          textAlign: "right",
         },
       },
     },

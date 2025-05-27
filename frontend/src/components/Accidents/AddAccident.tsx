@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { FaPlus } from "react-icons/fa"
 import {
   DialogBody,
@@ -41,8 +41,11 @@ interface AccidentCreateForm extends AccidentCreate {
   responser_phone: string;
   cad_number: string;
 }
+interface AddAccidentProps {
+  selectedPosition: { lat: number, lng: number };
+}
 
-const AddAccident = () => {
+const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
@@ -64,8 +67,8 @@ const AddAccident = () => {
       number_injury: 0,
       number_death: 0,
       road_name: "",
-      latitude: 0,
-      longitude: 0,
+      latitude: selectedPosition.lat,
+      longitude: selectedPosition.lng,
       description: "",
       responser_name: "",
       responser_phone: "",
@@ -90,7 +93,10 @@ const AddAccident = () => {
   })
 
   const onSubmit: SubmitHandler<AccidentCreateForm> = (data) => {
-    console.log(data)
+    if (data){
+      data.latitude = selectedPosition.lat
+      data.longitude = selectedPosition.lng
+    }
     mutation.mutate(data)
   }
 
@@ -255,38 +261,6 @@ const AddAccident = () => {
                   {...register("cad_number")}
                   placeholder="Cad Number"
                   type="number"
-                />
-              </Field>
-
-              <Field
-                required
-                invalid={!!errors.latitude}
-                errorText={errors.latitude?.message}
-                label="Latitude"
-              >
-                <Input
-                  id="latitude"
-                  {...register("latitude", {
-                    required: "Latitude is required",
-                  })}
-                  placeholder="Latitude"
-                  type="text"
-                />
-              </Field>
-
-              <Field
-                required
-                invalid={!!errors.longitude}
-                errorText={errors.longitude?.message}
-                label="Longitude"
-              >
-                <Input
-                  id="longitude"
-                  {...register("longitude", {
-                    required: "Longitude is required",
-                  })}
-                  placeholder="Longitude"
-                  type="text"
                 />
               </Field>
             </VStack>

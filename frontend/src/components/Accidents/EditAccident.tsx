@@ -45,7 +45,7 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
     reset,
     getValues,
     formState: { errors, isSubmitting },
-  } = useForm<AccidentUpdateForm>({
+  } = useForm<AccidentUpdate>({
     mode: "onBlur",
     criteriaMode: "all",
     defaultValues: accident,
@@ -53,7 +53,7 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
 
   const mutation = useMutation({
     mutationFn: (data: AccidentUpdate) =>
-      AccidentsService.updateAccident({ accidentId: accident.id, requestBody: data }),
+      AccidentsService.updateAccident({ id: accident.id, requestBody: data }),
     onSuccess: () => {
       showSuccessToast("Accident updated successfully.")
       reset()
@@ -109,14 +109,14 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
               </Field>
 
               <Field
-                invalid={!!errors.name_calle}
-                errorText={errors.name_calle?.message}
-                label="Name of the Calle"
+                invalid={!!errors.name_caller}
+                errorText={errors.name_caller?.message}
+                label="Name of the Caller"
               >
                 <Input
                   id="name_calle"
-                  {...register("name_calle")}
-                  placeholder="Name of the Calle"
+                  {...register("name_caller")}
+                  placeholder="Name of the Caller"
                   type="text"
                 />
               </Field>

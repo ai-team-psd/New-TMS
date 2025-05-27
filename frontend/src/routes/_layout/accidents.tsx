@@ -7,13 +7,15 @@ import { type AccidentPublic, AccidentsService } from "@/client"
 import AddAccident from "@/components/Accidents/AddAccident"
 import { AccidentActionsMenu } from "@/components/Accidents/AccidentActionMenu"
 import PendingUsers from "@/components/Pending/PendingUsers"
+import AddByMap from "@/components/Accidents/AddByMap"
+import { useAccidents } from "@/hooks/useAccidents"
 import {
   PaginationItems,
   PaginationNextTrigger,
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
-
+import { useEffect, useState } from "react"
 const usersSearchSchema = z.object({
   page: z.number().catch(1),
 })
@@ -61,9 +63,9 @@ function AccidentsTable() {
         <Table.Header>
           <Table.Row>
             <Table.ColumnHeader w="sm">Accident Number</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Accident Type</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Accident City</Table.ColumnHeader>
+            <Table.ColumnHeader w="sm">Accident Status</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Accident Date</Table.ColumnHeader>
-            <Table.ColumnHeader w="sm">Accident Location</Table.ColumnHeader>
             <Table.ColumnHeader w="sm">Actions</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
@@ -80,6 +82,9 @@ function AccidentsTable() {
               </Table.Cell>
               <Table.Cell>
                 {accident.status}
+              </Table.Cell>
+              <Table.Cell>
+                {accident.created_at}
               </Table.Cell>
               <Table.Cell>
                 <AccidentActionsMenu
@@ -108,13 +113,22 @@ function AccidentsTable() {
 }
 
 function Accidents() {
+  const { accidents } = useAccidents()
+  const [selectedPosition, setSelectedPosition] = useState<{ lat: number, lng: number }>({ lat: 31.9522, lng: 35.9334 })
   return (
     <Container maxW="full">
       <Heading size="lg" pt={12}>
         Accidents Management
       </Heading>
 
-      <AddAccident />
+      <AddAccident selectedPosition={selectedPosition} />
+      <AddByMap 
+        position={{ lat: 31.9522, lng: 35.9334 }} 
+        zoom={13} 
+        setSelectedPosition={setSelectedPosition} 
+        selectedPosition={selectedPosition}
+        accidents={accidents}
+      />
       <AccidentsTable />
     </Container>
   )

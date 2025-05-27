@@ -107,6 +107,14 @@ export type Body_login_login_access_token = {
   client_secret?: string | null
 }
 
+export type Body_vehicles_import_vehicles_csv = {
+  file: Blob | File
+}
+
+export type Body_vehicles_update_vehicles_csv = {
+  file: Blob | File
+}
+
 export type CameraChartDataLastHour = {
   count: number
   created_at: string
@@ -162,6 +170,8 @@ export type HistoryRoadsPublic = {
   distance: string
   duration: string
   duration_in_traffic: string
+  duration_in_traffic_time?: string | null
+  duration_time?: string | null
   polyline: string
   traffic_conditions: string
   weather_conditions: string
@@ -235,6 +245,8 @@ export type RoadsCreate = {
   distance: string
   duration: string
   duration_in_traffic: string
+  duration_in_traffic_time?: string | null
+  duration_time?: string | null
   polyline: string
 }
 
@@ -248,6 +260,8 @@ export type RoadsPublic = {
   distance: string
   duration: string
   duration_in_traffic: string
+  duration_in_traffic_time?: string | null
+  duration_time?: string | null
   polyline: string
   id: string
   created_at: string
@@ -272,6 +286,8 @@ export type RoadsUpdate = {
   distance?: string | null
   duration?: string | null
   duration_in_traffic?: string | null
+  duration_in_traffic_time?: string | null
+  duration_time?: string | null
   polyline?: string | null
 }
 
@@ -673,3 +689,23 @@ export type VehiclesDeleteVehicleData = {
 }
 
 export type VehiclesDeleteVehicleResponse = Message
+
+export type VehiclesExportVehiclesCsvData = {
+  limit?: number
+  skip?: number
+}
+
+export type VehiclesExportVehiclesCsvResponse = unknown
+
+export type VehiclesImportVehiclesCsvData = {
+  formData: Body_vehicles_import_vehicles_csv
+  updateExisting?: boolean
+}
+
+export type VehiclesImportVehiclesCsvResponse = Message
+
+export type VehiclesUpdateVehiclesCsvData = {
+  formData: Body_vehicles_update_vehicles_csv
+}
+
+export type VehiclesUpdateVehiclesCsvResponse = Message

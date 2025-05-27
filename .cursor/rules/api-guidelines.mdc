@@ -1,6 +1,6 @@
 ---
 description: 
-globs: 
+globs: *.py,backend/app/**
 alwaysApply: false
 ---
 # API Development Guidelines

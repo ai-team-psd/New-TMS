@@ -1,0 +1,311 @@
+/* RTL Global Styles for Traffic Management System */
+
+/* Ensure RTL direction is applied globally */
+html[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: right;
+}
+
+/* RTL fixes for Chakra UI components */
+[dir="rtl"] .chakra-button {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-input {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-textarea {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-select {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-menu__list {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-modal__content {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-drawer__content {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-popover__content {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-tooltip {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Table RTL support */
+[dir="rtl"] table {
+  direction: rtl;
+}
+
+[dir="rtl"] th,
+[dir="rtl"] td {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-table {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-table th,
+[dir="rtl"] .chakra-table td {
+  text-align: right;
+}
+
+/* Form elements RTL alignment */
+[dir="rtl"] .chakra-form__label {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-form__error-message {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-form__helper-text {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-checkbox__label {
+  margin-right: 0.5rem;
+  margin-left: 0;
+}
+
+[dir="rtl"] .chakra-radio__label {
+  margin-right: 0.5rem;
+  margin-left: 0;
+}
+
+/* Navigation and layout RTL fixes */
+[dir="rtl"] .chakra-breadcrumb__list {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-breadcrumb__separator {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .chakra-tabs__tablist {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-accordion {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-accordion__button {
+  text-align: right;
+}
+
+/* Icon and button RTL adjustments */
+[dir="rtl"] .chakra-button__icon {
+  margin-left: 0;
+  margin-right: 0.5rem;
+}
+
+[dir="rtl"] .chakra-icon-button {
+  direction: rtl;
+}
+
+/* Specific fixes for common UI patterns */
+[dir="rtl"] .chakra-stack {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-wrap {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-grid {
+  direction: rtl;
+}
+
+/* Map components should remain LTR */
+[dir="rtl"] .leaflet-container,
+[dir="rtl"] .leaflet-control,
+[dir="rtl"] .leaflet-popup,
+[dir="rtl"] .leaflet-tooltip {
+  direction: ltr !important;
+  text-align: left !important;
+}
+
+/* Number inputs and specific input types should remain LTR */
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="password"] {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Code and pre elements should remain LTR */
+[dir="rtl"] code,
+[dir="rtl"] pre {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Date and time inputs should remain LTR */
+[dir="rtl"] input[type="date"],
+[dir="rtl"] input[type="time"],
+[dir="rtl"] input[type="datetime-local"] {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Ensure proper spacing for RTL */
+[dir="rtl"] .chakra-button-group .chakra-button:not(:last-child) {
+  margin-right: 0;
+  margin-left: -1px;
+}
+
+[dir="rtl"] .chakra-button-group .chakra-button:not(:first-child) {
+  margin-left: 0;
+  margin-right: -1px;
+}
+
+/* RTL fixes for custom components */
+[dir="rtl"] .stat-card {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .dashboard-card {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .sidebar-item {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Ensure proper text alignment for Arabic content */
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4,
+[dir="rtl"] h5,
+[dir="rtl"] h6 {
+  text-align: right;
+}
+
+[dir="rtl"] p {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-heading {
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-text {
+  text-align: right;
+}
+
+/* Dropdown and select RTL fixes */
+[dir="rtl"] .chakra-select__wrapper {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-select__icon {
+  left: 0.5rem;
+  right: auto;
+}
+
+/* Toast and notification RTL fixes */
+[dir="rtl"] .chakra-toast {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .chakra-alert {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Progress and loading components */
+[dir="rtl"] .chakra-progress {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-circular-progress {
+  direction: rtl;
+}
+
+/* Ensure proper RTL behavior for flex layouts */
+[dir="rtl"] .chakra-flex {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-hstack {
+  direction: rtl;
+}
+
+[dir="rtl"] .chakra-vstack {
+  direction: rtl;
+}
+
+/* Custom utility classes for RTL */
+.rtl-text-right {
+  text-align: right !important;
+}
+
+.rtl-text-left {
+  text-align: left !important;
+}
+
+.rtl-dir-rtl {
+  direction: rtl !important;
+}
+
+.rtl-dir-ltr {
+  direction: ltr !important;
+}
+
+/* Responsive RTL adjustments */
+@media (max-width: 768px) {
+  [dir="rtl"] .mobile-rtl {
+    direction: rtl;
+    text-align: right;
+  }
+}
+
+/* Print styles for RTL */
+@media print {
+  [dir="rtl"] * {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+  
+  [dir="rtl"] .leaflet-container,
+  [dir="rtl"] code,
+  [dir="rtl"] pre,
+  [dir="rtl"] input[type="number"],
+  [dir="rtl"] input[type="email"],
+  [dir="rtl"] input[type="url"] {
+    direction: ltr !important;
+    text-align: left !important;
+  }
+} 

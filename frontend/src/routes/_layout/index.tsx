@@ -100,7 +100,7 @@ function Dashboard() {
                   borderWidth={"1px"}
                   borderColor={"gray.400"}
                 >
-                  <MapComponent height="100%" setShowChart={() => {}} setCamNumber={() => {}} position={{ lat: 31.9522, lng: 35.9334 }} zoom={13} />
+                  <MapComponent height="100%" setShowChart={() => {}} setCamNumber={() => {}} position={{ lat: 31.9522, lng: 35.9334 }} zoom={13} stateFilter="roads" />
                 </Box>
               </Card.Body>
             </Card.Root>

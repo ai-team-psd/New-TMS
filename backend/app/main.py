@@ -19,9 +19,9 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 # Initialize the scheduler
 scheduler = BackgroundScheduler()
 # Define jobs for each interval
-scheduler.add_job(lambda: _count_and_store(timedelta(minutes=1), "minute"), 'interval', minutes=1, max_instances=3)
-scheduler.add_job(lambda: _count_and_store(timedelta(hours=1), "hour"), 'interval', hours=1, max_instances=3)
-scheduler.add_job(lambda: _count_and_store(timedelta(days=1), "day"), 'cron', hour=0, minute=0)
+# scheduler.add_job(lambda: _count_and_store(timedelta(minutes=1), "minute"), 'interval', minutes=1, max_instances=3)
+# scheduler.add_job(lambda: _count_and_store(timedelta(hours=1), "hour"), 'interval', hours=1, max_instances=3)
+# scheduler.add_job(lambda: _count_and_store(timedelta(days=1), "day"), 'cron', hour=0, minute=0)
 
 # Add road update scheduler - runs every 10 minutes between 8:00 AM and 8:00 PM
 scheduler.add_job(update_road_data, 'cron', minute='0-59/10', hour='8-19', max_instances=3)
