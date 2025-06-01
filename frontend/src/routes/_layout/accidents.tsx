@@ -1,21 +1,21 @@
 import { Badge, Container, Flex, Heading, Table } from "@chakra-ui/react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { z } from "zod"
 
-import { type AccidentPublic, AccidentsService } from "@/client"
-import AddAccident from "@/components/Accidents/AddAccident"
+import { AccidentsService } from "@/client"
 import { AccidentActionsMenu } from "@/components/Accidents/AccidentActionMenu"
-import PendingUsers from "@/components/Pending/PendingUsers"
+import AddAccident from "@/components/Accidents/AddAccident"
 import AddByMap from "@/components/Accidents/AddByMap"
-import { useAccidents } from "@/hooks/useAccidents"
+import PendingUsers from "@/components/Pending/PendingUsers"
 import {
   PaginationItems,
   PaginationNextTrigger,
   PaginationPrevTrigger,
   PaginationRoot,
 } from "@/components/ui/pagination.tsx"
-import { useEffect, useState } from "react"
+import { useAccidents } from "@/hooks/useAccidents"
+import { useState } from "react"
 const usersSearchSchema = z.object({
   page: z.number().catch(1),
 })
@@ -25,7 +25,10 @@ const PER_PAGE = 5
 function getUsersQueryOptions({ page }: { page: number }) {
   return {
     queryFn: () =>
-      AccidentsService.readAccidents({ skip: (page - 1) * PER_PAGE, limit: PER_PAGE }),
+      AccidentsService.readAccidents({
+        skip: (page - 1) * PER_PAGE,
+        limit: PER_PAGE,
+      }),
     queryKey: ["accidents", { page }],
   }
 }
@@ -36,7 +39,6 @@ export const Route = createFileRoute("/_layout/accidents")({
 })
 
 function AccidentsTable() {
-  const queryClient = useQueryClient()
   const navigate = useNavigate({ from: Route.fullPath })
   const { page } = Route.useSearch()
 
@@ -72,24 +74,20 @@ function AccidentsTable() {
         <Table.Body>
           {accidents?.map((accident) => (
             <Table.Row key={accident.id} opacity={isPlaceholderData ? 0.5 : 1}>
-              <Table.Cell color={!accident.number_accident ? "gray" : "inherit"}>
-                  <Badge ml="1" colorScheme="teal">
-                    {accident.number_accident}
-                  </Badge>
+              <Table.Cell
+                color={!accident.number_accident ? "gray" : "inherit"}
+              >
+                <Badge ml="1" colorScheme="teal">
+                  {accident.number_accident}
+                </Badge>
               </Table.Cell>
               <Table.Cell truncate maxW="sm">
                 {accident.city}
               </Table.Cell>
+              <Table.Cell>{accident.status}</Table.Cell>
+              <Table.Cell>{accident.created_at}</Table.Cell>
               <Table.Cell>
-                {accident.status}
-              </Table.Cell>
-              <Table.Cell>
-                {accident.created_at}
-              </Table.Cell>
-              <Table.Cell>
-                <AccidentActionsMenu
-                  accident={accident}
-                />
+                <AccidentActionsMenu accident={accident} />
               </Table.Cell>
             </Table.Row>
           ))}
@@ -114,7 +112,10 @@ function AccidentsTable() {
 
 function Accidents() {
   const { accidents } = useAccidents()
-  const [selectedPosition, setSelectedPosition] = useState<{ lat: number, lng: number }>({ lat: 31.9522, lng: 35.9334 })
+  const [selectedPosition, setSelectedPosition] = useState<{
+    lat: number
+    lng: number
+  }>({ lat: 31.9522, lng: 35.9334 })
   return (
     <Container maxW="full">
       <Heading size="lg" pt={12}>
@@ -122,13 +123,15 @@ function Accidents() {
       </Heading>
 
       <AddAccident selectedPosition={selectedPosition} />
-      <AddByMap 
-        position={{ lat: 31.9522, lng: 35.9334 }} 
-        zoom={13} 
-        setSelectedPosition={setSelectedPosition} 
-        selectedPosition={selectedPosition}
-        accidents={accidents}
-      />
+      {accidents && (
+        <AddByMap
+          position={{ lat: 31.9522, lng: 35.9334 }}
+          zoom={13}
+          setSelectedPosition={setSelectedPosition}
+          selectedPosition={selectedPosition}
+          accidents={accidents ?? { data: [], count: 0 }}
+        />
+      )}
       <AccidentsTable />
     </Container>
   )

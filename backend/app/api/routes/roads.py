@@ -1,8 +1,9 @@
 import uuid
 from typing import Any
+from datetime import datetime, timedelta
 
-from fastapi import APIRouter, HTTPException
-from sqlmodel import func, select
+from fastapi import APIRouter, HTTPException, Query
+from sqlmodel import func, select, and_, or_
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models.models import (
@@ -12,9 +13,45 @@ from app.models.models import (
     RoadsPublic,
     RoadsPublics,
     RoadsUpdate,
+    # Road Maintenance Models
+    RoadMaintenance,
+    RoadMaintenanceCreate,
+    RoadMaintenancePublic,
+    RoadMaintenancePublics,
+    RoadMaintenanceUpdate,
+    MaintenanceUpdate,
+    MaintenanceUpdateCreate,
+    MaintenanceUpdatePublic,
+    MaintenanceUpdatePublics,
+    MaintenanceUpdateUpdate,
+    MaintenanceDashboard,
+    MaintenanceStatistics,
+    # Enums
+    MaintenanceStatus,
+    MaintenancePriority,
+    MaintenanceType,
+    UserRole
 )
 
 router = APIRouter(prefix="/roads", tags=["roads"])
+
+
+def check_road_permissions(current_user: CurrentUser) -> None:
+    """Check if user has road management permissions."""
+    if not (current_user.is_superuser or current_user.role in [UserRole.admin, UserRole.road]):
+        raise HTTPException(status_code=403, detail="Not enough permissions for road management")
+
+
+def check_maintenance_permissions(current_user: CurrentUser) -> None:
+    """Check if user has maintenance permissions."""
+    if not (current_user.is_superuser or current_user.role in [UserRole.admin, UserRole.maintenance, UserRole.road]):
+        raise HTTPException(status_code=403, detail="Not enough permissions for maintenance operations")
+
+
+def generate_maintenance_number() -> str:
+    """Generate a unique maintenance number."""
+    timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    return f"MAINT-{timestamp}"
 
 
 @router.get("/", response_model=RoadsPublics)
@@ -24,13 +61,12 @@ def read_roads(
     """
     Retrieve roads.
     """
-    if current_user.is_superuser:
-        count_statement = select(func.count()).select_from(Roads)
-        count = session.exec(count_statement).one()
-        statement = select(Roads).offset(skip).limit(limit)
-        roads = session.exec(statement).all()
-    else:
-        raise HTTPException(status_code=400, detail="Not enough permissions")
+    check_road_permissions(current_user)
+    
+    count_statement = select(func.count()).select_from(Roads)
+    count = session.exec(count_statement).one()
+    statement = select(Roads).offset(skip).limit(limit)
+    roads = session.exec(statement).all()
 
     return RoadsPublics(data=roads, count=count)
 
@@ -40,11 +76,11 @@ def read_road(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -> 
     """
     Get road by ID.
     """
+    check_road_permissions(current_user)
+    
     road = session.get(Roads, id)
     if not road:
         raise HTTPException(status_code=404, detail="Road not found")
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permissions")
     return road
 
 
@@ -55,8 +91,8 @@ def create_road(
     """
     Create new road.
     """
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permissions")
+    check_road_permissions(current_user)
+    
     road = Roads.model_validate(road_in)
     session.add(road)
     session.commit()
@@ -75,11 +111,11 @@ def update_road(
     """
     Update a road.
     """
+    check_road_permissions(current_user)
+    
     road = session.get(Roads, id)
     if not road:
         raise HTTPException(status_code=404, detail="Road not found")
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permissions")
     update_dict = road_in.model_dump(exclude_unset=True)
     road.sqlmodel_update(update_dict)
     session.add(road)
@@ -93,11 +129,353 @@ def delete_road(session: SessionDep, current_user: CurrentUser, id: uuid.UUID) -
     """
     Delete a road.
     """
+    check_road_permissions(current_user)
+    
     road = session.get(Roads, id)
     if not road:
         raise HTTPException(status_code=404, detail="Road not found")
-    if not current_user.is_superuser:
-        raise HTTPException(status_code=400, detail="Not enough permissions")
     session.delete(road)
     session.commit()
     return Message(message="Road deleted successfully")
+
+
+# ========================
+# ROAD MAINTENANCE ROUTES
+# ========================
+
+@router.get("/maintenance/", response_model=RoadMaintenancePublics)
+def read_maintenance_records(
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 100,
+    status: MaintenanceStatus | None = Query(None, description="Filter by maintenance status"),
+    priority: MaintenancePriority | None = Query(None, description="Filter by priority"),
+    maintenance_type: MaintenanceType | None = Query(None, description="Filter by maintenance type"),
+    road_id: uuid.UUID | None = Query(None, description="Filter by road ID"),
+    assigned_to: uuid.UUID | None = Query(None, description="Filter by assigned user"),
+) -> Any:
+    """
+    Retrieve road maintenance records with filters.
+    """
+    check_maintenance_permissions(current_user)
+    
+    # Build the query with filters
+    statement = select(RoadMaintenance)
+    
+    # Apply filters
+    filters = []
+    if status:
+        filters.append(RoadMaintenance.status == status)
+    if priority:
+        filters.append(RoadMaintenance.priority == priority)
+    if maintenance_type:
+        filters.append(RoadMaintenance.maintenance_type == maintenance_type)
+    if road_id:
+        filters.append(RoadMaintenance.road_id == road_id)
+    if assigned_to:
+        filters.append(RoadMaintenance.assigned_to == assigned_to)
+    
+    if filters:
+        statement = statement.where(and_(*filters))
+    
+    # Get count
+    count_statement = select(func.count()).select_from(statement.subquery())
+    count = session.exec(count_statement).one()
+    
+    # Apply pagination and execute
+    statement = statement.offset(skip).limit(limit).order_by(RoadMaintenance.created_at.desc())
+    maintenance_records = session.exec(statement).all()
+
+    return RoadMaintenancePublics(data=maintenance_records, count=count)
+
+
+@router.get("/maintenance/{id}", response_model=RoadMaintenancePublic)
+def read_maintenance_record(
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+) -> Any:
+    """
+    Get maintenance record by ID.
+    """
+    check_maintenance_permissions(current_user)
+    
+    maintenance = session.get(RoadMaintenance, id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    return maintenance
+
+
+@router.post("/maintenance/", response_model=RoadMaintenancePublic)
+def create_maintenance_record(
+    *, session: SessionDep, current_user: CurrentUser, maintenance_in: RoadMaintenanceCreate
+) -> Any:
+    """
+    Create new maintenance record.
+    """
+    check_maintenance_permissions(current_user)
+    
+    # Verify road exists
+    road = session.get(Roads, maintenance_in.road_id)
+    if not road:
+        raise HTTPException(status_code=404, detail="Road not found")
+    
+    # Create maintenance record
+    maintenance = RoadMaintenance.model_validate(maintenance_in)
+    maintenance.maintenance_number = generate_maintenance_number()
+    maintenance.status = MaintenanceStatus.scheduled
+    
+    # Set assigned user if not provided
+    if not maintenance.assigned_to:
+        maintenance.assigned_to = current_user.id
+    
+    session.add(maintenance)
+    session.commit()
+    session.refresh(maintenance)
+    
+    return maintenance
+
+
+@router.put("/maintenance/{id}", response_model=RoadMaintenancePublic)
+def update_maintenance_record(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    maintenance_in: RoadMaintenanceUpdate,
+) -> Any:
+    """
+    Update a maintenance record.
+    """
+    check_maintenance_permissions(current_user)
+    
+    maintenance = session.get(RoadMaintenance, id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    # Check if user has permission to update this specific record
+    if not current_user.is_superuser and current_user.role != UserRole.admin:
+        if maintenance.assigned_to != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to update this maintenance record")
+    
+    update_dict = maintenance_in.model_dump(exclude_unset=True)
+    maintenance.sqlmodel_update(update_dict)
+    maintenance.updated_at = datetime.now()
+    
+    session.add(maintenance)
+    session.commit()
+    session.refresh(maintenance)
+    
+    return maintenance
+
+
+@router.patch("/maintenance/{id}/status", response_model=RoadMaintenancePublic)
+def update_maintenance_status(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    status: MaintenanceStatus,
+) -> Any:
+    """
+    Update maintenance record status.
+    """
+    check_maintenance_permissions(current_user)
+    
+    maintenance = session.get(RoadMaintenance, id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    # Update status with appropriate timestamps
+    old_status = maintenance.status
+    maintenance.status = status
+    maintenance.updated_at = datetime.now()
+    
+    if status == MaintenanceStatus.in_progress and old_status == MaintenanceStatus.scheduled:
+        maintenance.actual_start_date = datetime.now()
+    elif status == MaintenanceStatus.completed and old_status != MaintenanceStatus.completed:
+        maintenance.actual_end_date = datetime.now()
+    
+    session.add(maintenance)
+    session.commit()
+    session.refresh(maintenance)
+    
+    return maintenance
+
+
+@router.delete("/maintenance/{id}")
+def delete_maintenance_record(
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+) -> Message:
+    """
+    Delete a maintenance record.
+    """
+    check_maintenance_permissions(current_user)
+    
+    maintenance = session.get(RoadMaintenance, id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    # Only allow deletion if status is scheduled or cancelled
+    if maintenance.status not in [MaintenanceStatus.scheduled, MaintenanceStatus.cancelled]:
+        raise HTTPException(
+            status_code=400, 
+            detail="Cannot delete maintenance record that is in progress or completed"
+        )
+    
+    session.delete(maintenance)
+    session.commit()
+    return Message(message="Maintenance record deleted successfully")
+
+
+# =============================
+# MAINTENANCE UPDATES/PROGRESS
+# =============================
+
+@router.get("/maintenance/{maintenance_id}/updates", response_model=MaintenanceUpdatePublics)
+def read_maintenance_updates(
+    session: SessionDep,
+    current_user: CurrentUser,
+    maintenance_id: uuid.UUID,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    """
+    Get updates for a specific maintenance record.
+    """
+    check_maintenance_permissions(current_user)
+    
+    # Verify maintenance record exists
+    maintenance = session.get(RoadMaintenance, maintenance_id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    count_statement = select(func.count()).select_from(MaintenanceUpdate).where(
+        MaintenanceUpdate.maintenance_id == maintenance_id
+    )
+    count = session.exec(count_statement).one()
+    
+    statement = select(MaintenanceUpdate).where(
+        MaintenanceUpdate.maintenance_id == maintenance_id
+    ).offset(skip).limit(limit).order_by(MaintenanceUpdate.created_at.desc())
+    
+    updates = session.exec(statement).all()
+    
+    return MaintenanceUpdatePublics(data=updates, count=count)
+
+
+@router.post("/maintenance/{maintenance_id}/updates", response_model=MaintenanceUpdatePublic)
+def create_maintenance_update(
+    *,
+    session: SessionDep,
+    current_user: CurrentUser,
+    maintenance_id: uuid.UUID,
+    update_in: MaintenanceUpdateCreate,
+) -> Any:
+    """
+    Create a new maintenance update.
+    """
+    check_maintenance_permissions(current_user)
+    
+    # Verify maintenance record exists
+    maintenance = session.get(RoadMaintenance, maintenance_id)
+    if not maintenance:
+        raise HTTPException(status_code=404, detail="Maintenance record not found")
+    
+    update = MaintenanceUpdate.model_validate(update_in)
+    update.maintenance_id = maintenance_id
+    update.updated_by = current_user.id
+    
+    session.add(update)
+    session.commit()
+    session.refresh(update)
+    
+    return update
+
+
+# ==================
+# DASHBOARD & STATS
+# ==================
+
+@router.get("/maintenance/dashboard", response_model=MaintenanceDashboard)
+def get_maintenance_dashboard(
+    session: SessionDep, current_user: CurrentUser
+) -> Any:
+    """
+    Get maintenance dashboard data.
+    """
+    check_maintenance_permissions(current_user)
+    
+    # Count maintenance by status
+    total_scheduled = session.exec(
+        select(func.count()).select_from(RoadMaintenance).where(
+            RoadMaintenance.status == MaintenanceStatus.scheduled
+        )
+    ).one()
+    
+    total_in_progress = session.exec(
+        select(func.count()).select_from(RoadMaintenance).where(
+            RoadMaintenance.status == MaintenanceStatus.in_progress
+        )
+    ).one()
+    
+    # Completed this month
+    current_month_start = datetime.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    total_completed_this_month = session.exec(
+        select(func.count()).select_from(RoadMaintenance).where(
+            and_(
+                RoadMaintenance.status == MaintenanceStatus.completed,
+                RoadMaintenance.actual_end_date >= current_month_start
+            )
+        )
+    ).one()
+    
+    # Overdue maintenance (planned end date passed but not completed)
+    total_overdue = session.exec(
+        select(func.count()).select_from(RoadMaintenance).where(
+            and_(
+                RoadMaintenance.planned_end_date < datetime.now(),
+                RoadMaintenance.status.not_in([MaintenanceStatus.completed, MaintenanceStatus.cancelled])
+            )
+        )
+    ).one()
+    
+    urgent_maintenance = session.exec(
+        select(func.count()).select_from(RoadMaintenance).where(
+            RoadMaintenance.priority == MaintenancePriority.urgent
+        )
+    ).one()
+    
+    # Get upcoming maintenance (next 7 days)
+    upcoming_date = datetime.now() + timedelta(days=7)
+    upcoming_maintenance = session.exec(
+        select(RoadMaintenance).where(
+            and_(
+                RoadMaintenance.planned_start_date <= upcoming_date,
+                RoadMaintenance.planned_start_date >= datetime.now(),
+                RoadMaintenance.status == MaintenanceStatus.scheduled
+            )
+        ).limit(10)
+    ).all()
+    
+    # Get recent completions
+    recent_completions = session.exec(
+        select(RoadMaintenance).where(
+            RoadMaintenance.status == MaintenanceStatus.completed
+        ).order_by(RoadMaintenance.actual_end_date.desc()).limit(10)
+    ).all()
+    
+    return MaintenanceDashboard(
+        total_scheduled=total_scheduled,
+        total_in_progress=total_in_progress,
+        total_completed_this_month=total_completed_this_month,
+        total_overdue=total_overdue,
+        urgent_maintenance=urgent_maintenance,
+        average_completion_time=0.0,  # TODO: Calculate this
+        total_cost_this_month=0.0,  # TODO: Calculate this
+        efficiency_score=0.0,  # TODO: Calculate this
+        upcoming_maintenance=upcoming_maintenance,
+        recent_completions=recent_completions,
+        maintenance_by_type={},  # TODO: Calculate this
+        maintenance_by_priority={},  # TODO: Calculate this
+    )

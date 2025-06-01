@@ -24,10 +24,10 @@ function Layout() {
         <Navbar />
         <Flex flex="1" overflow="hidden">
           <Sidebar />
-          <Flex 
-            flex="1" 
-            direction="column" 
-            p={4} 
+          <Flex
+            flex="1"
+            direction="column"
+            p={4}
             overflowY="auto"
             textAlign="right"
           >

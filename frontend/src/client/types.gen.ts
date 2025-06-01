@@ -59,6 +59,315 @@ export type AccidentUpdate = {
   status: string
 }
 
+/**
+ * Create request model for AI alerts.
+ */
+export type AIAlertsCreate = {
+  alert_type: AIDetectionType
+  severity: AIAlertSeverity
+  title: string
+  description?: string | null
+  is_acknowledged?: boolean
+  acknowledged_by?: string | null
+  acknowledged_at?: string | null
+  auto_resolved?: boolean
+  resolved_at?: string | null
+  action_taken?: string | null
+  detection_id: string
+  ai_model_id: string
+  camera_id: string
+}
+
+/**
+ * Severity levels for AI surveillance alerts.
+ */
+export type AIAlertSeverity = "low" | "medium" | "high" | "critical"
+
+/**
+ * Public response model for AI alerts.
+ */
+export type AIAlertsPublic = {
+  alert_type: AIDetectionType
+  severity: AIAlertSeverity
+  title: string
+  description?: string | null
+  is_acknowledged?: boolean
+  acknowledged_by?: string | null
+  acknowledged_at?: string | null
+  auto_resolved?: boolean
+  resolved_at?: string | null
+  action_taken?: string | null
+  id: string
+  detection_id: string
+  ai_model_id: string
+  camera_id: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for AI alerts.
+ */
+export type AIAlertsPublics = {
+  data: Array<AIAlertsPublic>
+  count: number
+}
+
+/**
+ * Update request model for AI alerts.
+ */
+export type AIAlertsUpdate = {
+  alert_type?: AIDetectionType | null
+  severity?: AIAlertSeverity | null
+  title?: string | null
+  description?: string | null
+  is_acknowledged?: boolean | null
+  acknowledged_by?: string | null
+  acknowledged_at?: string | null
+  auto_resolved?: boolean | null
+  resolved_at?: string | null
+  action_taken?: string | null
+}
+
+/**
+ * Create request model for AI analytics.
+ */
+export type AIAnalyticsCreate = {
+  camera_id: string
+  ai_model_id: string
+  detection_type: AIDetectionType
+  total_detections?: number
+  high_confidence_detections?: number
+  alerts_generated?: number
+  false_positives?: number
+  accuracy_rate?: number | null
+  period_start: string
+  period_end: string
+}
+
+/**
+ * Public response model for AI analytics.
+ */
+export type AIAnalyticsPublic = {
+  camera_id: string
+  ai_model_id: string
+  detection_type: AIDetectionType
+  total_detections?: number
+  high_confidence_detections?: number
+  alerts_generated?: number
+  false_positives?: number
+  accuracy_rate?: number | null
+  period_start: string
+  period_end: string
+  id: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for AI analytics.
+ */
+export type AIAnalyticsPublics = {
+  data: Array<AIAnalyticsPublic>
+  count: number
+}
+
+/**
+ * Create request model for AI detections.
+ */
+export type AIDetectionsCreate = {
+  camera_id: string
+  detection_type: AIDetectionType
+  confidence_score: number
+  bounding_box?: {
+    [key: string]: unknown
+  } | null
+  detection_metadata?: {
+    [key: string]: unknown
+  }
+  image_path?: string | null
+  video_path?: string | null
+  frame_timestamp?: string | null
+  location?: {
+    [key: string]: unknown
+  } | null
+  ai_model_id: string
+}
+
+/**
+ * Public response model for AI detections.
+ */
+export type AIDetectionsPublic = {
+  camera_id: string
+  detection_type: AIDetectionType
+  confidence_score: number
+  bounding_box?: {
+    [key: string]: unknown
+  } | null
+  detection_metadata?: {
+    [key: string]: unknown
+  }
+  image_path?: string | null
+  video_path?: string | null
+  frame_timestamp?: string | null
+  location?: {
+    [key: string]: unknown
+  } | null
+  id: string
+  ai_model_id: string
+  processed_at: string
+  created_at: string
+}
+
+/**
+ * Collection response model for AI detections.
+ */
+export type AIDetectionsPublics = {
+  data: Array<AIDetectionsPublic>
+  count: number
+}
+
+/**
+ * Update request model for AI detections.
+ */
+export type AIDetectionsUpdate = {
+  camera_id: string
+  detection_type?: AIDetectionType | null
+  confidence_score?: number | null
+  bounding_box?: {
+    [key: string]: unknown
+  } | null
+  detection_metadata?: {
+    [key: string]: unknown
+  } | null
+  image_path?: string | null
+  video_path?: string | null
+  frame_timestamp?: string | null
+  location?: {
+    [key: string]: unknown
+  } | null
+}
+
+/**
+ * Types of AI detections supported by the surveillance system.
+ */
+export type AIDetectionType =
+  | "person"
+  | "vehicle"
+  | "object"
+  | "face"
+  | "license_plate"
+  | "anomaly"
+  | "crowd"
+  | "fire"
+  | "weapon"
+  | "accident"
+
+/**
+ * Model performance metrics.
+ */
+export type AIModelPerformance = {
+  ai_model_id: string
+  ai_model_name: string
+  detection_type: AIDetectionType
+  total_detections: number
+  accuracy_rate: number
+  false_positive_rate: number
+  processing_time_avg: number
+  last_updated: string
+}
+
+/**
+ * Create request model for AI models.
+ */
+export type AIModelsCreate = {
+  name: string
+  ai_type: AIDetectionType
+  version: string
+  description?: string | null
+  accuracy?: number | null
+  confidence_threshold?: number
+  is_enabled?: boolean
+  config?: {
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Public response model for AI models.
+ */
+export type AIModelsPublic = {
+  name: string
+  ai_type: AIDetectionType
+  version: string
+  description?: string | null
+  accuracy?: number | null
+  confidence_threshold?: number
+  is_enabled?: boolean
+  config?: {
+    [key: string]: unknown
+  }
+  id: string
+  status: AIModelStatus
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for AI models.
+ */
+export type AIModelsPublics = {
+  data: Array<AIModelsPublic>
+  count: number
+}
+
+/**
+ * Status of AI models in the surveillance system.
+ */
+export type AIModelStatus =
+  | "active"
+  | "inactive"
+  | "training"
+  | "error"
+  | "maintenance"
+
+/**
+ * Update request model for AI models.
+ */
+export type AIModelsUpdate = {
+  name?: string | null
+  ai_type?: AIDetectionType | null
+  version?: string | null
+  description?: string | null
+  accuracy?: number | null
+  confidence_threshold?: number | null
+  is_enabled?: boolean | null
+  config?: {
+    [key: string]: unknown
+  } | null
+  status?: AIModelStatus | null
+}
+
+/**
+ * Dashboard model for AI surveillance overview.
+ */
+export type AISurveillanceDashboard = {
+  total_active_models: number
+  total_cameras_monitored: number
+  total_detections_today: number
+  total_alerts_today: number
+  unacknowledged_alerts: number
+  critical_alerts: number
+  system_health_score: number
+  top_detection_types: Array<{
+    [key: string]: unknown
+  }>
+  recent_alerts: Array<AIAlertsPublic>
+  camera_performance: Array<{
+    [key: string]: unknown
+  }>
+}
+
 export type ANPRDailyPublic = {
   cam_number: number
   count: number
@@ -219,6 +528,106 @@ export type ItemUpdate = {
   description?: string | null
 }
 
+/**
+ * Dashboard model for maintenance overview.
+ */
+export type MaintenanceDashboard = {
+  total_scheduled: number
+  total_in_progress: number
+  total_completed_this_month: number
+  total_overdue: number
+  urgent_maintenance: number
+  average_completion_time: number
+  total_cost_this_month: number
+  efficiency_score: number
+  upcoming_maintenance: Array<RoadMaintenancePublic>
+  recent_completions: Array<RoadMaintenancePublic>
+  maintenance_by_type: {
+    [key: string]: unknown
+  }
+  maintenance_by_priority: {
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Priority levels for road maintenance.
+ */
+export type MaintenancePriority =
+  | "low"
+  | "medium"
+  | "high"
+  | "urgent"
+  | "emergency"
+
+/**
+ * Status of road maintenance operations.
+ */
+export type MaintenanceStatus =
+  | "scheduled"
+  | "in_progress"
+  | "completed"
+  | "cancelled"
+  | "pending_approval"
+  | "delayed"
+
+/**
+ * Types of road maintenance operations.
+ */
+export type MaintenanceType =
+  | "routine"
+  | "preventive"
+  | "corrective"
+  | "emergency"
+  | "resurfacing"
+  | "pothole_repair"
+  | "line_marking"
+  | "sign_maintenance"
+  | "drainage"
+  | "bridge_repair"
+
+/**
+ * Create request model for Maintenance Updates.
+ */
+export type MaintenanceUpdateCreate = {
+  maintenance_id: string
+  update_type: string
+  title: string
+  description: string
+  progress_percentage?: number | null
+  photos?: Array<string>
+  updated_by: string
+  weather_impact?: string | null
+  delays_encountered?: string | null
+  next_steps?: string | null
+}
+
+/**
+ * Public response model for Maintenance Updates.
+ */
+export type MaintenanceUpdatePublic = {
+  maintenance_id: string
+  update_type: string
+  title: string
+  description: string
+  progress_percentage?: number | null
+  photos?: Array<string>
+  updated_by: string
+  weather_impact?: string | null
+  delays_encountered?: string | null
+  next_steps?: string | null
+  id: string
+  created_at: string
+}
+
+/**
+ * Collection response model for Maintenance Updates.
+ */
+export type MaintenanceUpdatePublics = {
+  data: Array<MaintenanceUpdatePublic>
+  count: number
+}
+
 export type Message = {
   message: string
 }
@@ -233,6 +642,137 @@ export type PrivateUserCreate = {
   password: string
   full_name: string
   is_verified?: boolean
+}
+
+/**
+ * Create request model for Road Maintenance.
+ */
+export type RoadMaintenanceCreate = {
+  road_id: string
+  maintenance_type: MaintenanceType
+  priority?: MaintenancePriority
+  title: string
+  description?: string | null
+  planned_start_date: string
+  planned_end_date?: string | null
+  actual_start_date?: string | null
+  actual_end_date?: string | null
+  estimated_cost?: number | null
+  actual_cost?: number | null
+  contractor_name?: string | null
+  contractor_contact?: string | null
+  work_crew_size?: number | null
+  equipment_used?: Array<string>
+  materials_used?: {
+    [key: string]: unknown
+  }
+  affected_lanes?: string | null
+  traffic_impact?: string | null
+  weather_conditions?: string | null
+  safety_measures?: Array<string>
+  completion_notes?: string | null
+  quality_rating?: number | null
+  requires_follow_up?: boolean
+  follow_up_date?: string | null
+  assigned_to?: string | null
+  approved_by?: string | null
+  location_coordinates?: {
+    [key: string]: unknown
+  } | null
+  before_photos?: Array<string>
+  after_photos?: Array<string>
+}
+
+/**
+ * Public response model for Road Maintenance.
+ */
+export type RoadMaintenancePublic = {
+  road_id: string
+  maintenance_type: MaintenanceType
+  priority?: MaintenancePriority
+  title: string
+  description?: string | null
+  planned_start_date: string
+  planned_end_date?: string | null
+  actual_start_date?: string | null
+  actual_end_date?: string | null
+  estimated_cost?: number | null
+  actual_cost?: number | null
+  contractor_name?: string | null
+  contractor_contact?: string | null
+  work_crew_size?: number | null
+  equipment_used?: Array<string>
+  materials_used?: {
+    [key: string]: unknown
+  }
+  affected_lanes?: string | null
+  traffic_impact?: string | null
+  weather_conditions?: string | null
+  safety_measures?: Array<string>
+  completion_notes?: string | null
+  quality_rating?: number | null
+  requires_follow_up?: boolean
+  follow_up_date?: string | null
+  assigned_to?: string | null
+  approved_by?: string | null
+  location_coordinates?: {
+    [key: string]: unknown
+  } | null
+  before_photos?: Array<string>
+  after_photos?: Array<string>
+  id: string
+  maintenance_number: string
+  status: MaintenanceStatus
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for Road Maintenance.
+ */
+export type RoadMaintenancePublics = {
+  data: Array<RoadMaintenancePublic>
+  count: number
+}
+
+/**
+ * Update request model for Road Maintenance.
+ */
+export type RoadMaintenanceUpdate = {
+  road_id?: string | null
+  maintenance_type?: MaintenanceType | null
+  priority?: MaintenancePriority | null
+  title?: string | null
+  description?: string | null
+  planned_start_date?: string | null
+  planned_end_date?: string | null
+  actual_start_date?: string | null
+  actual_end_date?: string | null
+  estimated_cost?: number | null
+  actual_cost?: number | null
+  contractor_name?: string | null
+  contractor_contact?: string | null
+  work_crew_size?: number | null
+  equipment_used?: Array<string> | null
+  materials_used?: {
+    [key: string]: unknown
+  } | null
+  affected_lanes?: string | null
+  traffic_impact?: string | null
+  weather_conditions?: string | null
+  safety_measures?: Array<string> | null
+  completion_notes?: string | null
+  quality_rating?: number | null
+  requires_follow_up?: boolean | null
+  follow_up_date?: string | null
+  assigned_to?: string | null
+  approved_by?: string | null
+  location_coordinates?: {
+    [key: string]: unknown
+  } | null
+  before_photos?: Array<string> | null
+  after_photos?: Array<string> | null
+  status?: MaintenanceStatus | null
 }
 
 /**
@@ -332,6 +872,8 @@ export type UserRole =
   | "camera"
   | "road"
   | "vehicle"
+  | "ai_surveillance"
+  | "maintenance"
 
 export type UsersPublic = {
   data: Array<UserPublic>
@@ -424,6 +966,152 @@ export type AccidentsDeleteAccidentData = {
 }
 
 export type AccidentsDeleteAccidentResponse = Message
+
+export type AiSurveillanceReadAiModelsData = {
+  aiType?: AIDetectionType | null
+  isEnabled?: boolean | null
+  limit?: number
+  skip?: number
+  status?: AIModelStatus | null
+}
+
+export type AiSurveillanceReadAiModelsResponse = AIModelsPublics
+
+export type AiSurveillanceCreateAiModelData = {
+  requestBody: AIModelsCreate
+}
+
+export type AiSurveillanceCreateAiModelResponse = AIModelsPublic
+
+export type AiSurveillanceReadAiModelData = {
+  id: string
+}
+
+export type AiSurveillanceReadAiModelResponse = AIModelsPublic
+
+export type AiSurveillanceUpdateAiModelData = {
+  id: string
+  requestBody: AIModelsUpdate
+}
+
+export type AiSurveillanceUpdateAiModelResponse = AIModelsPublic
+
+export type AiSurveillanceDeleteAiModelData = {
+  id: string
+}
+
+export type AiSurveillanceDeleteAiModelResponse = Message
+
+export type AiSurveillanceReadAiDetectionsData = {
+  aiModelId?: string | null
+  cameraId?: string | null
+  detectionType?: AIDetectionType | null
+  endDate?: string | null
+  limit?: number
+  minConfidence?: number | null
+  skip?: number
+  startDate?: string | null
+}
+
+export type AiSurveillanceReadAiDetectionsResponse = AIDetectionsPublics
+
+export type AiSurveillanceCreateAiDetectionData = {
+  requestBody: AIDetectionsCreate
+}
+
+export type AiSurveillanceCreateAiDetectionResponse = AIDetectionsPublic
+
+export type AiSurveillanceReadAiDetectionData = {
+  id: string
+}
+
+export type AiSurveillanceReadAiDetectionResponse = AIDetectionsPublic
+
+export type AiSurveillanceUpdateAiDetectionData = {
+  id: string
+  requestBody: AIDetectionsUpdate
+}
+
+export type AiSurveillanceUpdateAiDetectionResponse = AIDetectionsPublic
+
+export type AiSurveillanceDeleteAiDetectionData = {
+  id: string
+}
+
+export type AiSurveillanceDeleteAiDetectionResponse = Message
+
+export type AiSurveillanceReadAiAlertsData = {
+  alertType?: AIDetectionType | null
+  cameraId?: string | null
+  endDate?: string | null
+  isAcknowledged?: boolean | null
+  limit?: number
+  severity?: AIAlertSeverity | null
+  skip?: number
+  startDate?: string | null
+}
+
+export type AiSurveillanceReadAiAlertsResponse = AIAlertsPublics
+
+export type AiSurveillanceCreateAiAlertData = {
+  requestBody: AIAlertsCreate
+}
+
+export type AiSurveillanceCreateAiAlertResponse = AIAlertsPublic
+
+export type AiSurveillanceReadAiAlertData = {
+  id: string
+}
+
+export type AiSurveillanceReadAiAlertResponse = AIAlertsPublic
+
+export type AiSurveillanceUpdateAiAlertData = {
+  id: string
+  requestBody: AIAlertsUpdate
+}
+
+export type AiSurveillanceUpdateAiAlertResponse = AIAlertsPublic
+
+export type AiSurveillanceDeleteAiAlertData = {
+  id: string
+}
+
+export type AiSurveillanceDeleteAiAlertResponse = Message
+
+export type AiSurveillanceAcknowledgeAiAlertData = {
+  actionTaken?: string | null
+  id: string
+}
+
+export type AiSurveillanceAcknowledgeAiAlertResponse = Message
+
+export type AiSurveillanceReadAiAnalyticsData = {
+  aiModelId?: string | null
+  cameraId?: string | null
+  detectionType?: AIDetectionType | null
+  endDate?: string | null
+  limit?: number
+  skip?: number
+  startDate?: string | null
+}
+
+export type AiSurveillanceReadAiAnalyticsResponse = AIAnalyticsPublics
+
+export type AiSurveillanceCreateAiAnalyticsData = {
+  requestBody: AIAnalyticsCreate
+}
+
+export type AiSurveillanceCreateAiAnalyticsResponse = AIAnalyticsPublic
+
+export type AiSurveillanceGetAiSurveillanceDashboardResponse =
+  AISurveillanceDashboard
+
+export type AiSurveillanceGetAiModelPerformanceData = {
+  days?: number
+  id: string
+}
+
+export type AiSurveillanceGetAiModelPerformanceResponse = AIModelPerformance
 
 export type AnprReadAnprMinutelyData = {
   limit?: number
@@ -595,6 +1283,82 @@ export type RoadsDeleteRoadData = {
 }
 
 export type RoadsDeleteRoadResponse = Message
+
+export type RoadsReadMaintenanceRecordsData = {
+  /**
+   * Filter by assigned user
+   */
+  assignedTo?: string | null
+  limit?: number
+  /**
+   * Filter by maintenance type
+   */
+  maintenanceType?: MaintenanceType | null
+  /**
+   * Filter by priority
+   */
+  priority?: MaintenancePriority | null
+  /**
+   * Filter by road ID
+   */
+  roadId?: string | null
+  skip?: number
+  /**
+   * Filter by maintenance status
+   */
+  status?: MaintenanceStatus | null
+}
+
+export type RoadsReadMaintenanceRecordsResponse = RoadMaintenancePublics
+
+export type RoadsCreateMaintenanceRecordData = {
+  requestBody: RoadMaintenanceCreate
+}
+
+export type RoadsCreateMaintenanceRecordResponse = RoadMaintenancePublic
+
+export type RoadsReadMaintenanceRecordData = {
+  id: string
+}
+
+export type RoadsReadMaintenanceRecordResponse = RoadMaintenancePublic
+
+export type RoadsUpdateMaintenanceRecordData = {
+  id: string
+  requestBody: RoadMaintenanceUpdate
+}
+
+export type RoadsUpdateMaintenanceRecordResponse = RoadMaintenancePublic
+
+export type RoadsDeleteMaintenanceRecordData = {
+  id: string
+}
+
+export type RoadsDeleteMaintenanceRecordResponse = Message
+
+export type RoadsUpdateMaintenanceStatusData = {
+  id: string
+  status: MaintenanceStatus
+}
+
+export type RoadsUpdateMaintenanceStatusResponse = RoadMaintenancePublic
+
+export type RoadsReadMaintenanceUpdatesData = {
+  limit?: number
+  maintenanceId: string
+  skip?: number
+}
+
+export type RoadsReadMaintenanceUpdatesResponse = MaintenanceUpdatePublics
+
+export type RoadsCreateMaintenanceUpdateData = {
+  maintenanceId: string
+  requestBody: MaintenanceUpdateCreate
+}
+
+export type RoadsCreateMaintenanceUpdateResponse = MaintenanceUpdatePublic
+
+export type RoadsGetMaintenanceDashboardResponse = MaintenanceDashboard
 
 export type UsersReadUsersData = {
   limit?: number

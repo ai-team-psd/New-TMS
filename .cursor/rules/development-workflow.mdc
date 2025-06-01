@@ -1,0 +1,419 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Development Workflow & Environment Guidelines
+
+## Current Development Environment
+
+### Service Architecture
+This project runs in a mixed development mode:
+- **Backend**: Running locally via FastAPI dev server (port 8000)
+- **Frontend**: Running locally via Vite dev server (port 5173)
+- **Database**: PostgreSQL in Docker container (port 5432)
+- **Supporting Services**: Docker containers for Adminer, MailCatcher, Proxy
+
+### Environment Detection
+Before starting development work, always test service availability:
+
+```bash
+# Test backend availability
+curl -f http://localhost:8000/api/v1/utils/health-check/ 2>/dev/null || echo "Backend not running"
+
+# Test frontend availability  
+curl -f http://localhost:5173/ 2>/dev/null || echo "Frontend not running"
+
+# Test database admin interface
+curl -f http://localhost:8080/ 2>/dev/null || echo "Database admin not running"
+```
+
+## Development Setup
+
+### Backend Development
+The backend runs locally using the virtual environment in [.venv/](mdc:backend/.venv):
+
+```bash
+# Navigate to backend directory
+cd backend
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Start development server
+fastapi run --reload app/main.py
+```
+
+### Frontend Development
+The frontend runs locally using Node.js:
+
+```bash
+# Navigate to frontend directory
+cd frontend
+
+# Install dependencies (if needed)
+npm install
+
+# Start development server
+npm run dev
+```
+
+### Database Operations
+Database operations use the PostgreSQL container with credentials from [.env](mdc:.env):
+
+```bash
+# Connect to database using environment credentials
+source .env
+docker exec -it db-1 psql -U $POSTGRES_USER -d $POSTGRES_DB
+
+# Run migrations (from backend directory with activated venv)
+cd backend
+source .venv/bin/activate
+alembic upgrade head
+
+# Create new migration
+alembic revision --autogenerate -m "description"
+```
+
+## Service URLs
+
+### Development Services
+- **Backend API**: http://localhost:8000
+- **API Documentation**: http://localhost:8000/docs
+- **Frontend**: http://localhost:5173
+- **Database Admin (Adminer)**: http://localhost:8080
+- **MailCatcher**: http://localhost:1080
+
+### API Endpoints Structure
+All API endpoints follow the pattern: `http://localhost:8000/api/v1/{endpoint}`
+
+Key OMR endpoints:
+- `/api/v1/answer-sheets/` - Answer sheet management
+- `/api/v1/omr/` - OMR processing operations
+- `/api/v1/answer-keys/` - Answer key management
+- `/api/v1/exams/` - Exam management
+- `/api/v1/answer-sheet-templates/` - Template management
+
+## Docker Services Management
+
+### Allowed Docker Operations
+You CAN interact with these specific Docker containers:
+- `my-agent-db-1` - PostgreSQL database
+- `my-agent-mailcatcher-1` - Email testing service
+- `my-agent-proxy-1` - Proxy service
+- `my-agent-playwright-1` - Browser testing service
+- `my-agent-prestart-1` - Initialization service
+
+```bash
+# Check running containers
+docker compose ps
+
+# Access database
+docker exec -it my-agent-db-1 psql -U $POSTGRES_USER -d $POSTGRES_DB
+
+# View logs
+docker compose logs db
+docker compose logs mailcatcher
+```
+
+### Prohibited Docker Operations
+DO NOT attempt to:
+- Start or stop backend/frontend containers
+- Run `docker compose up` for application services
+- Modify Docker configurations for main services
+- Create new containers for backend/frontend
+
+## Code Quality & Pre-commit
+
+### Pre-commit Hooks
+The project uses pre-commit hooks configured in [.pre-commit-config.yaml](mdc:.pre-commit-config.yaml):
+
+```bash
+# Install pre-commit hooks
+uv run pre-commit install
+
+# Run manually on all files
+uv run pre-commit run --all-files
+```
+
+### Linting & Formatting
+- **Backend**: Ruff for Python (configured in [pyproject.toml](mdc:backend/pyproject.toml))
+- **Frontend**: Biome for TypeScript/JavaScript (configured in [biome.json](mdc:frontend/biome.json))
+
+```bash
+# Backend linting
+cd backend
+ruff check .
+ruff format .
+
+# Frontend linting
+cd frontend
+npm run lint
+npm run format
+```
+
+## Testing Strategy
+
+### Backend Testing
+Tests are located in [tests/](mdc:backend/app/tests) and use pytest:
+
+```bash
+cd backend
+source .venv/bin/activate
+pytest
+
+# Run with coverage
+pytest --cov=app
+```
+
+### Frontend Testing
+E2E tests use Playwright configured in [playwright.config.ts](mdc:frontend/playwright.config.ts):
+
+```bash
+cd frontend
+npm run test:e2e
+```
+
+### OMR Testing
+Special considerations for OMR functionality:
+- Test all configuration types (default, high_accuracy, fast, debug)
+- Validate confidence scoring accuracy
+- Test quality assessment functionality
+- Verify template validation logic
+
+## API Client Generation
+
+### Frontend API Client
+The frontend API client is auto-generated from the FastAPI OpenAPI specification:
+
+```bash
+# Generate client (requires backend to be running)
+cd frontend
+npm run generate-client
+
+# Alternative: Use script
+./scripts/generate-client.sh
+```
+
+Configuration is in [openapi-ts.config.ts](mdc:frontend/openapi-ts.config.ts), and generated files are in [src/client/](mdc:frontend/src/client).
+
+## Database Management
+
+### Alembic Migrations
+Database migrations are managed with Alembic:
+
+```bash
+cd backend
+source .venv/bin/activate
+
+# Create new migration
+alembic revision --autogenerate -m "add new table"
+
+# Apply migrations
+alembic upgrade head
+
+# View migration history
+alembic history
+
+# Downgrade (if needed)
+alembic downgrade -1
+```
+
+### Migration Files
+- **Configuration**: [alembic.ini](mdc:backend/alembic.ini)
+- **Migration Scripts**: [alembic/versions/](mdc:backend/app/alembic/versions)
+- **Environment**: [alembic/env.py](mdc:backend/app/alembic/env.py)
+
+## File Upload Handling
+
+### OMR File Uploads
+Answer sheet uploads are handled with specific security measures:
+
+```python
+# File validation patterns
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".pdf"}
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+
+# Upload directory
+UPLOAD_DIR = "uploads/answer_sheets"
+```
+
+### Upload Security
+- Validate file extensions and MIME types
+- Check file size limits
+- Sanitize file names
+- Store files outside web root
+- Implement virus scanning (if required)
+
+## Background Task Processing
+
+### Celery Integration
+Background tasks are handled by Celery configured in [tasks.py](mdc:backend/app/tasks.py):
+
+```python
+# Example OMR processing task
+from app.tasks import process_answer_sheet_with_config
+
+# Queue processing task
+result = process_answer_sheet_with_config.delay(str(sheet_id), "high_accuracy")
+```
+
+### Task Monitoring
+- Monitor task status and results
+- Handle task failures gracefully
+- Implement retry logic for transient failures
+- Log task execution for debugging
+
+## Environment Configuration
+
+### Environment Variables
+Configuration is managed through [.env](mdc:.env) file:
+
+```bash
+# Database configuration
+POSTGRES_USER=your_db_user
+POSTGRES_PASSWORD=your_db_password
+POSTGRES_DB=your_db_name
+
+# OMR-specific settings
+OMR_UPLOAD_DIR=uploads/answer_sheets
+OMR_MAX_FILE_SIZE=10485760
+OMR_DEFAULT_CONFIG=default
+```
+
+### Settings Management
+Settings are defined in [config.py](mdc:backend/app/core/config.py) using Pydantic Settings:
+
+```python
+from pydantic_settings import BaseSettings
+
+class Settings(BaseSettings):
+    # Database settings
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_DB: str
+    
+    # OMR settings
+    OMR_UPLOAD_DIR: str = "uploads/answer_sheets"
+    OMR_MAX_FILE_SIZE: int = 10 * 1024 * 1024
+    
+    model_config = SettingsConfigDict(env_file=".env")
+```
+
+## Debugging & Troubleshooting
+
+### Common Issues
+
+#### Backend Issues
+```bash
+# Port 8000 in use
+lsof -ti:8000 | xargs kill -9
+
+# Virtual environment not found
+cd backend && python -m venv .venv
+
+# Dependencies missing
+cd backend && uv sync
+```
+
+#### Frontend Issues
+```bash
+# Port 5173 in use
+lsof -ti:5173 | xargs kill -9
+
+# Node modules missing
+cd frontend && npm install
+
+# Build errors
+cd frontend && npm run build
+```
+
+#### Database Issues
+```bash
+# Connection refused
+docker compose up -d db
+
+# Migration errors
+cd backend && alembic upgrade head
+```
+
+### Logging
+- **Backend**: Uses Python logging module
+- **Frontend**: Browser console and network tab
+- **Database**: Docker logs via `docker compose logs db`
+
+## Performance Optimization
+
+### Backend Performance
+- Use background tasks for heavy operations
+- Implement proper database indexing
+- Use connection pooling
+- Cache frequently accessed data
+
+### Frontend Performance
+- Implement code splitting
+- Use lazy loading for routes
+- Optimize bundle size
+- Implement proper caching strategies
+
+### OMR Processing Performance
+- Use appropriate configuration profiles
+- Monitor processing times
+- Implement batch processing for multiple sheets
+- Cache template configurations
+
+## Security Considerations
+
+### Authentication & Authorization
+- Use FastAPI Template's built-in auth system
+- Implement role-based access control
+- Validate user permissions for all operations
+- Secure API endpoints with proper dependencies
+
+### File Security
+- Validate all uploaded files
+- Implement file type restrictions
+- Scan for malicious content
+- Store files securely with proper permissions
+
+### Data Protection
+- Encrypt sensitive data at rest
+- Use HTTPS in production
+- Implement proper session management
+- Follow GDPR/privacy regulations
+
+## Deployment Preparation
+
+### Production Checklist
+- [ ] Environment variables configured
+- [ ] Database migrations applied
+- [ ] Static files collected
+- [ ] Security settings enabled
+- [ ] Monitoring configured
+- [ ] Backup strategy implemented
+
+### Docker Production
+For production deployment, refer to:
+- [docker-compose.yml](mdc:docker-compose.yml) - Production configuration
+- [deployment.md](mdc:deployment.md) - Deployment guide
+- [docker-compose.traefik.yml](mdc:docker-compose.traefik.yml) - Reverse proxy setup
+
+## Monitoring & Maintenance
+
+### Health Checks
+- Backend health endpoint: `/api/v1/utils/health-check/`
+- Database connectivity checks
+- File system availability
+- External service dependencies
+
+### Performance Monitoring
+- Track API response times
+- Monitor database query performance
+- Watch memory and CPU usage
+- Track OMR processing metrics
+
+### Maintenance Tasks
+- Regular database backups
+- Log rotation and cleanup
+- Security updates
+- Performance optimization reviews

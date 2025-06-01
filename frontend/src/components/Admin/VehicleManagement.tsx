@@ -1,20 +1,21 @@
-import React, { useState } from 'react'
-import { Box, Stack, Heading, Tabs } from '@chakra-ui/react'
+import { Heading, Stack, Tabs } from "@chakra-ui/react"
+import type React from "react"
+import { useState } from "react"
 
-import { VehiclesList } from '../Vehicles/VehiclesList'
-import { VehicleImportExport } from '../Vehicles/VehicleImportExport'
+import { VehicleImportExport } from "../Vehicles/VehicleImportExport"
+import { VehiclesList } from "../Vehicles/VehiclesList"
 
 export const VehicleManagement: React.FC = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   const handleRefresh = () => {
-    setRefreshTrigger(prev => prev + 1)
+    setRefreshTrigger((prev) => prev + 1)
   }
 
   return (
     <Stack gap={6} align="stretch">
       <Heading size="md">إدارة المركبات</Heading>
-      
+
       <Tabs.Root defaultValue="vehicles" variant="enclosed">
         <Tabs.List>
           <Tabs.Trigger value="vehicles">قائمة المركبات</Tabs.Trigger>
@@ -31,4 +32,4 @@ export const VehicleManagement: React.FC = () => {
       </Tabs.Root>
     </Stack>
   )
-} 
+}

@@ -4,104 +4,160 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
-  AccidentsReadAccidentsData,
-  AccidentsReadAccidentsResponse,
   AccidentsCreateAccidentData,
   AccidentsCreateAccidentResponse,
-  AccidentsReadAccidentData,
-  AccidentsReadAccidentResponse,
-  AccidentsUpdateAccidentData,
-  AccidentsUpdateAccidentResponse,
   AccidentsDeleteAccidentData,
   AccidentsDeleteAccidentResponse,
-  AnprReadAnprMinutelyData,
-  AnprReadAnprMinutelyResponse,
-  AnprReadAnprHourlyData,
-  AnprReadAnprHourlyResponse,
+  AccidentsReadAccidentData,
+  AccidentsReadAccidentResponse,
+  AccidentsReadAccidentsData,
+  AccidentsReadAccidentsResponse,
+  AccidentsUpdateAccidentData,
+  AccidentsUpdateAccidentResponse,
+  AiSurveillanceAcknowledgeAiAlertData,
+  AiSurveillanceAcknowledgeAiAlertResponse,
+  AiSurveillanceCreateAiAlertData,
+  AiSurveillanceCreateAiAlertResponse,
+  AiSurveillanceCreateAiAnalyticsData,
+  AiSurveillanceCreateAiAnalyticsResponse,
+  AiSurveillanceCreateAiDetectionData,
+  AiSurveillanceCreateAiDetectionResponse,
+  AiSurveillanceCreateAiModelData,
+  AiSurveillanceCreateAiModelResponse,
+  AiSurveillanceDeleteAiAlertData,
+  AiSurveillanceDeleteAiAlertResponse,
+  AiSurveillanceDeleteAiDetectionData,
+  AiSurveillanceDeleteAiDetectionResponse,
+  AiSurveillanceDeleteAiModelData,
+  AiSurveillanceDeleteAiModelResponse,
+  AiSurveillanceGetAiModelPerformanceData,
+  AiSurveillanceGetAiModelPerformanceResponse,
+  AiSurveillanceGetAiSurveillanceDashboardResponse,
+  AiSurveillanceReadAiAlertData,
+  AiSurveillanceReadAiAlertResponse,
+  AiSurveillanceReadAiAlertsData,
+  AiSurveillanceReadAiAlertsResponse,
+  AiSurveillanceReadAiAnalyticsData,
+  AiSurveillanceReadAiAnalyticsResponse,
+  AiSurveillanceReadAiDetectionData,
+  AiSurveillanceReadAiDetectionResponse,
+  AiSurveillanceReadAiDetectionsData,
+  AiSurveillanceReadAiDetectionsResponse,
+  AiSurveillanceReadAiModelData,
+  AiSurveillanceReadAiModelResponse,
+  AiSurveillanceReadAiModelsData,
+  AiSurveillanceReadAiModelsResponse,
+  AiSurveillanceUpdateAiAlertData,
+  AiSurveillanceUpdateAiAlertResponse,
+  AiSurveillanceUpdateAiDetectionData,
+  AiSurveillanceUpdateAiDetectionResponse,
+  AiSurveillanceUpdateAiModelData,
+  AiSurveillanceUpdateAiModelResponse,
   AnprReadAnprDailyData,
   AnprReadAnprDailyResponse,
+  AnprReadAnprHourlyData,
+  AnprReadAnprHourlyResponse,
   AnprReadAnprMinutelyByCamNumberData,
   AnprReadAnprMinutelyByCamNumberResponse,
-  CamerasReadCamerasData,
-  CamerasReadCamerasResponse,
+  AnprReadAnprMinutelyData,
+  AnprReadAnprMinutelyResponse,
   CamerasCreateCameraData,
   CamerasCreateCameraResponse,
-  CamerasReadCameraData,
-  CamerasReadCameraResponse,
-  CamerasUpdateCameraData,
-  CamerasUpdateCameraResponse,
   CamerasDeleteCameraData,
   CamerasDeleteCameraResponse,
   CamerasGetCameraByCountData,
   CamerasGetCameraByCountResponse,
+  CamerasReadCameraData,
+  CamerasReadCameraResponse,
+  CamerasReadCamerasData,
+  CamerasReadCamerasResponse,
+  CamerasUpdateCameraData,
+  CamerasUpdateCameraResponse,
   HistoryRoadsReadHistoryRoadsData,
   HistoryRoadsReadHistoryRoadsResponse,
-  ItemsReadItemsData,
-  ItemsReadItemsResponse,
   ItemsCreateItemData,
   ItemsCreateItemResponse,
-  ItemsReadItemData,
-  ItemsReadItemResponse,
-  ItemsUpdateItemData,
-  ItemsUpdateItemResponse,
   ItemsDeleteItemData,
   ItemsDeleteItemResponse,
+  ItemsReadItemData,
+  ItemsReadItemResponse,
+  ItemsReadItemsData,
+  ItemsReadItemsResponse,
+  ItemsUpdateItemData,
+  ItemsUpdateItemResponse,
   LoginLoginAccessTokenData,
   LoginLoginAccessTokenResponse,
-  LoginTestTokenResponse,
   LoginRecoverPasswordData,
+  LoginRecoverPasswordHtmlContentData,
+  LoginRecoverPasswordHtmlContentResponse,
   LoginRecoverPasswordResponse,
   LoginResetPasswordData,
   LoginResetPasswordResponse,
-  LoginRecoverPasswordHtmlContentData,
-  LoginRecoverPasswordHtmlContentResponse,
+  LoginTestTokenResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
-  RoadsReadRoadsData,
-  RoadsReadRoadsResponse,
+  RoadsCreateMaintenanceRecordData,
+  RoadsCreateMaintenanceRecordResponse,
+  RoadsCreateMaintenanceUpdateData,
+  RoadsCreateMaintenanceUpdateResponse,
   RoadsCreateRoadData,
   RoadsCreateRoadResponse,
-  RoadsReadRoadData,
-  RoadsReadRoadResponse,
-  RoadsUpdateRoadData,
-  RoadsUpdateRoadResponse,
+  RoadsDeleteMaintenanceRecordData,
+  RoadsDeleteMaintenanceRecordResponse,
   RoadsDeleteRoadData,
   RoadsDeleteRoadResponse,
-  UsersReadUsersData,
-  UsersReadUsersResponse,
+  RoadsGetMaintenanceDashboardResponse,
+  RoadsReadMaintenanceRecordData,
+  RoadsReadMaintenanceRecordResponse,
+  RoadsReadMaintenanceRecordsData,
+  RoadsReadMaintenanceRecordsResponse,
+  RoadsReadMaintenanceUpdatesData,
+  RoadsReadMaintenanceUpdatesResponse,
+  RoadsReadRoadData,
+  RoadsReadRoadResponse,
+  RoadsReadRoadsData,
+  RoadsReadRoadsResponse,
+  RoadsUpdateMaintenanceRecordData,
+  RoadsUpdateMaintenanceRecordResponse,
+  RoadsUpdateMaintenanceStatusData,
+  RoadsUpdateMaintenanceStatusResponse,
+  RoadsUpdateRoadData,
+  RoadsUpdateRoadResponse,
   UsersCreateUserData,
   UsersCreateUserResponse,
-  UsersReadUserMeResponse,
+  UsersDeleteUserData,
   UsersDeleteUserMeResponse,
-  UsersUpdateUserMeData,
-  UsersUpdateUserMeResponse,
-  UsersUpdatePasswordMeData,
-  UsersUpdatePasswordMeResponse,
-  UsersRegisterUserData,
-  UsersRegisterUserResponse,
+  UsersDeleteUserResponse,
   UsersReadUserByIdData,
   UsersReadUserByIdResponse,
+  UsersReadUserMeResponse,
+  UsersReadUsersData,
+  UsersReadUsersResponse,
+  UsersRegisterUserData,
+  UsersRegisterUserResponse,
+  UsersUpdatePasswordMeData,
+  UsersUpdatePasswordMeResponse,
   UsersUpdateUserData,
+  UsersUpdateUserMeData,
+  UsersUpdateUserMeResponse,
   UsersUpdateUserResponse,
-  UsersDeleteUserData,
-  UsersDeleteUserResponse,
+  UtilsHealthCheckResponse,
   UtilsTestEmailData,
   UtilsTestEmailResponse,
-  UtilsHealthCheckResponse,
-  VehiclesReadVehiclesData,
-  VehiclesReadVehiclesResponse,
   VehiclesCreateVehicleData,
   VehiclesCreateVehicleResponse,
-  VehiclesReadVehicleData,
-  VehiclesReadVehicleResponse,
-  VehiclesUpdateVehicleData,
-  VehiclesUpdateVehicleResponse,
   VehiclesDeleteVehicleData,
   VehiclesDeleteVehicleResponse,
   VehiclesExportVehiclesCsvData,
   VehiclesExportVehiclesCsvResponse,
   VehiclesImportVehiclesCsvData,
   VehiclesImportVehiclesCsvResponse,
+  VehiclesReadVehicleData,
+  VehiclesReadVehicleResponse,
+  VehiclesReadVehiclesData,
+  VehiclesReadVehiclesResponse,
+  VehiclesUpdateVehicleData,
+  VehiclesUpdateVehicleResponse,
   VehiclesUpdateVehiclesCsvData,
   VehiclesUpdateVehiclesCsvResponse,
 } from "./types.gen"
@@ -219,6 +275,519 @@ export class AccidentsService {
       url: "/api/v1/accidents/{id}",
       path: {
         id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+}
+
+export class AiSurveillanceService {
+  /**
+   * Read Ai Models
+   * Retrieve AI models with optional filtering.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.aiType
+   * @param data.status
+   * @param data.isEnabled
+   * @returns AIModelsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readAiModels(
+    data: AiSurveillanceReadAiModelsData = {},
+  ): CancelablePromise<AiSurveillanceReadAiModelsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/models",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        ai_type: data.aiType,
+        status: data.status,
+        is_enabled: data.isEnabled,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Ai Model
+   * Create new AI model.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AIModelsPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAiModel(
+    data: AiSurveillanceCreateAiModelData,
+  ): CancelablePromise<AiSurveillanceCreateAiModelResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/ai-surveillance/models",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Model
+   * Get AI model by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AIModelsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAiModel(
+    data: AiSurveillanceReadAiModelData,
+  ): CancelablePromise<AiSurveillanceReadAiModelResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/models/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Ai Model
+   * Update an AI model.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns AIModelsPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateAiModel(
+    data: AiSurveillanceUpdateAiModelData,
+  ): CancelablePromise<AiSurveillanceUpdateAiModelResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/ai-surveillance/models/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Ai Model
+   * Delete an AI model.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAiModel(
+    data: AiSurveillanceDeleteAiModelData,
+  ): CancelablePromise<AiSurveillanceDeleteAiModelResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/ai-surveillance/models/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Detections
+   * Retrieve AI detections with optional filtering.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.cameraId
+   * @param data.aiModelId
+   * @param data.detectionType
+   * @param data.minConfidence
+   * @param data.startDate
+   * @param data.endDate
+   * @returns AIDetectionsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readAiDetections(
+    data: AiSurveillanceReadAiDetectionsData = {},
+  ): CancelablePromise<AiSurveillanceReadAiDetectionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/detections",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        camera_id: data.cameraId,
+        ai_model_id: data.aiModelId,
+        detection_type: data.detectionType,
+        min_confidence: data.minConfidence,
+        start_date: data.startDate,
+        end_date: data.endDate,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Ai Detection
+   * Create new AI detection.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AIDetectionsPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAiDetection(
+    data: AiSurveillanceCreateAiDetectionData,
+  ): CancelablePromise<AiSurveillanceCreateAiDetectionResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/ai-surveillance/detections",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Detection
+   * Get AI detection by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AIDetectionsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAiDetection(
+    data: AiSurveillanceReadAiDetectionData,
+  ): CancelablePromise<AiSurveillanceReadAiDetectionResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/detections/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Ai Detection
+   * Update an AI detection.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns AIDetectionsPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateAiDetection(
+    data: AiSurveillanceUpdateAiDetectionData,
+  ): CancelablePromise<AiSurveillanceUpdateAiDetectionResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/ai-surveillance/detections/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Ai Detection
+   * Delete an AI detection.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAiDetection(
+    data: AiSurveillanceDeleteAiDetectionData,
+  ): CancelablePromise<AiSurveillanceDeleteAiDetectionResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/ai-surveillance/detections/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Alerts
+   * Retrieve AI alerts with optional filtering.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.severity
+   * @param data.isAcknowledged
+   * @param data.cameraId
+   * @param data.alertType
+   * @param data.startDate
+   * @param data.endDate
+   * @returns AIAlertsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readAiAlerts(
+    data: AiSurveillanceReadAiAlertsData = {},
+  ): CancelablePromise<AiSurveillanceReadAiAlertsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/alerts",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        severity: data.severity,
+        is_acknowledged: data.isAcknowledged,
+        camera_id: data.cameraId,
+        alert_type: data.alertType,
+        start_date: data.startDate,
+        end_date: data.endDate,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Ai Alert
+   * Create new AI alert.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AIAlertsPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAiAlert(
+    data: AiSurveillanceCreateAiAlertData,
+  ): CancelablePromise<AiSurveillanceCreateAiAlertResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/ai-surveillance/alerts",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Alert
+   * Get AI alert by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AIAlertsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAiAlert(
+    data: AiSurveillanceReadAiAlertData,
+  ): CancelablePromise<AiSurveillanceReadAiAlertResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/alerts/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Ai Alert
+   * Update an AI alert.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns AIAlertsPublic Successful Response
+   * @throws ApiError
+   */
+  public static updateAiAlert(
+    data: AiSurveillanceUpdateAiAlertData,
+  ): CancelablePromise<AiSurveillanceUpdateAiAlertResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/ai-surveillance/alerts/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Ai Alert
+   * Delete an AI alert.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAiAlert(
+    data: AiSurveillanceDeleteAiAlertData,
+  ): CancelablePromise<AiSurveillanceDeleteAiAlertResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/ai-surveillance/alerts/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Acknowledge Ai Alert
+   * Acknowledge an AI alert.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.actionTaken
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static acknowledgeAiAlert(
+    data: AiSurveillanceAcknowledgeAiAlertData,
+  ): CancelablePromise<AiSurveillanceAcknowledgeAiAlertResponse> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: "/api/v1/ai-surveillance/alerts/{id}/acknowledge",
+      path: {
+        id: data.id,
+      },
+      query: {
+        action_taken: data.actionTaken,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Ai Analytics
+   * Retrieve AI analytics with optional filtering.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.cameraId
+   * @param data.aiModelId
+   * @param data.detectionType
+   * @param data.startDate
+   * @param data.endDate
+   * @returns AIAnalyticsPublics Successful Response
+   * @throws ApiError
+   */
+  public static readAiAnalytics(
+    data: AiSurveillanceReadAiAnalyticsData = {},
+  ): CancelablePromise<AiSurveillanceReadAiAnalyticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/analytics",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        camera_id: data.cameraId,
+        ai_model_id: data.aiModelId,
+        detection_type: data.detectionType,
+        start_date: data.startDate,
+        end_date: data.endDate,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Ai Analytics
+   * Create new AI analytics record.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AIAnalyticsPublic Successful Response
+   * @throws ApiError
+   */
+  public static createAiAnalytics(
+    data: AiSurveillanceCreateAiAnalyticsData,
+  ): CancelablePromise<AiSurveillanceCreateAiAnalyticsResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/ai-surveillance/analytics",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Ai Surveillance Dashboard
+   * Get AI surveillance dashboard overview.
+   * @returns AISurveillanceDashboard Successful Response
+   * @throws ApiError
+   */
+  public static getAiSurveillanceDashboard(): CancelablePromise<AiSurveillanceGetAiSurveillanceDashboardResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/dashboard",
+    })
+  }
+
+  /**
+   * Get Ai Model Performance
+   * Get AI model performance metrics.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.days
+   * @returns AIModelPerformance Successful Response
+   * @throws ApiError
+   */
+  public static getAiModelPerformance(
+    data: AiSurveillanceGetAiModelPerformanceData,
+  ): CancelablePromise<AiSurveillanceGetAiModelPerformanceResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/ai-surveillance/models/{id}/performance",
+      path: {
+        id: data.id,
+      },
+      query: {
+        days: data.days,
       },
       errors: {
         422: "Validation Error",
@@ -875,6 +1444,230 @@ export class RoadsService {
       errors: {
         422: "Validation Error",
       },
+    })
+  }
+
+  /**
+   * Read Maintenance Records
+   * Retrieve road maintenance records with filters.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.status Filter by maintenance status
+   * @param data.priority Filter by priority
+   * @param data.maintenanceType Filter by maintenance type
+   * @param data.roadId Filter by road ID
+   * @param data.assignedTo Filter by assigned user
+   * @returns RoadMaintenancePublics Successful Response
+   * @throws ApiError
+   */
+  public static readMaintenanceRecords(
+    data: RoadsReadMaintenanceRecordsData = {},
+  ): CancelablePromise<RoadsReadMaintenanceRecordsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/maintenance/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        status: data.status,
+        priority: data.priority,
+        maintenance_type: data.maintenanceType,
+        road_id: data.roadId,
+        assigned_to: data.assignedTo,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Maintenance Record
+   * Create new maintenance record.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns RoadMaintenancePublic Successful Response
+   * @throws ApiError
+   */
+  public static createMaintenanceRecord(
+    data: RoadsCreateMaintenanceRecordData,
+  ): CancelablePromise<RoadsCreateMaintenanceRecordResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/maintenance/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Maintenance Record
+   * Get maintenance record by ID.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns RoadMaintenancePublic Successful Response
+   * @throws ApiError
+   */
+  public static readMaintenanceRecord(
+    data: RoadsReadMaintenanceRecordData,
+  ): CancelablePromise<RoadsReadMaintenanceRecordResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/maintenance/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Maintenance Record
+   * Update a maintenance record.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns RoadMaintenancePublic Successful Response
+   * @throws ApiError
+   */
+  public static updateMaintenanceRecord(
+    data: RoadsUpdateMaintenanceRecordData,
+  ): CancelablePromise<RoadsUpdateMaintenanceRecordResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/roads/maintenance/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Maintenance Record
+   * Delete a maintenance record.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteMaintenanceRecord(
+    data: RoadsDeleteMaintenanceRecordData,
+  ): CancelablePromise<RoadsDeleteMaintenanceRecordResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/roads/maintenance/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Maintenance Status
+   * Update maintenance record status.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.status
+   * @returns RoadMaintenancePublic Successful Response
+   * @throws ApiError
+   */
+  public static updateMaintenanceStatus(
+    data: RoadsUpdateMaintenanceStatusData,
+  ): CancelablePromise<RoadsUpdateMaintenanceStatusResponse> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: "/api/v1/roads/maintenance/{id}/status",
+      path: {
+        id: data.id,
+      },
+      query: {
+        status: data.status,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Maintenance Updates
+   * Get updates for a specific maintenance record.
+   * @param data The data for the request.
+   * @param data.maintenanceId
+   * @param data.skip
+   * @param data.limit
+   * @returns MaintenanceUpdatePublics Successful Response
+   * @throws ApiError
+   */
+  public static readMaintenanceUpdates(
+    data: RoadsReadMaintenanceUpdatesData,
+  ): CancelablePromise<RoadsReadMaintenanceUpdatesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/maintenance/{maintenance_id}/updates",
+      path: {
+        maintenance_id: data.maintenanceId,
+      },
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Maintenance Update
+   * Create a new maintenance update.
+   * @param data The data for the request.
+   * @param data.maintenanceId
+   * @param data.requestBody
+   * @returns MaintenanceUpdatePublic Successful Response
+   * @throws ApiError
+   */
+  public static createMaintenanceUpdate(
+    data: RoadsCreateMaintenanceUpdateData,
+  ): CancelablePromise<RoadsCreateMaintenanceUpdateResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/maintenance/{maintenance_id}/updates",
+      path: {
+        maintenance_id: data.maintenanceId,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Maintenance Dashboard
+   * Get maintenance dashboard data.
+   * @returns MaintenanceDashboard Successful Response
+   * @throws ApiError
+   */
+  public static getMaintenanceDashboard(): CancelablePromise<RoadsGetMaintenanceDashboardResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/maintenance/dashboard",
     })
   }
 }

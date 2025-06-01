@@ -25,7 +25,7 @@ const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false)
 
   const toggleCollapse = () => {
-    setIsCollapsed(prev => !prev)
+    setIsCollapsed((prev) => !prev)
   }
 
   return (
@@ -105,7 +105,10 @@ const Sidebar = () => {
               {isCollapsed ? <MdKeyboardArrowRight /> : <MdKeyboardArrowLeft />}
             </IconButton>
           </Flex>
-          <SidebarItems isCollapsed={isCollapsed} onClose={() => setOpen(false)}/>
+          <SidebarItems
+            isCollapsed={isCollapsed}
+            onClose={() => setOpen(false)}
+          />
         </Flex>
       </Box>
     </>

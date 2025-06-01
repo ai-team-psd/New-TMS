@@ -1,18 +1,19 @@
-import React, { useState } from 'react'
 import {
-  Box,
-  Table,
-  Button,
-  Text,
-  HStack,
-  Badge,
-  Spinner,
   Alert,
-} from '@chakra-ui/react'
-import { useQuery } from '@tanstack/react-query'
+  Badge,
+  Box,
+  Button,
+  HStack,
+  Spinner,
+  Table,
+  Text,
+} from "@chakra-ui/react"
+import { useQuery } from "@tanstack/react-query"
+import type React from "react"
+import { useState } from "react"
 
-import { VehiclesService } from '@/client'
-import type { VehiclesPublic } from '@/client'
+import { VehiclesService } from "@/client"
+
 
 interface VehiclesListProps {
   onRefresh?: () => void
@@ -28,11 +29,12 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['vehicles', currentPage, pageSize],
-    queryFn: () => VehiclesService.readVehicles({
-      skip: currentPage * pageSize,
-      limit: pageSize,
-    }),
+    queryKey: ["vehicles", currentPage, pageSize],
+    queryFn: () =>
+      VehiclesService.readVehicles({
+        skip: currentPage * pageSize,
+        limit: pageSize,
+      }),
   })
 
   const handleRefresh = () => {
@@ -41,12 +43,12 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
   }
 
   const handlePreviousPage = () => {
-    setCurrentPage(prev => Math.max(0, prev - 1))
+    setCurrentPage((prev) => Math.max(0, prev - 1))
   }
 
   const handleNextPage = () => {
     if (vehiclesData && vehiclesData.data.length === pageSize) {
-      setCurrentPage(prev => prev + 1)
+      setCurrentPage((prev) => prev + 1)
     }
   }
 
@@ -65,7 +67,7 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
         <Alert.Indicator />
         <Alert.Title>خطأ في تحميل البيانات</Alert.Title>
         <Alert.Description>
-          {error instanceof Error ? error.message : 'حدث خطأ غير متوقع'}
+          {error instanceof Error ? error.message : "حدث خطأ غير متوقع"}
         </Alert.Description>
       </Alert.Root>
     )
@@ -120,7 +122,7 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
                 <Table.Cell>{vehicle.veh_city}</Table.Cell>
                 <Table.Cell>
                   <Text fontSize="sm" color="gray.600">
-                    {new Date(vehicle.created_at).toLocaleDateString('ar-SA')}
+                    {new Date(vehicle.created_at).toLocaleDateString("ar-SA")}
                   </Text>
                 </Table.Cell>
               </Table.Row>
@@ -138,11 +140,11 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
         >
           السابق
         </Button>
-        
+
         <Text fontSize="sm" color="gray.600">
           الصفحة {currentPage + 1}
         </Text>
-        
+
         <Button
           onClick={handleNextPage}
           disabled={!vehiclesData || vehiclesData.data.length < pageSize}
@@ -154,4 +156,4 @@ export const VehiclesList: React.FC<VehiclesListProps> = ({ onRefresh }) => {
       </HStack>
     </Box>
   )
-} 
+}

@@ -1,0 +1,475 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# FastAPI Template Compliance Guidelines
+
+## Template Compliance Overview
+This project is 100% compliant with the official Full Stack FastAPI Template from https://github.com/fastapi/full-stack-fastapi-template. All code must follow the exact patterns and conventions established by the template.
+
+## Core Template Patterns
+
+### API Router Structure
+All API routes must follow the template's router pattern defined in [main.py](mdc:backend/app/api/main.py):
+
+```python
+from fastapi import APIRouter
+from app.api.routes import answer_sheets, omr, answer_keys, exams, answer_sheet_templates
+
+api_router = APIRouter()
+api_router.include_router(answer_sheets.router, prefix="/answer-sheets", tags=["answer-sheets"])
+api_router.include_router(omr.router, prefix="/omr", tags=["omr"])
+api_router.include_router(answer_keys.router, prefix="/answer-keys", tags=["answer-keys"])
+api_router.include_router(exams.router, prefix="/exams", tags=["exams"])
+api_router.include_router(answer_sheet_templates.router, prefix="/answer-sheet-templates", tags=["answer-sheet-templates"])
+```
+
+### Dependency Injection Patterns
+Use the template's dependency injection system from [deps.py](mdc:backend/app/api/deps.py):
+
+```python
+from app.api.deps import SessionDep, CurrentUser, TeacherUser, AdminUser
+
+@router.get("/")
+def read_items(
+    session: SessionDep,
+    current_user: TeacherUser,
+    skip: int = 0,
+    limit: int = 100
+) -> Any:
+    """Read items with proper dependency injection."""
+```
+
+### Database Models
+All models must follow SQLModel patterns as defined in [models.py](mdc:backend/app/models.py):
+
+```python
+from sqlmodel import SQLModel, Field
+import uuid
+from datetime import datetime
+
+class AnswerSheetBase(SQLModel):
+    title: str = Field(min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=255)
+
+class AnswerSheet(AnswerSheetBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    uploader_id: uuid.UUID = Field(foreign_key="user.id", nullable=False, index=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class AnswerSheetCreate(AnswerSheetBase):
+    pass
+
+class AnswerSheetUpdate(SQLModel):
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=255)
+
+class AnswerSheetPublic(AnswerSheetBase):
+    id: uuid.UUID
+    uploader_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+```
+
+### CRUD Operations
+Database operations must follow the template's CRUD patterns in [crud.py](mdc:backend/app/crud.py):
+
+```python
+from sqlmodel import Session, select
+from app.models import AnswerSheet, AnswerSheetCreate, AnswerSheetUpdate
+import uuid
+
+def create_answer_sheet(
+    *, session: Session, answer_sheet_in: AnswerSheetCreate, uploader_id: uuid.UUID
+) -> AnswerSheet:
+    answer_sheet = AnswerSheet.model_validate(
+        answer_sheet_in, update={"uploader_id": uploader_id}
+    )
+    session.add(answer_sheet)
+    session.commit()
+    session.refresh(answer_sheet)
+    return answer_sheet
+
+def get_answer_sheet(*, session: Session, answer_sheet_id: uuid.UUID) -> AnswerSheet | None:
+    return session.get(AnswerSheet, answer_sheet_id)
+
+def get_answer_sheets(
+    *, session: Session, skip: int = 0, limit: int = 100
+) -> list[AnswerSheet]:
+    statement = select(AnswerSheet).offset(skip).limit(limit)
+    return session.exec(statement).all()
+
+def update_answer_sheet(
+    *, session: Session, db_answer_sheet: AnswerSheet, answer_sheet_in: AnswerSheetUpdate
+) -> AnswerSheet:
+    answer_sheet_data = answer_sheet_in.model_dump(exclude_unset=True)
+    db_answer_sheet.sqlmodel_update(answer_sheet_data)
+    session.add(db_answer_sheet)
+    session.commit()
+    session.refresh(db_answer_sheet)
+    return db_answer_sheet
+
+def delete_answer_sheet(*, session: Session, answer_sheet_id: uuid.UUID) -> None:
+    answer_sheet = session.get(AnswerSheet, answer_sheet_id)
+    if answer_sheet:
+        session.delete(answer_sheet)
+        session.commit()
+```
+
+## Permission Patterns
+
+### Role-Based Access Control
+Follow the template's permission checking patterns:
+
+```python
+from fastapi import HTTPException
+from app.api.deps import TeacherUser, AdminUser
+
+# Teachers can access their own resources
+def check_teacher_permission(current_user: TeacherUser, resource_owner_id: uuid.UUID):
+    if not current_user.is_superuser and resource_owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+
+# Admins can access all resources
+def check_admin_permission(current_user: AdminUser):
+    # AdminUser dependency already ensures superuser status
+    pass
+```
+
+### Resource Ownership Validation
+```python
+@router.get("/{answer_sheet_id}", response_model=AnswerSheetPublic)
+def read_answer_sheet(
+    session: SessionDep,
+    current_user: TeacherUser,
+    answer_sheet_id: uuid.UUID,
+) -> Any:
+    """Get answer sheet by ID."""
+    answer_sheet = crud.get_answer_sheet(session=session, answer_sheet_id=answer_sheet_id)
+    if not answer_sheet:
+        raise HTTPException(status_code=404, detail="Answer sheet not found")
+    
+    # Check permissions
+    if not current_user.is_superuser and answer_sheet.uploader_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    
+    return answer_sheet
+```
+
+## Response Models & Validation
+
+### Pydantic Response Models
+All API responses must use proper Pydantic models:
+
+```python
+from pydantic import BaseModel
+from typing import Optional
+
+class ProcessingResultResponse(BaseModel):
+    success: bool
+    sheet_id: str
+    confidence_score: float
+    processing_time: float
+    error_message: Optional[str] = None
+    quality_metrics: Optional[dict] = None
+
+class AnswerSheetListResponse(BaseModel):
+    data: list[AnswerSheetPublic]
+    count: int
+```
+
+### Error Response Patterns
+```python
+from fastapi import HTTPException
+
+# Standard error responses
+if not resource:
+    raise HTTPException(status_code=404, detail="Resource not found")
+
+if not has_permission:
+    raise HTTPException(status_code=403, detail="Not enough permissions")
+
+if invalid_input:
+    raise HTTPException(status_code=400, detail="Invalid input data")
+```
+
+## Route Implementation Patterns
+
+### Standard CRUD Routes
+```python
+from fastapi import APIRouter, HTTPException, Depends
+from app.api.deps import SessionDep, TeacherUser
+from app.models import AnswerSheetCreate, AnswerSheetUpdate, AnswerSheetPublic
+from app import crud
+from typing import Any
+
+router = APIRouter()
+
+@router.get("/", response_model=list[AnswerSheetPublic])
+def read_answer_sheets(
+    session: SessionDep,
+    current_user: TeacherUser,
+    skip: int = 0,
+    limit: int = 100,
+) -> Any:
+    """Retrieve answer sheets."""
+    if current_user.is_superuser:
+        answer_sheets = crud.get_answer_sheets(session=session, skip=skip, limit=limit)
+    else:
+        answer_sheets = crud.get_answer_sheets_by_uploader(
+            session=session, uploader_id=current_user.id, skip=skip, limit=limit
+        )
+    return answer_sheets
+
+@router.post("/", response_model=AnswerSheetPublic)
+def create_answer_sheet(
+    *, session: SessionDep, current_user: TeacherUser, answer_sheet_in: AnswerSheetCreate
+) -> Any:
+    """Create new answer sheet."""
+    answer_sheet = crud.create_answer_sheet(
+        session=session, answer_sheet_in=answer_sheet_in, uploader_id=current_user.id
+    )
+    return answer_sheet
+
+@router.put("/{answer_sheet_id}", response_model=AnswerSheetPublic)
+def update_answer_sheet(
+    *,
+    session: SessionDep,
+    current_user: TeacherUser,
+    answer_sheet_id: uuid.UUID,
+    answer_sheet_in: AnswerSheetUpdate,
+) -> Any:
+    """Update an answer sheet."""
+    answer_sheet = crud.get_answer_sheet(session=session, answer_sheet_id=answer_sheet_id)
+    if not answer_sheet:
+        raise HTTPException(status_code=404, detail="Answer sheet not found")
+    
+    if not current_user.is_superuser and answer_sheet.uploader_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    
+    answer_sheet = crud.update_answer_sheet(
+        session=session, db_answer_sheet=answer_sheet, answer_sheet_in=answer_sheet_in
+    )
+    return answer_sheet
+
+@router.delete("/{answer_sheet_id}")
+def delete_answer_sheet(
+    session: SessionDep, current_user: TeacherUser, answer_sheet_id: uuid.UUID
+) -> Any:
+    """Delete an answer sheet."""
+    answer_sheet = crud.get_answer_sheet(session=session, answer_sheet_id=answer_sheet_id)
+    if not answer_sheet:
+        raise HTTPException(status_code=404, detail="Answer sheet not found")
+    
+    if not current_user.is_superuser and answer_sheet.uploader_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not enough permissions")
+    
+    crud.delete_answer_sheet(session=session, answer_sheet_id=answer_sheet_id)
+    return {"message": "Answer sheet deleted successfully"}
+```
+
+## Background Tasks Integration
+
+### Celery Task Patterns
+Background tasks must follow the template's Celery patterns in [tasks.py](mdc:backend/app/tasks.py):
+
+```python
+from celery import Celery
+from app.core.config import settings
+from app.omr_processing import create_omr_processor
+import logging
+
+celery_app = Celery("worker", broker=settings.CELERY_BROKER_URL)
+
+@celery_app.task
+def process_answer_sheet_with_config(sheet_id: str, config_type: str = "default") -> dict:
+    """Process answer sheet with specified configuration."""
+    try:
+        processor = create_omr_processor(config_type)
+        # Processing logic here
+        return {"success": True, "sheet_id": sheet_id}
+    except Exception as e:
+        logging.error(f"Processing failed for sheet {sheet_id}: {e}")
+        return {"success": False, "error": str(e)}
+```
+
+## Testing Patterns
+
+### Test Structure
+Tests must follow the template's testing patterns in [tests/](mdc:backend/app/tests/):
+
+```python
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+import pytest
+
+def test_create_answer_sheet(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    data = {"title": "Test Answer Sheet", "description": "Test description"}
+    response = client.post(
+        f"{settings.API_V1_STR}/answer-sheets/",
+        headers=superuser_token_headers,
+        json=data,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["title"] == data["title"]
+    assert content["description"] == data["description"]
+    assert "id" in content
+    assert "uploader_id" in content
+
+def test_read_answer_sheet(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    # Create answer sheet first
+    answer_sheet = create_random_answer_sheet(db)
+    
+    response = client.get(
+        f"{settings.API_V1_STR}/answer-sheets/{answer_sheet.id}",
+        headers=superuser_token_headers,
+    )
+    assert response.status_code == 200
+    content = response.json()
+    assert content["id"] == str(answer_sheet.id)
+```
+
+## Configuration & Settings
+
+### Environment Configuration
+Settings must follow the template's configuration patterns in [config.py](mdc:backend/app/core/config.py):
+
+```python
+from pydantic_settings import BaseSettings
+from typing import Literal
+
+class Settings(BaseSettings):
+    # Existing template settings...
+    
+    # OMR-specific settings
+    OMR_UPLOAD_DIR: str = "uploads/answer_sheets"
+    OMR_MAX_FILE_SIZE: int = 10 * 1024 * 1024  # 10MB
+    OMR_ALLOWED_EXTENSIONS: set[str] = {".jpg", ".jpeg", ".png", ".pdf"}
+    OMR_DEFAULT_CONFIG: str = "default"
+    OMR_DEBUG_MODE: bool = False
+    
+    model_config = SettingsConfigDict(
+        env_file=".env", env_ignore_empty=True, extra="ignore"
+    )
+
+settings = Settings()
+```
+
+## Database Migrations
+
+### Alembic Migration Patterns
+Database migrations must follow the template's Alembic patterns in [alembic/](mdc:backend/app/alembic/):
+
+```python
+"""Add OMR-related tables
+
+Revision ID: 001_add_omr_tables
+Revises: previous_revision
+Create Date: 2024-01-01 00:00:00.000000
+
+"""
+from alembic import op
+import sqlalchemy as sa
+import sqlmodel
+
+# revision identifiers
+revision = "001_add_omr_tables"
+down_revision = "previous_revision"
+branch_labels = None
+depends_on = None
+
+def upgrade():
+    # Create OMR-related tables
+    op.create_table(
+        "answersheet",
+        sa.Column("id", sa.UUID(), nullable=False),
+        sa.Column("title", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=False),
+        sa.Column("description", sqlmodel.sql.sqltypes.AutoString(length=255), nullable=True),
+        sa.Column("uploader_id", sa.UUID(), nullable=False),
+        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
+        sa.ForeignKeyConstraint(["uploader_id"], ["user.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index(op.f("ix_answersheet_uploader_id"), "answersheet", ["uploader_id"])
+
+def downgrade():
+    op.drop_index(op.f("ix_answersheet_uploader_id"), table_name="answersheet")
+    op.drop_table("answersheet")
+```
+
+## Import Organization
+
+### Standard Import Structure
+```python
+# Standard library imports
+import uuid
+import logging
+from datetime import datetime
+from typing import Any, Optional
+
+# Third-party imports
+from fastapi import APIRouter, HTTPException, Depends, UploadFile, File
+from sqlmodel import Session, select
+from pydantic import BaseModel
+
+# Local imports
+from app.api.deps import SessionDep, TeacherUser, AdminUser
+from app.models import AnswerSheet, AnswerSheetCreate, AnswerSheetUpdate, AnswerSheetPublic
+from app import crud
+from app.core.config import settings
+from app.omr_processing import create_omr_processor
+```
+
+## Documentation Standards
+
+### API Documentation
+```python
+@router.post("/process/{sheet_id}", response_model=ProcessingResultResponse)
+def process_answer_sheet(
+    session: SessionDep,
+    current_user: TeacherUser,
+    sheet_id: uuid.UUID,
+    config_type: str = "default"
+) -> Any:
+    """
+    Process an answer sheet with enhanced OMR capabilities.
+    
+    - **sheet_id**: UUID of the uploaded answer sheet
+    - **config_type**: Processing configuration (default, high_accuracy, fast, debug)
+    
+    Returns detailed processing results with confidence scores and quality metrics.
+    
+    Requires teacher permissions or ownership of the answer sheet.
+    """
+```
+
+## Compliance Checklist
+
+### Before Committing Code
+- [ ] All routes follow APIRouter pattern with proper prefix and tags
+- [ ] Dependency injection uses SessionDep, TeacherUser, AdminUser
+- [ ] Models follow SQLModel patterns with proper validation
+- [ ] CRUD operations follow template patterns
+- [ ] Permission checking follows template conventions
+- [ ] Error handling uses HTTPException with proper status codes
+- [ ] Response models use Pydantic validation
+- [ ] Tests follow template testing patterns
+- [ ] Imports are organized according to template standards
+- [ ] Documentation follows template API doc patterns
+
+### Template Compliance Verification
+1. Compare new code against existing template patterns
+2. Ensure no custom authentication or permission systems
+3. Verify database models follow SQLModel conventions
+4. Check that API responses use proper Pydantic models
+5. Validate error handling follows template patterns
+6. Confirm background tasks use Celery properly
+7. Ensure tests follow template testing structure

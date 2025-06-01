@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app.core.config import settings
 from app.core.db import engine
 from app.core.logger import app_logger
+from app.core.mongo import check_mongo_connectivity, get_mongo_collections_info
 from app.models.models import (
     ANPRDaily,
     ANPRHourly,
@@ -235,3 +236,209 @@ def _count_and_store(delta: timedelta, interval_label: str):
         finally:
             client.close()
             session.close()
+
+
+# MongoDB Sync Task
+def sync_anpr_minutely_data(lookback_hours: int = 1, batch_size: int = 100) -> dict:
+    """
+    Synchronize ANPR minutely data from MongoDB to PostgreSQL.
+    
+    Args:
+        lookback_hours: How many hours to look back for new data
+        batch_size: Number of records to process in each batch
+        
+    Returns:
+        dict: Sync statistics and status
+    """
+    sync_stats = {
+        "status": "failed",
+        "start_time": datetime.now(),
+        "end_time": None,
+        "total_records_processed": 0,
+        "cameras_processed": 0,
+        "errors": [],
+        "mongodb_connected": False,
+        "last_sync_time": None
+    }
+    
+    try:
+        app_logger.info(f"Starting ANPR minutely data sync (lookback: {lookback_hours} hours)")
+        
+        # Check MongoDB connectivity first
+        is_connected, connection_msg = check_mongo_connectivity()
+        sync_stats["mongodb_connected"] = is_connected
+        
+        if not is_connected:
+            error_msg = f"MongoDB connectivity check failed: {connection_msg}"
+            app_logger.error(f"❌ {error_msg}")
+            sync_stats["errors"].append(error_msg)
+            return sync_stats
+        
+        # Get MongoDB collections info
+        mongo_info = get_mongo_collections_info()
+        if "error" in mongo_info:
+            error_msg = f"Failed to get MongoDB collections info: {mongo_info['error']}"
+            app_logger.error(f"❌ {error_msg}")
+            sync_stats["errors"].append(error_msg)
+            return sync_stats
+        
+        camera_collections = mongo_info["camera_collections"]
+        if not camera_collections:
+            app_logger.warning("No valid camera collections found in MongoDB")
+            sync_stats["status"] = "no_data"
+            return sync_stats
+        
+        app_logger.info(f"Found {len(camera_collections)} camera collections")
+        
+        # Create database session
+        session = Session(engine)
+        
+        # Determine sync start time
+        cutoff_time = datetime.now() - timedelta(hours=lookback_hours)
+        
+        # Get the last record to determine where to start
+        last_record = session.exec(
+            select(ANPRMinutely)
+            .order_by(ANPRMinutely.created_at.desc())
+            .limit(1)
+        ).first()
+        
+        if last_record and last_record.created_at > cutoff_time:
+            start_time = last_record.created_at
+            app_logger.info(f"Resuming sync from last record: {start_time}")
+        else:
+            start_time = cutoff_time
+            app_logger.info(f"Starting sync from cutoff time: {start_time}")
+        
+        sync_stats["last_sync_time"] = start_time
+        
+        # Connect to MongoDB for data processing
+        client = MongoClient(settings.MONGO_URI, serverSelectionTimeoutMS=5000)
+        db = client[settings.MONGO_DB]
+        
+        # Process data in minute intervals
+        current_time = start_time.replace(second=0, microsecond=0)
+        now = datetime.now().replace(second=0, microsecond=0)
+        total_records = 0
+        
+        while current_time < now:
+            next_time = current_time + timedelta(minutes=1)
+            
+            for cam_number in camera_collections:
+                try:
+                    # Count documents in MongoDB for this time window
+                    count = db[str(cam_number)].count_documents({
+                        "date": {
+                            "$gte": current_time,
+                            "$lt": next_time
+                        }
+                    })
+
+                    # Create new ANPRMinutely record
+                    record = ANPRMinutely(
+                        cam_number=cam_number,
+                        count=count,
+                        created_at=current_time,
+                        updated_at=current_time
+                    )
+                    session.add(record)
+                    total_records += 1
+                    
+                except Exception as e:
+                    error_msg = f"Error processing camera {cam_number} at {current_time}: {str(e)}"
+                    app_logger.error(error_msg)
+                    sync_stats["errors"].append(error_msg)
+                    continue
+
+            # Commit in batches
+            if total_records % batch_size == 0 and total_records > 0:
+                session.commit()
+                app_logger.info(f"Committed batch - processed {total_records} records up to {current_time}")
+
+            current_time = next_time
+
+        # Final commit
+        if total_records % batch_size != 0:
+            session.commit()
+        
+        # Close connections
+        client.close()
+        session.close()
+        
+        sync_stats.update({
+            "status": "success",
+            "total_records_processed": total_records,
+            "cameras_processed": len(camera_collections),
+            "end_time": datetime.now()
+        })
+        
+        app_logger.info(f"✅ ANPR sync completed successfully - {total_records} records processed")
+        return sync_stats
+        
+    except Exception as e:
+        error_msg = f"Error during ANPR sync: {str(e)}"
+        app_logger.error(f"❌ {error_msg}")
+        sync_stats["errors"].append(error_msg)
+        sync_stats["end_time"] = datetime.now()
+        return sync_stats
+
+
+def check_mongodb_health() -> dict:
+    """
+    Check MongoDB health and return detailed status.
+    
+    Returns:
+        dict: MongoDB health status
+    """
+    health_status = {
+        "timestamp": datetime.now(),
+        "mongodb_connected": False,
+        "connection_message": "",
+        "collections_info": {},
+        "latest_data_timestamp": None,
+        "data_freshness_hours": None
+    }
+    
+    try:
+        # Check MongoDB connectivity
+        is_connected, connection_msg = check_mongo_connectivity()
+        health_status["mongodb_connected"] = is_connected
+        health_status["connection_message"] = connection_msg
+        
+        if not is_connected:
+            return health_status
+        
+        # Get collections info
+        mongo_info = get_mongo_collections_info()
+        health_status["collections_info"] = mongo_info
+        
+        # Check data freshness
+        client = MongoClient(settings.MONGO_URI, serverSelectionTimeoutMS=5000)
+        db = client[settings.MONGO_DB]
+        
+        latest_timestamp = None
+        for cam_number in mongo_info.get("camera_collections", []):
+            try:
+                latest_doc = db[str(cam_number)].find({}, {"date": 1}).sort("date", -1).limit(1)
+                latest_doc = list(latest_doc)
+                
+                if latest_doc:
+                    doc_date = latest_doc[0]["date"]
+                    if latest_timestamp is None or doc_date > latest_timestamp:
+                        latest_timestamp = doc_date
+            except Exception as e:
+                app_logger.warning(f"Error checking latest timestamp for camera {cam_number}: {str(e)}")
+                continue
+        
+        if latest_timestamp:
+            health_status["latest_data_timestamp"] = latest_timestamp
+            data_age = datetime.now() - latest_timestamp
+            health_status["data_freshness_hours"] = data_age.total_seconds() / 3600
+        
+        client.close()
+        
+    except Exception as e:
+        app_logger.error(f"Error checking MongoDB health: {str(e)}")
+        health_status["connection_message"] = f"Health check error: {str(e)}"
+    
+    return health_status

@@ -13,7 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { FaPlus } from "react-icons/fa"
 import {
   DialogBody,
@@ -27,22 +27,22 @@ import {
 import { Field } from "../ui/field"
 
 interface AccidentCreateForm extends AccidentCreate {
-  city: string;
-  name_calle: string;
-  phone_caller: string;
-  number_vehicles: number;
-  number_injury: number;
-  number_death: number;
-  road_name: string;
-  latitude: number;
-  longitude: number;
-  description: string;
-  responser_name: string;
-  responser_phone: string;
-  cad_number: string;
+  city: string
+  name_calle: string
+  phone_caller: string
+  number_vehicles: number
+  number_injury: number
+  number_death: number
+  road_name: string
+  latitude: number
+  longitude: number
+  description: string
+  responser_name: string
+  responser_phone: string
+  cad_number: string
 }
 interface AddAccidentProps {
-  selectedPosition: { lat: number, lng: number };
+  selectedPosition: { lat: number; lng: number }
 }
 
 const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
@@ -50,12 +50,10 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const {
-    control,
     register,
     handleSubmit,
     reset,
-    getValues,
-    formState: { errors, isValid, isSubmitting },
+    formState: { errors, isSubmitting },
   } = useForm<AccidentCreateForm>({
     mode: "onBlur",
     criteriaMode: "all",
@@ -73,7 +71,7 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
       responser_name: "",
       responser_phone: "",
       cad_number: "",
-    } // Remove spread of type
+    }, // Remove spread of type
   })
 
   const mutation = useMutation({
@@ -93,7 +91,7 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
   })
 
   const onSubmit: SubmitHandler<AccidentCreateForm> = (data) => {
-    if (data){
+    if (data) {
       data.latitude = selectedPosition.lat
       data.longitude = selectedPosition.lng
     }
@@ -114,12 +112,14 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
         </Button>
       </DialogTrigger>
       <DialogContent>
-      <form onSubmit={handleSubmit(onSubmit)}>
+        <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>Add Accident</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <Text mb={4}>Fill in the form below to add a new accident to the system.</Text>
+            <Text mb={4}>
+              Fill in the form below to add a new accident to the system.
+            </Text>
             <VStack gap={4}>
               <Field
                 invalid={!!errors.city}
@@ -264,7 +264,6 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
                 />
               </Field>
             </VStack>
-
           </DialogBody>
 
           <DialogFooter gap={2}>

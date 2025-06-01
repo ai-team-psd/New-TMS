@@ -1,27 +1,30 @@
-import React, { useState, useRef } from 'react'
 import {
+  Alert,
+  Badge,
   Box,
   Button,
+  Card,
   HStack,
+  Input,
+  Progress,
   Stack,
   Text,
-  Input,
-  Alert,
-  Progress,
-  Badge,
-  Card,
-} from '@chakra-ui/react'
-import { useMutation } from '@tanstack/react-query'
-import { Download, Upload, FileText } from 'lucide-react'
+} from "@chakra-ui/react"
+import { useMutation } from "@tanstack/react-query"
+import { Download, FileText, Upload } from "lucide-react"
+import type React from "react"
+import { useRef, useState } from "react"
 
-import { UsersService } from '../../client'
-import useCustomToast from '../../hooks/useCustomToast'
+
+import useCustomToast from "../../hooks/useCustomToast"
 
 interface UserImportExportProps {
   onRefresh: () => void
 }
 
-export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh }) => {
+export const UserImportExport: React.FC<UserImportExportProps> = ({
+  onRefresh,
+}) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [updateExisting, setUpdateExisting] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
@@ -30,15 +33,15 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
 
   // Import mutation (placeholder - would need backend implementation)
   const importMutation = useMutation({
-    mutationFn: async (data: { file: File; updateExisting: boolean }) => {
+    mutationFn: async () => {
       // This would need to be implemented in the backend
-      throw new Error('User CSV import not yet implemented in backend')
+      throw new Error("User CSV import not yet implemented in backend")
     },
-    onSuccess: (data) => {
-      showSuccessToast('تم استيراد بيانات المستخدمين بنجاح')
+    onSuccess: () => {
+      showSuccessToast("تم استيراد بيانات المستخدمين بنجاح")
       setSelectedFile(null)
       if (fileInputRef.current) {
-        fileInputRef.current.value = ''
+        fileInputRef.current.value = ""
       }
       onRefresh()
     },
@@ -54,10 +57,10 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
   const exportMutation = useMutation({
     mutationFn: async () => {
       // This would need to be implemented in the backend
-      throw new Error('User CSV export not yet implemented in backend')
+      throw new Error("User CSV export not yet implemented in backend")
     },
     onSuccess: () => {
-      showSuccessToast('تم تصدير بيانات المستخدمين بنجاح')
+      showSuccessToast("تم تصدير بيانات المستخدمين بنجاح")
     },
     onError: (error) => {
       showErrorToast(error.message)
@@ -67,8 +70,8 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      if (!file.name.endsWith('.csv')) {
-        showErrorToast('يرجى اختيار ملف CSV فقط')
+      if (!file.name.endsWith(".csv")) {
+        showErrorToast("يرجى اختيار ملف CSV فقط")
         return
       }
       setSelectedFile(file)
@@ -77,12 +80,12 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
 
   const handleImport = () => {
     if (!selectedFile) {
-      showErrorToast('يرجى اختيار ملف CSV للاستيراد')
+      showErrorToast("يرجى اختيار ملف CSV للاستيراد")
       return
     }
 
     setIsUploading(true)
-    importMutation.mutate({ file: selectedFile, updateExisting })
+    importMutation.mutate()
   }
 
   const handleExport = () => {
@@ -93,7 +96,9 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
     fileInputRef.current?.click()
   }
 
-  const handleUpdateExistingChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpdateExistingChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     setUpdateExisting(event.target.checked)
   }
 
@@ -130,7 +135,8 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
               استيراد البيانات
             </Text>
             <Text fontSize="sm" color="gray.600" mb={3}>
-              استيراد بيانات المستخدمين من ملف CSV. الأعمدة المطلوبة: email, full_name, role, is_active
+              استيراد بيانات المستخدمين من ملف CSV. الأعمدة المطلوبة: email,
+              full_name, role, is_active
             </Text>
 
             <Stack gap={3} align="stretch">
@@ -142,10 +148,7 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
                   onChange={handleFileSelect}
                   display="none"
                 />
-                <Button
-                  onClick={handleBrowseFiles}
-                  variant="outline"
-                >
+                <Button onClick={handleBrowseFiles} variant="outline">
                   <FileText size={16} />
                   اختيار ملف CSV
                 </Button>
@@ -162,9 +165,10 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
                     type="checkbox"
                     checked={updateExisting}
                     onChange={handleUpdateExistingChange}
-                    style={{ marginLeft: '8px' }}
+                    style={{ marginLeft: "8px" }}
                   />
-                  تحديث المستخدمين الموجودين (إذا لم يتم تحديد هذا الخيار، سيتم إنشاء مستخدمين جدد فقط)
+                  تحديث المستخدمين الموجودين (إذا لم يتم تحديد هذا الخيار، سيتم
+                  إنشاء مستخدمين جدد فقط)
                 </label>
               </Box>
 
@@ -201,12 +205,23 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
             <Alert.Title>تعليمات مهمة</Alert.Title>
             <Alert.Description>
               <Stack align="start" gap={1} fontSize="sm">
-                <Text>• يجب أن يحتوي ملف CSV على الأعمدة التالية: email, full_name, role, is_active</Text>
+                <Text>
+                  • يجب أن يحتوي ملف CSV على الأعمدة التالية: email, full_name,
+                  role, is_active
+                </Text>
                 <Text>• يجب أن تكون عناوين البريد الإلكتروني صحيحة وفريدة</Text>
-                <Text>• قيم الأدوار المسموحة: admin, user, accident, camera, road, vehicle</Text>
+                <Text>
+                  • قيم الأدوار المسموحة: admin, user, accident, camera, road,
+                  vehicle
+                </Text>
                 <Text>• قيم is_active المسموحة: true, false</Text>
-                <Text>• سيتم تجاهل الصفوف التي تحتوي على أخطاء وعرض تقرير بالأخطاء</Text>
-                <Text>• يمكن تحديث المستخدمين الموجودين بناءً على عنوان البريد الإلكتروني</Text>
+                <Text>
+                  • سيتم تجاهل الصفوف التي تحتوي على أخطاء وعرض تقرير بالأخطاء
+                </Text>
+                <Text>
+                  • يمكن تحديث المستخدمين الموجودين بناءً على عنوان البريد
+                  الإلكتروني
+                </Text>
               </Stack>
             </Alert.Description>
           </Alert.Root>
@@ -216,11 +231,12 @@ export const UserImportExport: React.FC<UserImportExportProps> = ({ onRefresh })
             <Alert.Indicator />
             <Alert.Title>ملاحظة</Alert.Title>
             <Alert.Description>
-              هذه الميزة تحتاج إلى تطوير إضافي في الخادم الخلفي لدعم استيراد وتصدير بيانات المستخدمين.
+              هذه الميزة تحتاج إلى تطوير إضافي في الخادم الخلفي لدعم استيراد
+              وتصدير بيانات المستخدمين.
             </Alert.Description>
           </Alert.Root>
         </Stack>
       </Card.Body>
     </Card.Root>
   )
-} 
+}

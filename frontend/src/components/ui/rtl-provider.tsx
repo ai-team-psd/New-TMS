@@ -8,18 +8,21 @@ export interface RTLProviderProps extends PropsWithChildren {
   direction?: "rtl" | "ltr"
 }
 
-export function RTLProvider({ 
-  children, 
-  locale = "ar-SA", 
-  direction = "rtl" 
+export function RTLProvider({
+  children,
+  locale = "ar-SA",
+  direction = "rtl",
 }: RTLProviderProps) {
   return (
     <LocaleProvider locale={locale}>
-      <div dir={direction} style={{ direction, textAlign: direction === "rtl" ? "right" : "left" }}>
+      <div
+        dir={direction}
+        style={{ direction, textAlign: direction === "rtl" ? "right" : "left" }}
+      >
         {children}
       </div>
     </LocaleProvider>
   )
 }
 
-export default RTLProvider 
+export default RTLProvider

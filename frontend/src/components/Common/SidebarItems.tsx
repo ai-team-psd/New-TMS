@@ -1,19 +1,27 @@
-import { VStack, Icon, Text, HStack } from "@chakra-ui/react"
+import type { UserPublic } from "@/client"
+import { HStack, Icon, Text, VStack } from "@chakra-ui/react"
 import { Tooltip } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
-import { FiUsers } from "react-icons/fi"
-import { 
-  Home, Map, Bell, Settings, BarChart2, 
-  FileText, Camera, Leaf, Car, AlertTriangle
+import {
+  AlertTriangle,
+  BarChart2,
+  Bell,
+  Camera,
+  Car,
+  FileText,
+  Home,
+  Leaf,
+  Map,
+  Settings,
 } from "lucide-react"
-import type { UserPublic } from "@/client"
+import { FiUsers } from "react-icons/fi"
 
 const items = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
   { icon: Map, title: "خريطة المرور", path: "/traffic-map" },
-  { icon: Camera, title: "الكاميرات", path: "/cctv" },
-  { icon: Car, title: "نظام قراءة اللوحات", path: "/vehicles" },
+  { icon: Camera, title: "الكاميرات", path: "/ai-cctv" },
+  { icon: Car, title: "نظام قراءة اللوحات", path: "/anpr" },
   { icon: BarChart2, title: "التحليلات", path: "/analytics" },
   { icon: FileText, title: "التقارير", path: "/reports" },
   { icon: Leaf, title: "المراقبة البيئية", path: "/environmental-monitoring" },
@@ -22,9 +30,12 @@ const items = [
 ]
 const accidentItems = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
-  { icon: AlertTriangle, title: "الحوادث المرورية", path: "/accidents" }
+  { icon: AlertTriangle, title: "الحوادث المرورية", path: "/accidents" },
 ]
-
+const maintenanceItems = [
+  { icon: Home, title: "اللوحة الرئيسية", path: "/" },
+  { icon: AlertTriangle, title: "الصيانة", path: "/maintenance" },
+]
 interface SidebarItemsProps {
   onClose?: () => void
   isCollapsed?: boolean
@@ -46,11 +57,11 @@ const NavItem = ({ icon, title, path, isCollapsed, onClose }: NavItemProps) => {
         transition="all 0.2s"
         p={3}
         borderRadius="lg"
-        bg={isActive ? 'gray.700' : 'transparent'}
-        color={isActive ? 'brand.400' : 'gray.400'}
+        bg={isActive ? "gray.700" : "transparent"}
+        color={isActive ? "brand.400" : "gray.400"}
         _hover={{
-          bg: 'gray.700',
-          color: isActive ? 'brand.400' : 'white',
+          bg: "gray.700",
+          color: isActive ? "brand.400" : "white",
         }}
         gap={3}
         w="full"
@@ -61,16 +72,13 @@ const NavItem = ({ icon, title, path, isCollapsed, onClose }: NavItemProps) => {
     </RouterLink>
   )
 
-  return isCollapsed ? (
-    <Tooltip.Root>
-      {content}
-    </Tooltip.Root>
-  ) : (
-    content
-  )
+  return isCollapsed ? <Tooltip.Root>{content}</Tooltip.Root> : content
 }
 
-const NavGroup = ({ label, isCollapsed }: { label: string, isCollapsed?: boolean }) => {
+const NavGroup = ({
+  label,
+  isCollapsed,
+}: { label: string; isCollapsed?: boolean }) => {
   if (isCollapsed) return null
   return (
     <Text
@@ -92,10 +100,12 @@ const SidebarItems = ({ onClose, isCollapsed = false }: SidebarItemsProps) => {
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
 
   const finalItems = currentUser?.is_superuser
-    ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }] 
-    : currentUser?.role === "accident" ?
-      accidentItems :
-      items
+    ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }]
+    : currentUser?.role === "accident"
+      ? accidentItems
+      : currentUser?.role === "maintenance"
+        ? maintenanceItems
+        : items
   return (
     <VStack gap={1} align="stretch" py={4}>
       <NavGroup label="نظرة عامة" isCollapsed={isCollapsed} />

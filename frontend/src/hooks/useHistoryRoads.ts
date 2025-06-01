@@ -1,27 +1,37 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { HistoryRoadsService } from "@/client";
-import { useEffect } from "react";
+import { HistoryRoadsService } from "@/client"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 
-export const useHistoryRoads = () => {
+interface UseHistoryRoadsOptions {
+  enabled?: boolean
+}
 
-    const queryClient = useQueryClient();
-    const { data: historyRoads, isLoading: isLoadingHistoryRoads, error: HistoryRoadsError } = useQuery({
-        queryKey: ["historyRoads"],
-        queryFn: () => HistoryRoadsService.readHistoryRoads(),
-        
-    });
-    useEffect(() => {
-        const intervalId = setInterval(() => {
-            queryClient.invalidateQueries({ queryKey: ["historyRoads"] });
-        }, 600000);
+export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
+  const queryClient = useQueryClient()
+  const {
+    data: historyRoads,
+    isLoading: isLoadingHistoryRoads,
+    error: HistoryRoadsError,
+  } = useQuery({
+    queryKey: ["historyRoads"],
+    queryFn: () => HistoryRoadsService.readHistoryRoads(),
+    enabled: options?.enabled ?? true,
+  })
+  useEffect(() => {
+    // Only set up interval if enabled
+    if (options?.enabled !== false) {
+      const intervalId = setInterval(() => {
+        queryClient.invalidateQueries({ queryKey: ["historyRoads"] })
+      }, 600000)
 
-        return () => {
-            clearInterval(intervalId);
-        };
-    }, [queryClient]);
-    return { 
-        historyRoads, 
-        isLoadingHistoryRoads, 
-        HistoryRoadsError,
-    };
-};
+      return () => {
+        clearInterval(intervalId)
+      }
+    }
+  }, [queryClient, options?.enabled])
+  return {
+    historyRoads,
+    isLoadingHistoryRoads,
+    HistoryRoadsError,
+  }
+}

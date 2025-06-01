@@ -1,7 +1,7 @@
-import React, { useState } from "react"
 import { Badge, Container, Flex, Heading, Table, Tabs } from "@chakra-ui/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import React, { useState } from "react"
 import { z } from "zod"
 
 import { type UserPublic, UsersService } from "@/client"
@@ -131,7 +131,7 @@ function Admin() {
   const [refreshTrigger, setRefreshTrigger] = useState(0)
 
   const handleRefresh = () => {
-    setRefreshTrigger(prev => prev + 1)
+    setRefreshTrigger((prev) => prev + 1)
   }
 
   return (
@@ -144,7 +144,9 @@ function Admin() {
         <Tabs.List>
           <Tabs.Trigger value="users">إدارة المستخدمين</Tabs.Trigger>
           <Tabs.Trigger value="vehicles">إدارة المركبات</Tabs.Trigger>
-          <Tabs.Trigger value="user-import-export">استيراد/تصدير المستخدمين</Tabs.Trigger>
+          <Tabs.Trigger value="user-import-export">
+            استيراد/تصدير المستخدمين
+          </Tabs.Trigger>
         </Tabs.List>
 
         <Tabs.Content value="users" pt={4}>

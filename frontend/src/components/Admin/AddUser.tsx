@@ -176,10 +176,7 @@ const AddUser = () => {
                 label="Role"
               >
                 <NativeSelect.Root>
-                  <NativeSelect.Field
-                    id="role"
-                    {...register("role")}
-                  >
+                  <NativeSelect.Field id="role" {...register("role")}>
                     <option value="user">User</option>
                     <option value="admin">Admin</option>
                     <option value="accident">Accident</option>

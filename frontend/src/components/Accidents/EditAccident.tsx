@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { Controller, type SubmitHandler, useForm } from "react-hook-form"
+import { type SubmitHandler, useForm } from "react-hook-form"
 
 import {
   Button,
   DialogActionTrigger,
   DialogRoot,
   DialogTrigger,
-  Flex,
+
   Input,
   NativeSelect,
   Text,
@@ -15,11 +15,14 @@ import {
 import { useState } from "react"
 import { FaExchangeAlt } from "react-icons/fa"
 
-import { type AccidentPublic, type AccidentUpdate, AccidentsService } from "@/client"
+import {
+  type AccidentPublic,
+  type AccidentUpdate,
+  AccidentsService,
+} from "@/client"
 import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
-import { emailPattern, handleError } from "@/utils"
-import { Checkbox } from "../ui/checkbox"
+import { handleError } from "@/utils"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -39,11 +42,9 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const {
-    control,
     register,
     handleSubmit,
     reset,
-    getValues,
     formState: { errors, isSubmitting },
   } = useForm<AccidentUpdate>({
     mode: "onBlur",
@@ -257,10 +258,7 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
                 label="Status"
               >
                 <NativeSelect.Root>
-                  <NativeSelect.Field
-                    id="status"
-                    {...register("status")}
-                  >
+                  <NativeSelect.Field id="status" {...register("status")}>
                     <option value="pending">Pending</option>
                     <option value="resolved">Resolved</option>
                     <option value="completed">Completed</option>
@@ -298,7 +296,6 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
                 />
               </Field>
             </VStack>
-
           </DialogBody>
 
           <DialogFooter gap={2}>

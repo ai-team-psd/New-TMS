@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    ai_surveillance,
     anpr,
     cameras,
     items,
@@ -26,5 +27,6 @@ api_router.include_router(vehicles.router)
 api_router.include_router(roads.router)
 api_router.include_router(history_roads.router)
 api_router.include_router(accidents.router)
+api_router.include_router(ai_surveillance.router)
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

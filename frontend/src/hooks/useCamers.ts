@@ -1,37 +1,45 @@
-import { useQuery } from "@tanstack/react-query";
-import { CamerasService } from "@/client";
+import { CamerasService } from "@/client"
+import { useQuery } from "@tanstack/react-query"
 
-export const useCameras = () => {
+interface UseCamerasOptions {
+  enabled?: boolean
+}
 
-    const { data: cameras, isLoading: isLoadingCameras, error: CamerasError } = useQuery({
-        queryKey: ["cameras"],
-        queryFn: () => CamerasService.readCameras(),
-    });
+export const useCameras = (options?: UseCamerasOptions) => {
+  const {
+    data: cameras,
+    isLoading: isLoadingCameras,
+    error: CamerasError,
+  } = useQuery({
+    queryKey: ["cameras"],
+    queryFn: () => CamerasService.readCameras(),
+    enabled: options?.enabled ?? true,
+  })
 
-    return { 
-        cameras, 
-        isLoadingCameras, 
-        CamerasError,
-    };
-};
-export const useCamesDesc = (camId: string) =>{
-    const { data: camDescription } = useQuery({
-        queryKey: ["camDesc"],
-        queryFn: () => CamerasService.readCamera({ id: camId }),
-    });
+  return {
+    cameras,
+    isLoadingCameras,
+    CamerasError,
+  }
+}
+export const useCamesDesc = (camId: string) => {
+  const { data: camDescription } = useQuery({
+    queryKey: ["camDesc"],
+    queryFn: () => CamerasService.readCamera({ id: camId }),
+  })
 
-    return { 
-        camDescription
-    };
-};
+  return {
+    camDescription,
+  }
+}
 export const useCameraByCount = (camNumber: number, filter: string) => {
-    const { data: cameraByCount, isLoading: isLoadingCameraByCount } = useQuery({
-        queryKey: ["cameraByCount"],
-        queryFn: () => CamerasService.getCameraByCount({ camNumber, filter }),
-    });
+  const { data: cameraByCount, isLoading: isLoadingCameraByCount } = useQuery({
+    queryKey: ["cameraByCount"],
+    queryFn: () => CamerasService.getCameraByCount({ camNumber, filter }),
+  })
 
-    return {
-        cameraByCount,
-        isLoadingCameraByCount
-    }
+  return {
+    cameraByCount,
+    isLoadingCameraByCount,
+  }
 }

@@ -10,7 +10,8 @@ from pymongo import MongoClient
 
 from app import crud
 from app.core.config import settings
-from app.models.models import User, UserCreate, Vehicles, VehiclesCreate, ANPRMinutely
+from app.core.mongo import check_mongo_connectivity, get_mongo_collections_info
+from app.models.models import User, UserCreate, UserRole, Vehicles, VehiclesCreate, ANPRMinutely
 from app.core.logger import app_logger
 
 engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
@@ -39,7 +40,24 @@ def init_db(session: Session) -> None:
             is_superuser=True,
         )
         user = crud.create_user(session=session, user_create=user_in)
-    
+    accident_user = session.exec(select(User).where(User.email == settings.ACCIDENT_USER)).first()
+    if not accident_user:
+        accident_in = UserCreate(
+            email=settings.ACCIDENT_USER,
+            password=settings.ACCIDENT_PASSWORD,
+            is_superuser=False,
+            role=UserRole.accident,
+        )
+        accident_user = crud.create_user(session=session, user_create=accident_in)
+    maintenance_user = session.exec(select(User).where(User.email == settings.MAINTENANCE_USER)).first()
+    if not maintenance_user:
+        maintenance_in = UserCreate(
+            email=settings.MAINTENANCE_USER,
+            password=settings.MAINTENANCE_PASSWORD,
+            is_superuser=False,
+            role=UserRole.maintenance,
+        )
+        maintenance_user = crud.create_user(session=session, user_create=maintenance_in)
     vehicles = session.exec(select(func.count()).select_from(Vehicles)).one()
     if vehicles <= 0:
         logger.info("Loading vehicles data from JSON...")
@@ -108,42 +126,126 @@ def init_db(session: Session) -> None:
         except Exception as e:
             logger.error(f"Error reading file: {str(e)}")
 
-    # Initialize ANPRMinetly data
+    # Initialize ANPRMinetly data with improved logic
     try:
-        # Get the last record from ANPRMinetly table
-        last_record = session.exec(
+        logger.info("Starting ANPRMinutely data initialization...")
+        
+        # First, check MongoDB connectivity using utility function
+        is_connected, connection_msg = check_mongo_connectivity(timeout_ms=5000)
+        if not is_connected:
+            logger.error(f"❌ MongoDB connectivity check failed: {connection_msg}")
+            logger.error("Skipping ANPRMinutely initialization due to MongoDB connectivity issues")
+            return
+        
+        logger.info(f"✅ {connection_msg}")
+        
+        # Get MongoDB collections information
+        mongo_info = get_mongo_collections_info()
+        if "error" in mongo_info:
+            logger.error(f"❌ Failed to get MongoDB collections info: {mongo_info['error']}")
+            return
+        
+        camera_collections = mongo_info["camera_collections"]
+        if not camera_collections:
+            logger.warning("No valid camera collections found in MongoDB")
+            return
+        
+        logger.info(f"Found {mongo_info['camera_count']} camera collections: {camera_collections}")
+        if mongo_info["other_collections"]:
+            logger.info(f"Other collections found: {mongo_info['other_collections']}")
+        
+        # Connect to MongoDB for data processing
+        client = MongoClient(settings.MONGO_URI, serverSelectionTimeoutMS=5000)
+        db = client[settings.MONGO_DB]
+        
+        # Get the last record from PostgreSQL ANPRMinutely table
+        last_pg_record = session.exec(
             select(ANPRMinutely)
             .order_by(ANPRMinutely.created_at.desc())
             .limit(1)
         ).first()
-
-        # Connect to MongoDB
-        client = MongoClient(settings.MONGO_URI)
-        db = client[settings.MONGO_DB]
-
-        if last_record:
-            start_date = last_record.created_at
-            logger.info(f"Found last ANPRMinetly record from {start_date}")
-        else:
-            start_date = datetime.now() - timedelta(days=1)  # Start from 1 day ago if no records
-            logger.info(f"No existing ANPRMinetly records found, starting from {start_date}")
-
-        # Get all camera numbers from MongoDB collections
-        camera_numbers = []
-        for coll_name in db.list_collection_names():
+        
+        # Get the latest data timestamp available in MongoDB across all cameras
+        latest_mongo_timestamp = None
+        earliest_mongo_timestamp = None
+        
+        logger.info("Analyzing MongoDB data timestamps...")
+        for cam_number in camera_collections:
             try:
-                camera_numbers.append(int(coll_name))
-            except ValueError:
+                # Get the latest document from this camera collection
+                latest_doc = db[str(cam_number)].find({}, {"date": 1}).sort("date", -1).limit(1)
+                latest_doc = list(latest_doc)
+                
+                if latest_doc:
+                    doc_date = latest_doc[0]["date"]
+                    if latest_mongo_timestamp is None or doc_date > latest_mongo_timestamp:
+                        latest_mongo_timestamp = doc_date
+                
+                # Get the earliest document for reference
+                earliest_doc = db[str(cam_number)].find({}, {"date": 1}).sort("date", 1).limit(1)
+                earliest_doc = list(earliest_doc)
+                
+                if earliest_doc:
+                    doc_date = earliest_doc[0]["date"]
+                    if earliest_mongo_timestamp is None or doc_date < earliest_mongo_timestamp:
+                        earliest_mongo_timestamp = doc_date
+                        
+            except Exception as e:
+                logger.warning(f"Error checking timestamps for camera {cam_number}: {str(e)}")
                 continue
-
-        # For each camera, fetch and store counts from start_date to now
-        now = datetime.now()
+        
+        if latest_mongo_timestamp is None:
+            logger.warning("No valid timestamps found in MongoDB collections")
+            return
+        
+        logger.info(f"MongoDB data range: {earliest_mongo_timestamp} to {latest_mongo_timestamp}")
+        
+        # Determine the start date for synchronization
+        if last_pg_record:
+            # Start from the last PostgreSQL record, but don't go beyond what's available in MongoDB
+            start_date = max(last_pg_record.created_at, earliest_mongo_timestamp)
+            logger.info(f"Found last PostgreSQL ANPRMinutely record from {last_pg_record.created_at}")
+            logger.info(f"Starting synchronization from {start_date}")
+        else:
+            # No PostgreSQL records, start from 24 hours ago or earliest MongoDB data
+            start_date = max(
+                datetime.now() - timedelta(days=1),
+                earliest_mongo_timestamp
+            )
+            logger.info(f"No existing ANPRMinutely records found, starting from {start_date}")
+        
+        # Don't process beyond the latest available MongoDB data
+        end_date = min(datetime.now(), latest_mongo_timestamp)
+        
+        if start_date >= end_date:
+            logger.info("✅ PostgreSQL data is up to date with MongoDB")
+            return
+        
+        # Calculate estimated processing time
+        time_diff = end_date - start_date
+        total_minutes = int(time_diff.total_seconds() / 60)
+        estimated_records = total_minutes * len(camera_collections)
+        
+        logger.info(f"📊 Processing statistics:")
+        logger.info(f"   Time range: {start_date} to {end_date}")
+        logger.info(f"   Duration: {time_diff}")
+        logger.info(f"   Minutes to process: {total_minutes}")
+        logger.info(f"   Camera collections: {len(camera_collections)}")
+        logger.info(f"   Estimated records: {estimated_records}")
+        
+        # Process data in minute intervals
         current_time = start_date
-
-        while current_time < now:
+        total_records = 0
+        batch_size = 100
+        progress_interval = 1000  # Log progress every 1000 records
+        
+        # Round down to the nearest minute
+        current_time = current_time.replace(second=0, microsecond=0)
+        
+        while current_time < end_date:
             next_time = current_time + timedelta(minutes=1)
             
-            for cam_number in camera_numbers:
+            for cam_number in camera_collections:
                 try:
                     # Count documents in MongoDB for this time window
                     count = db[str(cam_number)].count_documents({
@@ -153,7 +255,7 @@ def init_db(session: Session) -> None:
                         }
                     })
 
-                    # Create new ANPRMinetly record
+                    # Create new ANPRMinutely record
                     record = ANPRMinutely(
                         cam_number=cam_number,
                         count=count,
@@ -161,24 +263,48 @@ def init_db(session: Session) -> None:
                         updated_at=current_time
                     )
                     session.add(record)
+                    total_records += 1
                     
                 except Exception as e:
                     logger.error(f"Error processing camera {cam_number} at {current_time}: {str(e)}")
                     continue
 
-            # Commit every 100 records to prevent memory issues
-            if len(session.new) >= 100:
+            # Commit in batches to prevent memory issues and improve performance
+            if total_records % batch_size == 0:
                 session.commit()
-                logger.info(f"Committed records up to {current_time}")
+                if total_records % progress_interval == 0:
+                    progress_pct = (total_records / estimated_records) * 100 if estimated_records > 0 else 0
+                    logger.info(f"📈 Progress: {total_records}/{estimated_records} records ({progress_pct:.1f}%) - up to {current_time}")
 
             current_time = next_time
 
         # Final commit for any remaining records
-        session.commit()
-        logger.info("Finished initializing ANPRMinetly data")
+        if total_records % batch_size != 0:
+            session.commit()
+        
+        # Close MongoDB connection
+        client.close()
+        
+        logger.info(f"✅ ANPRMinutely initialization completed successfully")
+        logger.info(f"📊 Final statistics:")
+        logger.info(f"   Total records processed: {total_records}")
+        logger.info(f"   Cameras processed: {len(camera_collections)}")
+        logger.info(f"   Time range: {start_date} to {end_date}")
+        logger.info(f"   Processing completed at: {datetime.now()}")
 
     except Exception as e:
-        logger.error(f"Error initializing ANPRMinetly data: {str(e)}")
+        logger.error(f"❌ Error initializing ANPRMinutely data: {str(e)}")
+        # Rollback any uncommitted changes
+        try:
+            session.rollback()
+            logger.info("Database session rolled back due to error")
+        except Exception as rollback_error:
+            logger.error(f"Error during rollback: {str(rollback_error)}")
     finally:
-        if 'client' in locals():
-            client.close()
+        # Ensure MongoDB connection is properly closed if it exists
+        if 'client' in locals() and client:
+            try:
+                client.close()
+                logger.info("MongoDB connection closed")
+            except Exception as close_error:
+                logger.error(f"Error closing MongoDB connection: {str(close_error)}")

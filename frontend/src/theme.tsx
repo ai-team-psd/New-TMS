@@ -1,6 +1,6 @@
 import { createSystem, defaultConfig } from "@chakra-ui/react"
-import { buttonRecipe } from "./theme/button.recipe"
 import "@fontsource/cairo"
+import { buttonRecipe } from "./theme/button.recipe"
 
 export const system = createSystem(defaultConfig, {
   globalCss: {
@@ -72,7 +72,7 @@ export const system = createSystem(defaultConfig, {
       direction: "ltr",
     },
     // Table RTL support
-    "table": {
+    table: {
       direction: "rtl",
     },
     "th, td": {
@@ -156,7 +156,7 @@ export const system = createSystem(defaultConfig, {
                 borderColor: "brand.500",
                 backgroundColor: "gray.700",
               },
-            }
+            },
           },
         },
       },

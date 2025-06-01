@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from "react"
 
 interface DashboardStats {
-  activeVehicles: number;
-  averageSpeed: number;
-  congestionPoints: number;
-  activeIncidents: number;
+  activeVehicles: number
+  averageSpeed: number
+  congestionPoints: number
+  activeIncidents: number
 }
 
 export const useDashboardData = () => {
@@ -13,15 +13,15 @@ export const useDashboardData = () => {
     averageSpeed: 42,
     congestionPoints: 3,
     activeIncidents: 2,
-  });
+  })
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     // In a real application, this would fetch data from an API
     // For now, we're using mock data
-    setLoading(true);
+    setLoading(true)
     try {
       // Simulated API call
       setTimeout(() => {
@@ -30,14 +30,14 @@ export const useDashboardData = () => {
           averageSpeed: 42,
           congestionPoints: 3,
           activeIncidents: 2,
-        });
-        setLoading(false);
-      }, 1000);
+        })
+        setLoading(false)
+      }, 1000)
     } catch (err) {
-      setError('Failed to load dashboard data');
-      setLoading(false);
+      setError("Failed to load dashboard data")
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
-  return { stats, loading, error };
-};
+  return { stats, loading, error }
+}

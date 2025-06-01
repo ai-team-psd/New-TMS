@@ -11,7 +11,10 @@ interface AccidentActionsMenuProps {
   disabled?: boolean
 }
 
-export const AccidentActionsMenu = ({ accident, disabled }: AccidentActionsMenuProps) => {
+export const AccidentActionsMenu = ({
+  accident,
+  disabled,
+}: AccidentActionsMenuProps) => {
   return (
     <MenuRoot>
       <MenuTrigger asChild>
