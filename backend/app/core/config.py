@@ -59,7 +59,10 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = ""
     MONGO_URI: str
     MONGO_DB: str
-
+    MSSQL_SERVER: str
+    MSSQL_DB: str
+    MSSQL_USER: str
+    MSSQL_PASSWORD: str
     @computed_field  # type: ignore[prop-decorator]
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
@@ -102,6 +105,9 @@ class Settings(BaseSettings):
     MAINTENANCE_USER: EmailStr
     MAINTENANCE_PASSWORD: str
     
+    # Google Maps API Configuration
+    GOOGLE_MAPS_API_KEY: str = "AIzaSyDhRyTiDMtcWxQ9iFjhWWyevktMdi6NOOs"
+    
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":
             message = (
@@ -122,7 +128,11 @@ class Settings(BaseSettings):
         )
         self._check_default_secret("ACCIDENT_PASSWORD", self.ACCIDENT_PASSWORD)
         self._check_default_secret("MAINTENANCE_PASSWORD", self.MAINTENANCE_PASSWORD)
-
+        self._check_default_secret("GOOGLE_MAPS_API_KEY", self.GOOGLE_MAPS_API_KEY)
+        self._check_default_secret("MSSQL_SERVER", self.MSSQL_SERVER)
+        self._check_default_secret("MSSQL_DB", self.MSSQL_DB)
+        self._check_default_secret("MSSQL_USER", self.MSSQL_USER)
+        self._check_default_secret("MSSQL_PASSWORD", self.MSSQL_PASSWORD)
         return self
 
 

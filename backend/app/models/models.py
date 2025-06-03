@@ -971,3 +971,37 @@ class MaintenanceStatistics(SQLModel):
     roads_with_most_maintenance: list[dict]
     contractor_performance: list[dict]
     monthly_trends: list[dict]
+
+
+class ANPRDataBase(SQLModel):
+    cam_number: int = Field(default=0, index=True)
+    plate_number: str = Field(default="", index=True)
+    read_id: int = Field(default=0, index=True)
+
+class ANPRData(ANPRDataBase, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+    updated_at: datetime = Field(default_factory=datetime.now, index=True)
+
+class ANPRDataPublic(ANPRDataBase):
+    id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+class ANPRDataPublics(SQLModel):
+    data: list[ANPRDataPublic]
+    count: int
+
+class ANPRDataCreate(ANPRDataBase):
+    cam_number: int
+    plate_number: str
+    read_id: int
+    created_at: datetime
+
+class ANPRDataUpdate(ANPRDataBase):
+    cam_number: int | None = Field(default=None)
+    plate_number: str | None = Field(default=None)
+    read_id: int | None = Field(default=None)
+    created_at: datetime | None = Field(default=None)
+    updated_at: datetime | None = Field(default=None)
+    

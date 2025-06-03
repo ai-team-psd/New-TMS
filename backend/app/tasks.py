@@ -4,27 +4,36 @@ from datetime import datetime, timedelta
 from pymongo import MongoClient
 from sqlmodel import Session, select
 
+# Optional import for pyodbc - gracefully handle missing ODBC driver
+try:
+    import pyodbc
+    PYODBC_AVAILABLE = True
+except ImportError:
+    PYODBC_AVAILABLE = False
+    pyodbc = None
+
 from app.core.config import settings
 from app.core.db import engine
 from app.core.logger import app_logger
 from app.core.mongo import check_mongo_connectivity, get_mongo_collections_info
 from app.models.models import (
     ANPRDaily,
+    ANPRData,
     ANPRHourly,
     ANPRMinutely,
     HistoryRoads,
     Roads,
 )
-from app.request_api import get_road_data
+from app.request_api import get_road_data, get_route_matrix_for_roads
 
 # Time constraints for road updates
 START_HOUR = 8  # 8:00 AM
 END_HOUR = 20    # 8:00 PM
 
 
-# A helper function to update road data
+# A helper function to update road data using bulk processing
 def update_road_data():
-    """Fetch and update road data from Google Maps API during working hours"""
+    """Fetch and update road data using bulk Google Routes API during working hours"""
     try:
         current_hour = datetime.now().hour
 
@@ -33,56 +42,241 @@ def update_road_data():
             # Create a database session
             session = Session(engine)
             
-            # Get all roads from database
-            roads = session.exec(select(Roads)).all()
-            
-            for road in roads:
-                try:
-                    # Fetch updated road data from Google API
-                    road_data = get_road_data(road.start_location, road.end_location)
-                    if road_data:
-                        # Update road properties
-                        updated_road = road_data[0]
-                        road.road_name = updated_road['legs'][0]['start_address']
-                        road.distance = updated_road['legs'][0]['distance']['text']
-                        road.duration = updated_road['legs'][0]['duration']['text']
-                        road.duration_in_traffic = updated_road['legs'][0]['duration_in_traffic']['text']
-                        road.duration_in_traffic_time = updated_road['legs'][0]['duration_in_traffic']['value']
-                        road.duration_time = updated_road['legs'][0]['duration']['value']
-                        road.polyline = updated_road['overview_polyline']['points']
-                        road.updated_at = datetime.now()
+            try:
+                # Get all roads from database
+                roads = session.exec(select(Roads)).all()
+                
+                if not roads:
+                    app_logger.info("No roads found in database")
+                    return
+                
+                app_logger.info(f"Starting bulk update for {len(roads)} roads")
+                
+                # Process roads in batches for optimal API usage
+                batch_size = 25  # Google Routes API limit
+                total_roads = len(roads)
+                successful_updates = 0
+                failed_updates = 0
+                api_calls_made = 0
+                
+                for i in range(0, len(roads), batch_size):
+                    batch_roads = roads[i:i + batch_size]
+                    batch_number = (i // batch_size) + 1
+                    total_batches = (total_roads + batch_size - 1) // batch_size
+                    
+                    app_logger.info(f"Processing batch {batch_number}/{total_batches} ({len(batch_roads)} roads)")
+                    
+                    try:
+                        # Extract unique locations for this batch
+                        start_locations = list(dict.fromkeys([road.start_location for road in batch_roads]))
+                        end_locations = list(dict.fromkeys([road.end_location for road in batch_roads]))
                         
-                        # Update the road in database
-                        session.add(road)
-                        session.commit()
-                        session.refresh(road)
-                        history_road = HistoryRoads(
-                            road_id=road.id,
-                            road_name=road.road_name,
-                            start_location=road.start_location,
-                            end_location=road.end_location,
-                            distance=road.distance,
-                            duration=road.duration,
-                            duration_in_traffic=road.duration_in_traffic,
-                            duration_in_traffic_time=str(road.duration_in_traffic_time),
-                            duration_time=str(road.duration_time),
-                            polyline=road.polyline,
-                            traffic_conditions='Unknown',
-                            weather_conditions='Unknown',
-                            source='Google Maps',
-                            api_response={},
-                        )
-                        session.add(history_road)
-                        session.commit()
-                        session.refresh(history_road)
-                        app_logger.info(f"✅ Updated road {road.road_name} successfully")
-                except Exception as e:
-                    app_logger.error(f"❌ Failed to update road {road.road_name}: {str(e)}")
-                    continue
-            
-            session.close()
+                        # Debug logging for API request
+                        app_logger.info(f"🔍 Batch {batch_number} details:")
+                        app_logger.info(f"   • Start locations: {start_locations}")
+                        app_logger.info(f"   • End locations: {end_locations}")
+                        app_logger.info(f"   • Unique starts: {len(start_locations)}, Unique ends: {len(end_locations)}")
+                        
+                        # Check if batch is too large for single API call
+                        if len(start_locations) > 25 or len(end_locations) > 25:
+                            # Process individually for this batch
+                            app_logger.warning(f"Batch {batch_number} has too many unique locations, processing individually")
+                            
+                            for road in batch_roads:
+                                try:
+                                    app_logger.info(f"🔍 Processing individual road: {road.road_name}")
+                                    app_logger.info(f"   • Start: {road.start_location}")
+                                    app_logger.info(f"   • End: {road.end_location}")
+                                    
+                                    matrix_data = get_route_matrix_for_roads([road.start_location], [road.end_location])
+                                    api_calls_made += 1
+                                    
+                                    if matrix_data["matrix_results"]:
+                                        route_info = matrix_data["matrix_results"][0]
+                                        
+                                        if route_info["condition"] == "ROUTE_EXISTS":
+                                            # Update road data
+                                            old_duration = road.duration
+                                            old_distance = road.distance
+                                            
+                                            if route_info["distance"]:
+                                                road.distance = route_info["distance"]["text"]
+                                            if route_info["duration"]:
+                                                road.duration = route_info["duration"]["text"]
+                                            if route_info["duration_in_traffic"]:
+                                                road.duration_in_traffic = route_info["duration_in_traffic"]["text"]
+                                                road.duration_in_traffic_time = str(route_info["duration_in_traffic"]["seconds"])
+                                            if route_info["duration"]:
+                                                road.duration_time = str(route_info["duration"]["seconds"])
+                                            
+                                            road.updated_at = datetime.now()
+                                            
+                                            # Save to database
+                                            session.add(road)
+                                            session.commit()
+                                            session.refresh(road)
+                                            
+                                            # Create history record
+                                            history_road = HistoryRoads(
+                                                road_id=road.id,
+                                                road_name=road.road_name,
+                                                start_location=road.start_location,
+                                                end_location=road.end_location,
+                                                distance=road.distance,
+                                                duration=road.duration,
+                                                duration_in_traffic=road.duration_in_traffic,
+                                                duration_in_traffic_time=road.duration_in_traffic_time,
+                                                duration_time=road.duration_time,
+                                                polyline=route_info.get("polyline", ""),
+                                                traffic_conditions="Real-time",
+                                                weather_conditions="Unknown",
+                                                source="Google Routes API Scheduled Update",
+                                                api_response=matrix_data
+                                            )
+                                            session.add(history_road)
+                                            session.commit()
+                                            
+                                            successful_updates += 1
+                                            app_logger.info(f"✅ Updated road {road.road_name}: {old_duration} → {road.duration}")
+                                        else:
+                                            failed_updates += 1
+                                            app_logger.warning(f"⚠️ Road {road.road_name} API condition: {route_info['condition']}")
+                                    else:
+                                        failed_updates += 1
+                                        app_logger.error(f"❌ No matrix results for road {road.road_name}")
+                                        
+                                except Exception as e:
+                                    failed_updates += 1
+                                    app_logger.error(f"❌ Failed to update road {road.road_name}: {str(e)}")
+                                    app_logger.error(f"   • Start location: {road.start_location}")
+                                    app_logger.error(f"   • End location: {road.end_location}")
+                            continue
+                        
+                        # Process batch efficiently with single API call
+                        app_logger.info(f"🚀 Making bulk API call for batch {batch_number}")
+                        matrix_data = get_route_matrix_for_roads(start_locations, end_locations)
+                        api_calls_made += 1
+                        
+                        # Create lookup for results
+                        results_lookup = {}
+                        for result in matrix_data["matrix_results"]:
+                            key = (result["origin_address"], result["destination_address"])
+                            results_lookup[key] = result
+                        
+                        app_logger.info(f"📊 Batch {batch_number} API response received:")
+                        app_logger.info(f"   • Matrix results count: {len(matrix_data['matrix_results'])}")
+                        app_logger.info(f"   • Results lookup keys: {len(results_lookup)}")
+                        
+                        # Update each road in the batch
+                        for road in batch_roads:
+                            try:
+                                # Find matching result for this road
+                                road_key = None
+                                for key in results_lookup.keys():
+                                    # Try to match by coordinates or formatted address
+                                    if (road.start_location in key[0] or key[0] in road.start_location) and \
+                                       (road.end_location in key[1] or key[1] in road.end_location):
+                                        road_key = key
+                                        break
+                                
+                                if not road_key:
+                                    # Fallback: try exact coordinate match
+                                    for result in matrix_data["matrix_results"]:
+                                        if (result.get("origin_coordinates") == road.start_location and 
+                                            result.get("destination_coordinates") == road.end_location):
+                                            road_key = (result["origin_address"], result["destination_address"])
+                                            break
+                                
+                                if road_key and road_key in results_lookup:
+                                    route_info = results_lookup[road_key]
+                                    
+                                    if route_info["condition"] == "ROUTE_EXISTS":
+                                        # Update road data
+                                        old_duration = road.duration
+                                        old_distance = road.distance
+                                        
+                                        if route_info["distance"]:
+                                            road.distance = route_info["distance"]["text"]
+                                        if route_info["duration"]:
+                                            road.duration = route_info["duration"]["text"]
+                                        if route_info["duration_in_traffic"]:
+                                            road.duration_in_traffic = route_info["duration_in_traffic"]["text"]
+                                            road.duration_in_traffic_time = str(route_info["duration_in_traffic"]["seconds"])
+                                        if route_info["duration"]:
+                                            road.duration_time = str(route_info["duration"]["seconds"])
+                                        
+                                        road.updated_at = datetime.now()
+                                        
+                                        # Save to database
+                                        session.add(road)
+                                        session.commit()
+                                        session.refresh(road)
+                                        
+                                        # Create history record
+                                        history_road = HistoryRoads(
+                                            road_id=road.id,
+                                            road_name=road.road_name,
+                                            start_location=road.start_location,
+                                            end_location=road.end_location,
+                                            distance=road.distance,
+                                            duration=road.duration,
+                                            duration_in_traffic=road.duration_in_traffic,
+                                            duration_in_traffic_time=road.duration_in_traffic_time,
+                                            duration_time=road.duration_time,
+                                            polyline=road.polyline,
+                                            traffic_conditions="Real-time",
+                                            weather_conditions="Unknown",
+                                            source="Google Routes API Scheduled Update",
+                                            api_response=matrix_data
+                                        )
+                                        session.add(history_road)
+                                        session.commit()
+                                        
+                                        successful_updates += 1
+                                        app_logger.info(f"✅ Updated road {road.road_name}: {old_duration} → {road.duration}")
+                                    else:
+                                        failed_updates += 1
+                                        app_logger.warning(f"⚠️ Road {road.road_name} API condition: {route_info['condition']}")
+                                else:
+                                    failed_updates += 1
+                                    app_logger.error(f"❌ No matching result found for road {road.road_name}")
+                                    app_logger.error(f"   • Road start: {road.start_location}")
+                                    app_logger.error(f"   • Road end: {road.end_location}")
+                                    app_logger.error(f"   • Available keys: {list(results_lookup.keys())}")
+                                    
+                            except Exception as e:
+                                failed_updates += 1
+                                app_logger.error(f"❌ Failed to update road {road.road_name}: {str(e)}")
+                        
+                        app_logger.info(f"Batch {batch_number} completed: {len(batch_roads)} roads processed")
+                        
+                    except Exception as batch_error:
+                        app_logger.error(f"❌ Batch {batch_number} failed: {str(batch_error)}")
+                        app_logger.error(f"   • Batch roads count: {len(batch_roads)}")
+                        app_logger.error(f"   • Start locations: {[road.start_location for road in batch_roads]}")
+                        app_logger.error(f"   • End locations: {[road.end_location for road in batch_roads]}")
+                        failed_updates += len(batch_roads)
+                
+                # Calculate and log final statistics
+                success_rate = (successful_updates / total_roads * 100) if total_roads > 0 else 0
+                api_efficiency = total_roads / api_calls_made if api_calls_made > 0 else 0
+                
+                app_logger.info(f"🎉 Bulk road update completed!")
+                app_logger.info(f"📊 Statistics:")
+                app_logger.info(f"   • Total roads: {total_roads}")
+                app_logger.info(f"   • Successful updates: {successful_updates}")
+                app_logger.info(f"   • Failed updates: {failed_updates}")
+                app_logger.info(f"   • Success rate: {success_rate:.1f}%")
+                app_logger.info(f"   • API calls made: {api_calls_made}")
+                app_logger.info(f"   • API efficiency: {api_efficiency:.1f} roads/call")
+                
+            except Exception as e:
+                app_logger.error(f"❌ Database operation failed: {str(e)}")
+            finally:
+                session.close()
+                
         else:
-            app_logger.info("Road updates skipped - outside working hours")
+            app_logger.info("Road updates skipped - outside working hours (8 AM - 8 PM)")
             
     except Exception as e:
         app_logger.error(f"❌ Failed to update roads: {str(e)}")
@@ -442,3 +636,144 @@ def check_mongodb_health() -> dict:
         health_status["connection_message"] = f"Health check error: {str(e)}"
     
     return health_status
+
+def update_anpr_data():
+    """
+    Fetch latest ANPR data from MSSQL database and insert into PostgreSQL.
+    Checks for existing records by ReadingID to avoid duplicates.
+    
+    MSSQL Schema:
+    - ReadingID (bigint, not null) - Primary key
+    - Plate (varchar(20), null) - License plate number
+    - Date (date, null) - Date of reading
+    - Time (time(7), null) - Time of reading
+    - CameraID (int, null) - Camera identifier
+    """
+    app_logger.info("Starting ANPR data update from MSSQL")
+    
+    if not PYODBC_AVAILABLE:
+        app_logger.warning("❌ ANPR data update skipped: pyodbc not available (ODBC driver not installed)")
+        return
+    
+    mssql_conn = None
+    pg_session = None
+    
+    try:
+        # Connect to MSSQL database
+        connection_string = (
+            f'DRIVER={{ODBC Driver 17 for SQL Server}};'
+            f'SERVER={settings.MSSQL_SERVER};'
+            f'DATABASE={settings.MSSQL_DB};'
+            f'UID={settings.MSSQL_USER};'
+            f'PWD={settings.MSSQL_PASSWORD}'
+        )
+        
+        app_logger.info(f"Connecting to MSSQL server: {settings.MSSQL_SERVER}")
+        mssql_conn = pyodbc.connect(connection_string)
+        mssql_cursor = mssql_conn.cursor()
+        
+        # Create PostgreSQL session
+        pg_session = Session(engine)
+        
+        # Get the latest read_id from our PostgreSQL table to know where to start
+        latest_record = pg_session.exec(
+            select(ANPRData)
+            .order_by(ANPRData.read_id.desc())
+            .limit(1)
+        ).first()
+        
+        last_read_id = latest_record.read_id if latest_record else 0
+        app_logger.info(f"Last processed ReadingID: {last_read_id}")
+        
+        # Query MSSQL for new records using the correct schema
+        # Map MSSQL columns: ReadingID, Plate, Date, Time, CameraID
+        # TODO: Replace [YourTableName] with the actual MSSQL table name
+        mssql_query = """
+        SELECT ReadingID, Plate, Date, Time, CameraID
+        FROM [dbo].[Vw_ReadingData2]
+        WHERE ReadingID > ?
+        ORDER BY ReadingID ASC
+        """
+        
+        app_logger.info(f"Fetching MSSQL records with ReadingID > {last_read_id}")
+        mssql_cursor.execute(mssql_query, (last_read_id,))
+        
+        new_records = []
+        records_count = 0
+        batch_size = 100
+        
+        while True:
+            # Fetch records in batches
+            rows = mssql_cursor.fetchmany(batch_size)
+            if not rows:
+                break
+                
+            for row in rows:
+                reading_id, plate, date_part, time_part, camera_id = row
+                
+                # Check if this ReadingID already exists in PostgreSQL (extra safety check)
+                existing_record = pg_session.exec(
+                    select(ANPRData).where(ANPRData.read_id == reading_id)
+                ).first()
+                
+                if existing_record:
+                    app_logger.debug(f"Record with ReadingID {reading_id} already exists, skipping")
+                    continue
+                
+                # Combine date and time into datetime if both are available
+                created_at = datetime.now()  # Default fallback
+                if date_part and time_part:
+                    # Combine date and time into a single datetime
+                    created_at = datetime.combine(date_part, time_part)
+                elif date_part:
+                    # Use date with midnight time
+                    created_at = datetime.combine(date_part, datetime.min.time())
+                
+                # Handle null values with defaults
+                plate_number = plate if plate else ""
+                cam_number = camera_id if camera_id is not None else 0
+                
+                # Create new ANPRData record
+                anpr_record = ANPRData(
+                    read_id=reading_id,
+                    cam_number=cam_number,
+                    plate_number=plate_number,
+                    created_at=created_at,
+                    updated_at=datetime.now()
+                )
+                
+                new_records.append(anpr_record)
+                records_count += 1
+                
+                # Insert in batches to avoid memory issues
+                if len(new_records) >= batch_size:
+                    pg_session.add_all(new_records)
+                    pg_session.commit()
+                    app_logger.info(f"Inserted batch of {len(new_records)} records")
+                    new_records = []
+        
+        # Insert remaining records
+        if new_records:
+            pg_session.add_all(new_records)
+            pg_session.commit()
+            app_logger.info(f"Inserted final batch of {len(new_records)} records")
+        
+        app_logger.info(f"✅ ANPR data update completed successfully. Total new records: {records_count}")
+        
+    except pyodbc.Error as e:
+        app_logger.error(f"❌ MSSQL connection error: {str(e)}")
+        if pg_session:
+            pg_session.rollback()
+    except Exception as e:
+        app_logger.error(f"❌ Error updating ANPR data: {str(e)}")
+        if pg_session:
+            pg_session.rollback()
+    finally:
+        # Clean up connections
+        if mssql_conn:
+            mssql_conn.close()
+            app_logger.debug("MSSQL connection closed")
+        if pg_session:
+            pg_session.close()
+            app_logger.debug("PostgreSQL session closed")
+    
