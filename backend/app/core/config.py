@@ -106,7 +106,7 @@ class Settings(BaseSettings):
     MAINTENANCE_PASSWORD: str
     
     # Google Maps API Configuration
-    GOOGLE_MAPS_API_KEY: str = "AIzaSyDhRyTiDMtcWxQ9iFjhWWyevktMdi6NOOs"
+    GOOGLE_MAPS_API_KEY: str
     
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":

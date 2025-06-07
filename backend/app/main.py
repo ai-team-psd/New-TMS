@@ -10,7 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.main import api_router
 from app.core.config import settings
 from app.core.logger import app_logger
-from app.tasks import _count_and_store, update_anpr_data, update_road_data
+from app.tasks import _count_and_store, monitor_amman_traffic, update_anpr_data, update_road_data
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -24,7 +24,11 @@ scheduler = BackgroundScheduler()
 # scheduler.add_job(lambda: _count_and_store(timedelta(days=1), "day"), 'cron', hour=0, minute=0)
 
 # Add road update scheduler - runs every 10 minutes between 8:00 AM and 8:00 PM
-scheduler.add_job(update_road_data, 'cron', minute='0-59/5', hour='8-19', max_instances=3)
+# scheduler.add_job(update_road_data, 'cron', minute='0-59/5', hour='8-19', max_instances=3)
+
+# Add traffic monitoring scheduler - runs every 10 minutes between 7:00 AM and 9:00 PM
+scheduler.add_job(monitor_amman_traffic, 'cron', minute='0-59/10', hour='7-21', max_instances=1)
+
 # scheduler.add_job(update_anpr_data, 'interval', seconds=20, max_instances=3)
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":

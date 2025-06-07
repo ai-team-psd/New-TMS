@@ -1,4 +1,5 @@
 # app/tasks.py
+import asyncio
 from datetime import datetime, timedelta
 
 from pymongo import MongoClient
@@ -21,9 +22,15 @@ from app.models.models import (
     ANPRData,
     ANPRHourly,
     ANPRMinutely,
+    GoogleMapsAPIUsage,
     HistoryRoads,
     Roads,
+    TrafficLevel,
+    TrafficMonitoring,
+    TrafficMonitoringSession,
+    TrafficMonitoringStatus,
 )
+from app.new_api_request import SAMPLE_AMMAN_ROADS, traffic_monitor
 from app.request_api import get_road_data, get_route_matrix_for_roads
 
 # Time constraints for road updates
@@ -776,4 +783,310 @@ def update_anpr_data():
         if pg_session:
             pg_session.close()
             app_logger.debug("PostgreSQL session closed")
+
+
+# Traffic Monitoring System Functions
+
+def monitor_amman_traffic():
+    """
+    Monitor traffic conditions for roads in Amman using Google Maps Routes API.
+    This function runs every 10 minutes between 7:00 AM and 9:00 PM.
+    Uses efficient API strategies to stay within free tier limits (5,000 calls/month).
+    """
+    current_hour = datetime.now().hour
+    
+    # Only monitor traffic between 7:00 AM and 9:00 PM
+    if not (7 <= current_hour <= 21):
+        app_logger.info("Traffic monitoring skipped - outside monitoring hours (7 AM - 9 PM)")
+        return
+    
+    app_logger.info("Starting traffic monitoring for Amman roads")
+    session = Session(engine)
+    
+    try:
+        # Step 1: Get roads from database or use sample roads
+        db_roads = session.exec(select(Roads)).all()
+        
+        if db_roads and len(db_roads) >= 10:
+            # Use roads from database, but validate coordinates first
+            roads_list = []
+            for road in db_roads:
+                # Validate coordinate format
+                if (road.start_location and road.end_location and 
+                    ',' in road.start_location and ',' in road.end_location):
+                    try:
+                        # Test parsing coordinates
+                        start_parts = road.start_location.split(',')
+                        end_parts = road.end_location.split(',')
+                        if len(start_parts) == 2 and len(end_parts) == 2:
+                            float(start_parts[0].strip())
+                            float(start_parts[1].strip())
+                            float(end_parts[0].strip())
+                            float(end_parts[1].strip())
+                            
+                            roads_list.append({
+                                "name": road.road_name,
+                                "start": road.start_location,
+                                "end": road.end_location,
+                                "road_id": str(road.id)
+                            })
+                    except (ValueError, IndexError) as e:
+                        app_logger.warning(f"Skipping road '{road.road_name}' with invalid coordinates: start='{road.start_location}', end='{road.end_location}' - {str(e)}")
+                        continue
+                else:
+                    app_logger.warning(f"Skipping road '{road.road_name}' with missing or invalid coordinate format: start='{road.start_location}', end='{road.end_location}'")
+            
+            if len(roads_list) >= 10:
+                app_logger.info(f"Using {len(roads_list)} valid roads from database")
+            else:
+                app_logger.warning(f"Only {len(roads_list)} valid roads found in database, using sample roads instead")
+                roads_list = SAMPLE_AMMAN_ROADS.copy()
+        else:
+            # Use sample roads
+            roads_list = SAMPLE_AMMAN_ROADS.copy()
+            app_logger.info(f"Using {len(roads_list)} sample roads")
+        
+        # Limit to 30 roads as specified in requirements
+        if len(roads_list) > 30:
+            roads_list = roads_list[:30]
+            app_logger.info(f"Limited to first 30 roads for monitoring")
+        
+        # Step 2: Call the traffic monitoring API
+        traffic_results = asyncio.run(traffic_monitor.monitor_30_roads_efficiently(roads_list))
+        
+        # Step 3: Create monitoring session record
+        try:
+            session_create = TrafficMonitoringSession(
+                total_roads_monitored=traffic_results["total_roads"],
+                jammed_roads_count=traffic_results["jammed_roads"],
+                api_calls_used=traffic_results["api_calls_used"],
+                processing_strategy=traffic_results["processing_strategy"],
+                traffic_summary=traffic_results["traffic_summary"],
+                efficiency_metrics=traffic_results["efficiency_metrics"],
+                worst_jams=traffic_results["worst_jams"],
+                status=TrafficMonitoringStatus.active,
+                execution_time_seconds=traffic_results["execution_time_seconds"],
+                session_start=datetime.fromisoformat(traffic_results["timestamp"].replace('Z', '+00:00')),
+                session_end=datetime.now()
+            )
+            
+            session.add(session_create)
+            session.commit()
+            session.refresh(session_create)
+        except Exception as db_error:
+            session.rollback()
+            app_logger.error(f"Failed to create traffic monitoring session: {str(db_error)}")
+            raise
+        
+        app_logger.info(f"Created traffic monitoring session: {session_create.id}")
+        
+        # Step 4: Store individual road traffic data
+        successful_saves = 0
+        failed_saves = 0
+        
+        for road_analysis in traffic_results["roads_analysis"]:
+            try:
+                # Find corresponding road in database
+                corresponding_road = None
+                if "road_id" in road_analysis and road_analysis["road_id"]:
+                    corresponding_road = session.exec(
+                        select(Roads).where(Roads.id == road_analysis["road_id"])
+                    ).first()
+                else:
+                    # Try to match by name
+                    corresponding_road = session.exec(
+                        select(Roads).where(Roads.road_name == road_analysis["road_name"])
+                    ).first()
+                
+                # Convert traffic level string to enum member
+                traffic_level_str = road_analysis["traffic_level"]
+                traffic_level_mapping = {
+                    "SMOOTH": TrafficLevel.SMOOTH,
+                    "LIGHT": TrafficLevel.LIGHT,
+                    "MODERATE": TrafficLevel.MODERATE,
+                    "HEAVY": TrafficLevel.HEAVY,
+                    "SEVERE": TrafficLevel.SEVERE,
+                    "NO_DATA": TrafficLevel.NO_DATA
+                }
+                traffic_level_enum = traffic_level_mapping.get(traffic_level_str, TrafficLevel.NO_DATA)
+                
+                # Create traffic monitoring record
+                traffic_record = TrafficMonitoring(
+                    road_id=corresponding_road.id if corresponding_road else None,
+                    monitoring_session_id=session_create.id,
+                    traffic_level=traffic_level_enum,
+                    traffic_congestion_index=road_analysis["traffic_congestion_index"],
+                    delay_percentage=road_analysis["delay_percentage"],
+                    current_duration_minutes=road_analysis["current_duration_minutes"],
+                    baseline_duration_minutes=road_analysis["baseline_duration_minutes"],
+                    delay_minutes=road_analysis["delay_minutes"],
+                    is_jammed=road_analysis["is_jammed"],
+                    departure_time=datetime.fromisoformat(traffic_results["timestamp"].replace('Z', '+00:00')),
+                    api_response_data={
+                        "road_name": road_analysis["road_name"],
+                        "start_location": road_analysis["start_location"],
+                        "end_location": road_analysis["end_location"],
+                        "api_status": road_analysis["api_status"],
+                        "traffic_condition": road_analysis["traffic_condition"]
+                    },
+                    processing_strategy=traffic_results["processing_strategy"],
+                    api_calls_used=1,  # Distributed across roads
+                    confidence_score=road_analysis["confidence_score"]
+                )
+                
+                session.add(traffic_record)
+                successful_saves += 1
+                
+            except Exception as e:
+                failed_saves += 1
+                app_logger.error(f"Failed to save traffic data for road {road_analysis.get('road_name', 'Unknown')}: {str(e)}")
+        
+        # Commit all traffic records
+        session.commit()
+        
+        # Step 5: Track Google Maps API usage
+        try:
+            api_usage = GoogleMapsAPIUsage(
+                api_endpoint="directions/v2:computeRouteMatrix",
+                request_count=traffic_results["api_calls_used"],
+                elements_processed=traffic_results["efficiency_metrics"].get("matrix_elements_used", 0),
+                cost_estimate=traffic_results["api_calls_used"] * 0.005,  # Estimated cost per call
+                request_date=datetime.now(),
+                success_count=successful_saves,
+                error_count=failed_saves,
+                response_time_avg_ms=traffic_results["execution_time_seconds"] * 1000
+            )
+            session.add(api_usage)
+            session.commit()
+        except Exception as e:
+            app_logger.error(f"Failed to track API usage: {str(e)}")
+        
+        # Step 6: Log summary
+        jammed_roads = [road for road in traffic_results["roads_analysis"] if road["is_jammed"]]
+        app_logger.info(f"✅ Traffic monitoring completed successfully:")
+        app_logger.info(f"   • Roads monitored: {traffic_results['total_roads']}")
+        app_logger.info(f"   • Jammed roads: {traffic_results['jammed_roads']}")
+        app_logger.info(f"   • API calls used: {traffic_results['api_calls_used']}")
+        app_logger.info(f"   • Processing strategy: {traffic_results['processing_strategy']}")
+        app_logger.info(f"   • Execution time: {traffic_results['execution_time_seconds']}s")
+        app_logger.info(f"   • Records saved: {successful_saves}/{successful_saves + failed_saves}")
+        
+        if jammed_roads:
+            app_logger.warning(f"🚨 Traffic jams detected on {len(jammed_roads)} roads:")
+            for road in jammed_roads[:5]:  # Log top 5 jammed roads
+                app_logger.warning(f"   • {road['road_name']}: {road['delay_percentage']:.1f}% delay ({road['traffic_level']})")
+        
+    except Exception as e:
+        app_logger.error(f"❌ Traffic monitoring failed: {str(e)}")
+        
+        # Update session status to error if session was created
+        try:
+            if 'session_create' in locals():
+                session.rollback()  # Rollback any pending transaction first
+                session_create.status = TrafficMonitoringStatus.error
+                # Truncate error message to fit database field limit (1000 chars)
+                error_msg = str(e)
+                session_create.error_message = error_msg[:1000] if len(error_msg) > 1000 else error_msg
+                session.add(session_create)
+                session.commit()
+        except Exception as update_error:
+            app_logger.error(f"Failed to update session error status: {str(update_error)}")
+            session.rollback()
+    
+    finally:
+        session.close()
+
+
+def get_traffic_monitoring_statistics() -> dict:
+    """
+    Get traffic monitoring statistics for the current month.
+    
+    Returns:
+        dict: Traffic monitoring statistics including API usage and efficiency metrics
+    """
+    session = Session(engine)
+    
+    try:
+        # Current month boundaries
+        now = datetime.now()
+        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        
+        # Get monitoring sessions for current month
+        sessions = session.exec(
+            select(TrafficMonitoringSession)
+            .where(TrafficMonitoringSession.session_start >= month_start)
+            .order_by(TrafficMonitoringSession.session_start.desc())
+        ).all()
+        
+        # Get API usage for current month
+        api_usage = session.exec(
+            select(GoogleMapsAPIUsage)
+            .where(GoogleMapsAPIUsage.request_date >= month_start)
+        ).all()
+        
+        # Calculate statistics
+        total_sessions = len(sessions)
+        total_api_calls = sum(session.api_calls_used for session in sessions)
+        total_roads_monitored = sum(session.total_roads_monitored for session in sessions)
+        total_jams_detected = sum(session.jammed_roads_count for session in sessions)
+        
+        # Calculate average execution time
+        avg_execution_time = (
+            sum(session.execution_time_seconds for session in sessions if session.execution_time_seconds) 
+            / total_sessions if total_sessions > 0 else 0
+        )
+        
+        # API efficiency
+        monthly_limit = 5000  # Free tier limit
+        usage_percentage = (total_api_calls / monthly_limit) * 100
+        
+        # Traffic pattern analysis
+        traffic_levels_distribution = {
+            "SMOOTH": 0, "LIGHT": 0, "MODERATE": 0, "HEAVY": 0, "SEVERE": 0, "NO_DATA": 0
+        }
+        
+        for session in sessions:
+            traffic_summary = session.traffic_summary or {}
+            for level, count in traffic_summary.items():
+                if level in traffic_levels_distribution:
+                    traffic_levels_distribution[level] += count
+        
+        statistics = {
+            "timestamp": now.isoformat(),
+            "monitoring_statistics": {
+                "total_sessions": total_sessions,
+                "total_roads_monitored": total_roads_monitored,
+                "total_jams_detected": total_jams_detected,
+                "average_execution_time_seconds": round(avg_execution_time, 2),
+                "success_rate": len([s for s in sessions if s.status == TrafficMonitoringStatus.active]) / total_sessions * 100 if total_sessions > 0 else 0
+            },
+            "api_usage": {
+                "total_calls_this_month": total_api_calls,
+                "monthly_limit": monthly_limit,
+                "usage_percentage": round(usage_percentage, 2),
+                "remaining_calls": monthly_limit - total_api_calls,
+                "estimated_daily_usage": total_api_calls / now.day if now.day > 0 else 0
+            },
+            "traffic_patterns": {
+                "distribution": traffic_levels_distribution,
+                "jam_rate": (total_jams_detected / total_roads_monitored * 100) if total_roads_monitored > 0 else 0
+            },
+            "latest_session": {
+                "timestamp": sessions[0].session_start.isoformat() if sessions else None,
+                "jammed_roads": sessions[0].jammed_roads_count if sessions else 0,
+                "worst_jams": sessions[0].worst_jams if sessions else []
+            }
+        }
+        
+        return statistics
+        
+    except Exception as e:
+        app_logger.error(f"Failed to get traffic monitoring statistics: {str(e)}")
+        return {
+            "error": str(e),
+            "timestamp": datetime.now().isoformat()
+        }
+    
+    finally:
+        session.close()
     

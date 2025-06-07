@@ -1,0 +1,42 @@
+# Testing dependencies for Traffic Monitoring System
+
+# Core testing framework
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Test utilities
+freezegun==1.2.2          # Time mocking for time-dependent tests
+factory-boy==3.3.0        # Test data factories
+faker==19.12.0             # Generate fake test data
+
+# Performance and monitoring
+pytest-benchmark==4.0.0   # Performance benchmarking
+pytest-xdist==3.3.1       # Parallel test execution
+pytest-html==4.1.1        # HTML test reports
+pytest-json-report==1.5.0 # JSON test reports
+
+# Memory and resource monitoring
+psutil==5.9.6              # System resource monitoring
+memory-profiler==0.61.0   # Memory usage profiling
+
+# HTTP testing
+httpx==0.25.2              # Async HTTP client (already in main requirements)
+respx==0.20.2              # HTTP request/response mocking
+
+# Database testing
+pytest-postgresql==5.0.0  # PostgreSQL testing utilities
+sqlalchemy-utils==0.41.1  # Database testing helpers
+
+# FastAPI testing utilities
+# (TestClient is included with FastAPI)
+
+# Coverage reporting
+coverage[toml]==7.3.2      # Coverage measurement with TOML support
+
+# Additional testing utilities
+pytest-timeout==2.2.0     # Test timeout handling
+pytest-clarity==1.0.1     # Better assertion output
+pytest-sugar==0.9.7       # Better test output formatting
+pytest-picked==0.4.6      # Run tests based on git changes
