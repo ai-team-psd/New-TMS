@@ -1,0 +1,52 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Backend Development Patterns
+
+## Directory Structure
+- [backend/app/](mdc:backend/app) - Main application code
+- [backend/app/api/routes/](mdc:backend/app/api/routes) - API endpoints
+- [backend/app/core/](mdc:backend/app/core) - Core utilities and config
+- [backend/app/alembic/](mdc:backend/app/alembic) - Database migrations
+- [backend/app/tests/](mdc:backend/app/tests) - Test files
+
+## FastAPI Patterns
+
+### API Routes
+- Routes are organized in [backend/app/api/routes/](mdc:backend/app/api/routes)
+- Use dependency injection for database sessions
+- Follow RESTful conventions
+- Include proper response models and status codes
+
+### Database Models
+- Use SQLModel for defining database models
+- Models should inherit from SQLModel with table=True
+- Define both database and API models (read/create/update)
+- Use relationships for foreign keys
+
+### Authentication
+- JWT-based authentication
+- Use dependency injection for current user
+- Protect routes with security dependencies
+- Hash passwords with passlib
+
+### Error Handling
+- Use HTTPException for API errors
+- Implement proper status codes
+- Include meaningful error messages
+- Log errors appropriately
+
+## Code Quality
+- Use type hints everywhere
+- Follow PEP 8 style guidelines
+- Use Ruff for linting and formatting
+- Run MyPy for type checking
+- Write tests with Pytest
+
+## Database Migrations
+- Use Alembic for schema changes
+- Generate migrations: `alembic revision --autogenerate -m "description"`
+- Apply migrations: `alembic upgrade head`
+- Keep migrations in [backend/app/alembic/versions/](mdc:backend/app/alembic/versions)

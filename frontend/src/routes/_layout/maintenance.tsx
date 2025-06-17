@@ -1,20 +1,25 @@
-import { useState } from "react"
-import { createFileRoute } from "@tanstack/react-router"
 import {
   Box,
+  Card,
   Container,
   Flex,
   Heading,
   SimpleGrid,
-  Card,
-  Text,
   Tabs,
+  Text,
 } from "@chakra-ui/react"
+import { createFileRoute } from "@tanstack/react-router"
 import { BarChart3, Table as TableIcon } from "lucide-react"
-import { MaintenanceDashboard, MaintenanceManagement } from "../../components/RoadMaintenance"
+import { useState } from "react"
+import {
+  MaintenanceDashboard,
+  MaintenanceManagement,
+} from "../../components/RoadMaintenance"
 
 function MaintenancePage() {
-  const [currentView, setCurrentView] = useState<"dashboard" | "management">("dashboard")
+  const [currentView, setCurrentView] = useState<"dashboard" | "management">(
+    "dashboard",
+  )
 
   return (
     <Container maxW="full" p={6} direction="rtl">
@@ -26,9 +31,11 @@ function MaintenancePage() {
       </Flex>
 
       {/* Main Navigation Tabs */}
-      <Tabs.Root 
-        value={currentView} 
-        onValueChange={(details) => setCurrentView(details.value as "dashboard" | "management")}
+      <Tabs.Root
+        value={currentView}
+        onValueChange={(details) =>
+          setCurrentView(details.value as "dashboard" | "management")
+        }
         mb={6}
       >
         <Tabs.List>
@@ -67,7 +74,7 @@ function MaintenancePage() {
               </Text>
             </Card.Body>
           </Card.Root>
-          
+
           <Card.Root size="sm">
             <Card.Body textAlign="center">
               <Text fontSize="lg" fontWeight="bold" color="yellow.500">
@@ -78,7 +85,7 @@ function MaintenancePage() {
               </Text>
             </Card.Body>
           </Card.Root>
-          
+
           <Card.Root size="sm">
             <Card.Body textAlign="center">
               <Text fontSize="lg" fontWeight="bold" color="green.500">
@@ -89,7 +96,7 @@ function MaintenancePage() {
               </Text>
             </Card.Body>
           </Card.Root>
-          
+
           <Card.Root size="sm">
             <Card.Body textAlign="center">
               <Text fontSize="lg" fontWeight="bold" color="red.500">
@@ -108,4 +115,4 @@ function MaintenancePage() {
 
 export const Route = createFileRoute("/_layout/maintenance")({
   component: MaintenancePage,
-}) 
+})

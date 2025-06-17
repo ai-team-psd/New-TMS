@@ -1,7 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react"
 import { AlertTriangle } from "lucide-react"
 
-
 interface AlertProps {
   title: string
   location: string

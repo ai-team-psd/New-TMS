@@ -28,8 +28,6 @@ import {
 import { useAISurveillance } from "../../hooks/useAISurveillance"
 import { useRTL } from "../../hooks/useRTL"
 
-
-
 interface SystemHealthVisualizationProps {
   score: number
   loading?: boolean

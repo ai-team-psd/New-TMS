@@ -12,7 +12,6 @@ import {
   Badge,
   Box,
   Card,
-
   Container,
   Flex,
   Grid,
@@ -26,11 +25,7 @@ import {
 } from "@chakra-ui/react"
 
 import { createFileRoute } from "@tanstack/react-router"
-import {
-  AlertCircle,
-  Car,
-  TrendingDown,
-} from "lucide-react"
+import { AlertCircle, Car, TrendingDown } from "lucide-react"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,

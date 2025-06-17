@@ -158,10 +158,11 @@ class TestScheduledTrafficMonitoring:
 class TestScheduledRoadUpdates:
     """Test scheduled road data updates."""
 
+    @pytest.mark.skip(reason="Matrix API functionality has been removed from the project")
     @freeze_time("2024-01-15 14:30:00")  # 2:30 PM (working hours)
     @patch('app.tasks.Session')
-    @patch('app.tasks.get_route_matrix_for_roads')
-    def test_update_road_data_working_hours(self, mock_api, mock_session_class):
+    # @patch('app.tasks.get_route_matrix_for_roads')  # Matrix API removed
+    def test_update_road_data_working_hours(self, mock_session_class):
         """Test road data updates during working hours."""
         # Setup mocks
         mock_session = MagicMock()
@@ -216,9 +217,10 @@ class TestScheduledRoadUpdates:
             "Road updates skipped - outside working hours (8 AM - 8 PM)"
         )
 
+    @pytest.mark.skip(reason="Matrix API functionality has been removed from the project")
     @patch('app.tasks.Session')
-    @patch('app.tasks.get_route_matrix_for_roads')
-    def test_update_road_data_batch_processing(self, mock_api, mock_session_class):
+    # @patch('app.tasks.get_route_matrix_for_roads')  # Matrix API removed
+    def test_update_road_data_batch_processing(self, mock_session_class):
         """Test batch processing logic for road updates."""
         with freeze_time("2024-01-15 14:30:00"):
             # Setup mocks
@@ -416,9 +418,10 @@ class TestTaskErrorHandling:
             # Should not raise exception
             update_road_data()
 
+    @pytest.mark.skip(reason="Matrix API functionality has been removed from the project")
     @patch('app.tasks.Session')
-    @patch('app.tasks.get_route_matrix_for_roads')
-    def test_task_partial_api_failure(self, mock_api, mock_session_class):
+    # @patch('app.tasks.get_route_matrix_for_roads')  # Matrix API removed
+    def test_task_partial_api_failure(self, mock_session_class):
         """Test task behavior with partial API failures."""
         with freeze_time("2024-01-15 14:30:00"):
             mock_session = MagicMock()

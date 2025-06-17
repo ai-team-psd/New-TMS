@@ -1,0 +1,68 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Frontend Development Patterns
+
+## Directory Structure
+- [frontend/src/](mdc:frontend/src) - Main source code
+- [frontend/src/components/](mdc:frontend/src/components) - React components
+- [frontend/src/routes/](mdc:frontend/src/routes) - Route components
+- [frontend/src/hooks/](mdc:frontend/src/hooks) - Custom React hooks
+- [frontend/src/client/](mdc:frontend/src/client) - API client code
+- [frontend/src/theme/](mdc:frontend/src/theme) - Chakra UI theme
+
+## React Patterns
+
+### Components
+- Use functional components with hooks
+- Organize by feature in component folders
+- Export components from index files
+- Use TypeScript for all components
+- Follow naming conventions (PascalCase)
+
+### State Management
+- Use TanStack Query for server state
+- Use React useState/useReducer for local state
+- Avoid prop drilling with context when needed
+- Keep state as close to usage as possible
+
+### Routing
+- Use TanStack Router for navigation
+- Define routes in [frontend/src/routes/](mdc:frontend/src/routes)
+- Use layout routes for shared UI
+- Implement loading and error states
+
+### Forms
+- Use React Hook Form for form handling
+- Implement proper validation
+- Use Chakra UI form components
+- Handle loading and error states
+
+## UI/UX Patterns
+
+### Chakra UI
+- Use Chakra UI components consistently
+- Follow the design system in [frontend/src/theme/](mdc:frontend/src/theme)
+- Implement responsive design
+- Support dark/light mode
+
+### Data Fetching
+- Use TanStack Query for API calls
+- Implement loading states
+- Handle errors gracefully
+- Use optimistic updates where appropriate
+
+## Code Quality
+- Use TypeScript strictly
+- Use Biome for linting and formatting
+- Write E2E tests with Playwright
+- Follow React best practices
+- Use proper error boundaries
+
+## Internationalization
+- Use i18next for translations
+- Store translations in [frontend/src/i18n/locales/](mdc:frontend/src/i18n/locales)
+- Use translation keys consistently
+- Support multiple languages

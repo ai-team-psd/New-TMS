@@ -69,8 +69,6 @@ export const AIDetections = () => {
     setIsOpen(true)
   }
 
-
-
   const getDetectionTypeColor = (type: string) => {
     const colors: Record<string, string> = {
       person: "blue",

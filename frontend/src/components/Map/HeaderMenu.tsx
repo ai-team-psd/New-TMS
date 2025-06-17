@@ -6,7 +6,6 @@ import {
 } from "@/components/ui/menu"
 import { Button } from "@chakra-ui/react"
 
-
 interface HeaderMenuProps {
   setTimeFilter: (timeFilter: string) => void
 }

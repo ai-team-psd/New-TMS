@@ -1,11 +1,7 @@
-import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
-import { type RoadMaintenanceCreate, RoadsService } from "../../client"
-import type { ApiError } from "../../client/core/ApiError"
-import useCustomToast from "../../hooks/useCustomToast"
-import { handleError } from "../../utils"
 import {
   Button,
   DialogActionTrigger,
@@ -13,10 +9,14 @@ import {
   Input,
   NativeSelect,
   Text,
-  VStack,
   Textarea,
+  VStack,
 } from "@chakra-ui/react"
 import { FaPlus } from "react-icons/fa"
+import { type RoadMaintenanceCreate, RoadsService } from "../../client"
+import type { ApiError } from "../../client/core/ApiError"
+import useCustomToast from "../../hooks/useCustomToast"
+import { handleError } from "../../utils"
 import {
   DialogBody,
   DialogCloseTrigger,
@@ -28,7 +28,8 @@ import {
 } from "../ui/dialog"
 import { Field } from "../ui/field"
 
-interface MaintenanceCreateForm extends Omit<RoadMaintenanceCreate, 'location_coordinates'> {
+interface MaintenanceCreateForm
+  extends Omit<RoadMaintenanceCreate, "location_coordinates"> {
   latitude?: number
   longitude?: number
 }
@@ -182,7 +183,10 @@ export const AddMaintenance = ({ selectedPosition }: AddMaintenanceProps) => {
                 label="نوع الصيانة"
               >
                 <NativeSelect.Root>
-                  <NativeSelect.Field id="maintenance_type" {...register("maintenance_type")}>
+                  <NativeSelect.Field
+                    id="maintenance_type"
+                    {...register("maintenance_type")}
+                  >
                     <option value="routine">روتينية</option>
                     <option value="preventive">وقائية</option>
                     <option value="corrective">تصحيحية</option>
@@ -292,4 +296,4 @@ export const AddMaintenance = ({ selectedPosition }: AddMaintenanceProps) => {
       </DialogContent>
     </DialogRoot>
   )
-} 
+}

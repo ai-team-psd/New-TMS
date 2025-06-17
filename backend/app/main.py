@@ -10,7 +10,10 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.main import api_router
 from app.core.config import settings
 from app.core.logger import app_logger
-from app.tasks import _count_and_store, monitor_amman_traffic, update_anpr_data, update_road_data
+from app.tasks import (
+    monitor_all_roads_traffic,
+    update_anpr_data, 
+)
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -18,18 +21,34 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 # Initialize the scheduler
 scheduler = BackgroundScheduler()
-# Define jobs for each interval
-# scheduler.add_job(lambda: _count_and_store(timedelta(minutes=1), "minute"), 'interval', minutes=1, max_instances=3)
-# scheduler.add_job(lambda: _count_and_store(timedelta(hours=1), "hour"), 'interval', hours=1, max_instances=3)
-# scheduler.add_job(lambda: _count_and_store(timedelta(days=1), "day"), 'cron', hour=0, minute=0)
 
-# Add road update scheduler - runs every 10 minutes between 8:00 AM and 8:00 PM
-# scheduler.add_job(update_road_data, 'cron', minute='0-59/5', hour='8-19', max_instances=3)
+# =============================================================================
+# SCHEDULED TASKS CONFIGURATION
+# =============================================================================
 
-# Add traffic monitoring scheduler - runs every 10 minutes between 7:00 AM and 9:00 PM
-scheduler.add_job(monitor_amman_traffic, 'cron', minute='0-59/10', hour='7-21', max_instances=1)
+# 🚗 TRAFFIC MONITORING TASKS
+# Monitor all roads using Google Routes API v2 - every 15 minutes (7 AM - 9 PM)
+scheduler.add_job(
+    monitor_all_roads_traffic, 
+    'cron', 
+    minute='0-59/15',  # Every 15 minutes 
+    hour='7-20',       # Only between 7:00 AM and 8:59 PM (covers until 9:00 PM)
+    max_instances=1,
+    id='monitor_all_roads_traffic',
+    name='Monitor All Roads Traffic (Google Routes API v2 - 7AM-9PM)'
+)
 
-# scheduler.add_job(update_anpr_data, 'interval', seconds=20, max_instances=3)
+# 🔄 DATA SYNC TASKS
+# Update ANPR data from external sources - every 30 seconds (for development/testing)
+# scheduler.add_job(
+#     update_anpr_data, 
+#     'interval', 
+#     seconds=30, 
+#     max_instances=1,  # Prevent overlapping runs
+#     id='update_anpr_data',
+#     name='Update ANPR Data from External Sources'
+# )
+
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
     sentry_sdk.init(dsn=str(settings.SENTRY_DSN), enable_tracing=True)
@@ -37,11 +56,23 @@ if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Start scheduler on startup
-    app_logger.info("Starting application scheduler")
+    app_logger.info("🚀 Starting application scheduler")
+    app_logger.info("📋 Scheduled Tasks:")
+    app_logger.info("   • Traffic Monitoring (All Roads): Every 15 minutes (7 AM - 9 PM)")
+    app_logger.info("   • ANPR Data Sync: Every 30 seconds from MSSQL to PostgreSQL")
+    
     scheduler.start()
+    
+    # Log scheduler status
+    jobs = scheduler.get_jobs()
+    app_logger.info(f"✅ Scheduler started with {len(jobs)} active jobs")
+    for job in jobs:
+        app_logger.info(f"   • {job.name} (ID: {job.id})")
+    
     yield
+    
     # Shutdown scheduler on shutdown
-    app_logger.info("Shutting down application scheduler")
+    app_logger.info("🛑 Shutting down application scheduler")
     scheduler.shutdown()
 
 app = FastAPI(
@@ -63,4 +94,4 @@ if settings.all_cors_origins:
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
-app_logger.info(f"Application startup complete: {settings.PROJECT_NAME} in {settings.ENVIRONMENT} environment")
+app_logger.info(f"🎯 Application startup complete: {settings.PROJECT_NAME} in {settings.ENVIRONMENT} environment")

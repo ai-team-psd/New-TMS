@@ -1,10 +1,11 @@
-import React, { useState } from "react"
 import { Button, DialogTitle, Text } from "@chakra-ui/react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import React, { useState } from "react"
 import { useForm } from "react-hook-form"
 import { FiTrash2 } from "react-icons/fi"
 
 import { RoadsService } from "../../client"
+import useCustomToast from "../../hooks/useCustomToast"
 import {
   DialogActionTrigger,
   DialogBody,
@@ -15,7 +16,6 @@ import {
   DialogRoot,
   DialogTrigger,
 } from "../ui/dialog"
-import useCustomToast from "../../hooks/useCustomToast"
 
 interface DeleteMaintenanceProps {
   id: string
@@ -74,7 +74,8 @@ export const DeleteMaintenance = ({ id }: DeleteMaintenanceProps) => {
           <DialogBody>
             <Text mb={4} textAlign="right">
               سيتم حذف جميع البيانات المرتبطة بسجل الصيانة هذا{" "}
-              <strong>نهائياً.</strong> هل أنت متأكد؟ لن تتمكن من التراجع عن هذا الإجراء.
+              <strong>نهائياً.</strong> هل أنت متأكد؟ لن تتمكن من التراجع عن هذا
+              الإجراء.
             </Text>
           </DialogBody>
 
@@ -102,4 +103,4 @@ export const DeleteMaintenance = ({ id }: DeleteMaintenanceProps) => {
       </DialogContent>
     </DialogRoot>
   )
-} 
+}

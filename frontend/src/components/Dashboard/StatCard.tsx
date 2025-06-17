@@ -1,7 +1,6 @@
 import { Box, Card, Flex, Stat, Text } from "@chakra-ui/react"
 import type { DivideIcon } from "lucide-react"
 
-
 interface StatCardProps {
   title: string
   value: string

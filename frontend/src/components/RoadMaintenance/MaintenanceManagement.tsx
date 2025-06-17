@@ -1,4 +1,3 @@
-import { useState } from "react"
 import {
   Badge,
   Box,
@@ -6,15 +5,17 @@ import {
   Flex,
   Heading,
   Table,
-  Text,
   Tabs,
+  Text,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ar } from "date-fns/locale"
 import { MapPin, Table as TableIcon } from "lucide-react"
+import { useState } from "react"
 
 import { RoadsService } from "@/client"
+import PendingUsers from "@/components/Pending/PendingUsers"
 import {
   PaginationItems,
   PaginationNextTrigger,
@@ -22,7 +23,6 @@ import {
   PaginationRoot,
 } from "@/components/ui/pagination"
 import { useMaintenanceFilters } from "@/hooks/useRoadMaintenance"
-import PendingUsers from "@/components/Pending/PendingUsers"
 import { AddMaintenance, MaintenanceByMap } from "./"
 
 const PER_PAGE = 10
@@ -48,11 +48,16 @@ function MaintenanceTable({ page, onPageChange }: MaintenanceTableProps) {
   const count = data?.count ?? 0
 
   const getStatusLabel = (status: string) => {
-    return statusOptions.find(option => option.value === status)?.label || status
+    return (
+      statusOptions.find((option) => option.value === status)?.label || status
+    )
   }
 
   const getPriorityLabel = (priority: string) => {
-    return priorityOptions.find(option => option.value === priority)?.label || priority
+    return (
+      priorityOptions.find((option) => option.value === priority)?.label ||
+      priority
+    )
   }
 
   const getStatusColor = (status: string) => {
@@ -91,7 +96,9 @@ function MaintenanceTable({ page, onPageChange }: MaintenanceTableProps) {
             <Table.ColumnHeader textAlign="right">النوع</Table.ColumnHeader>
             <Table.ColumnHeader textAlign="right">الحالة</Table.ColumnHeader>
             <Table.ColumnHeader textAlign="right">الأولوية</Table.ColumnHeader>
-            <Table.ColumnHeader textAlign="right">تاريخ البداية المخطط</Table.ColumnHeader>
+            <Table.ColumnHeader textAlign="right">
+              تاريخ البداية المخطط
+            </Table.ColumnHeader>
             <Table.ColumnHeader textAlign="right">المسؤول</Table.ColumnHeader>
           </Table.Row>
         </Table.Header>
@@ -114,7 +121,7 @@ function MaintenanceTable({ page, onPageChange }: MaintenanceTableProps) {
                 </Badge>
               </Table.Cell>
               <Table.Cell textAlign="right">
-                <Badge 
+                <Badge
                   colorScheme={getPriorityColor(item.priority || "low")}
                   variant="outline"
                 >
@@ -188,7 +195,7 @@ function MaintenanceMapView() {
         </Text>
         <AddMaintenance selectedPosition={selectedPosition} />
       </Flex>
-      
+
       <MaintenanceByMap
         position={{ lat: 24.7136, lng: 46.6753 }}
         zoom={13}
@@ -219,9 +226,11 @@ export const MaintenanceManagement = () => {
       </Flex>
 
       {/* View Tabs */}
-      <Tabs.Root 
-        value={currentView} 
-        onValueChange={(details) => setCurrentView(details.value as "table" | "map")}
+      <Tabs.Root
+        value={currentView}
+        onValueChange={(details) =>
+          setCurrentView(details.value as "table" | "map")
+        }
         mb={6}
       >
         <Tabs.List>
@@ -236,10 +245,7 @@ export const MaintenanceManagement = () => {
         </Tabs.List>
 
         <Tabs.Content value="table">
-          <MaintenanceTable 
-            page={currentPage} 
-            onPageChange={setCurrentPage}
-          />
+          <MaintenanceTable page={currentPage} onPageChange={setCurrentPage} />
         </Tabs.Content>
 
         <Tabs.Content value="map">
@@ -248,4 +254,4 @@ export const MaintenanceManagement = () => {
       </Tabs.Root>
     </Container>
   )
-} 
+}

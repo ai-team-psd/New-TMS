@@ -2,6 +2,8 @@ import CamChartForTime from "@/components/Chatrs/CamChartForTime"
 import CustomDrawer from "@/components/Map/CustomDrawer"
 import { HeaderMenu } from "@/components/Map/HeaderMenu"
 import MapComponent from "@/components/Map/MapComponent"
+import TrafficStatusCard from "@/components/Map/TrafficStatusCard"
+import { useHistoryRoads } from "@/hooks/useHistoryRoads"
 import {
   Box,
   Button,
@@ -71,6 +73,12 @@ function Maps() {
   const [regionFilter, setRegionFilter] = useState("all")
   const [stateFilter, setStateFilter] = useState(STATE[0].state)
   const chartRef = useRef<HTMLDivElement>(null)
+
+  // Get traffic statistics for the sidebar
+  const { trafficStatistics, isLoadingHistoryRoads } = useHistoryRoads({
+    enabled: stateFilter === "roads",
+    refetchInterval: stateFilter === "roads" ? 30000 : undefined,
+  })
 
   useEffect(() => {
     if (showChart && chartRef.current) {
@@ -187,30 +195,37 @@ function Maps() {
               </Box>
               <Box>
                 <Text fontWeight="medium" mb={2}>
-                  إحصائيات سريعة
+                  إحصائيات المرور
                 </Text>
-                <Stack gap={3}>
-                  <Card.Root variant="outline" bg="gray.500">
-                    <Card.Body py={3}>
-                      <Text fontSize="sm" colorPalette="gray.100">
-                        الحوادث النشطة
-                      </Text>
-                      <Text fontSize="2xl" fontWeight="bold">
-                        12
-                      </Text>
-                    </Card.Body>
-                  </Card.Root>
-                  <Card.Root variant="outline" bg="gray.500">
-                    <Card.Body py={3}>
-                      <Text fontSize="sm" colorPalette="gray.100">
-                        متوسط السرعة
-                      </Text>
-                      <Text fontSize="2xl" fontWeight="bold">
-                        42 كم/س
-                      </Text>
-                    </Card.Body>
-                  </Card.Root>
-                </Stack>
+                {stateFilter === "roads" ? (
+                  <TrafficStatusCard
+                    statistics={trafficStatistics}
+                    isLoading={isLoadingHistoryRoads}
+                  />
+                ) : (
+                  <Stack gap={3}>
+                    <Card.Root variant="outline" bg="gray.500">
+                      <Card.Body py={3}>
+                        <Text fontSize="sm" colorPalette="gray.100">
+                          الحوادث النشطة
+                        </Text>
+                        <Text fontSize="2xl" fontWeight="bold">
+                          12
+                        </Text>
+                      </Card.Body>
+                    </Card.Root>
+                    <Card.Root variant="outline" bg="gray.500">
+                      <Card.Body py={3}>
+                        <Text fontSize="sm" colorPalette="gray.100">
+                          متوسط السرعة
+                        </Text>
+                        <Text fontSize="2xl" fontWeight="bold">
+                          42 كم/س
+                        </Text>
+                      </Card.Body>
+                    </Card.Root>
+                  </Stack>
+                )}
               </Box>
             </Stack>
           </Card.Body>

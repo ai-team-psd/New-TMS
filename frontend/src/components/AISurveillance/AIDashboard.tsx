@@ -26,9 +26,7 @@ import {
 } from "lucide-react"
 import type React from "react"
 import { useAISurveillance } from "../../hooks/useAISurveillance"
-import type {
-  AIAlert,
-} from "../../hooks/useAISurveillance"
+import type { AIAlert } from "../../hooks/useAISurveillance"
 import { useRTL } from "../../hooks/useRTL"
 
 interface StatCardProps {

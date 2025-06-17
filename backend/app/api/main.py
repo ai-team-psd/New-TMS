@@ -8,7 +8,6 @@ from app.api.routes import (
     login,
     private,
     roads,
-    traffic_monitoring,
     users,
     utils,
     vehicles,
@@ -29,6 +28,5 @@ api_router.include_router(roads.router)
 api_router.include_router(history_roads.router)
 api_router.include_router(accidents.router)
 api_router.include_router(ai_surveillance.router)
-api_router.include_router(traffic_monitoring.router)
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

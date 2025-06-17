@@ -4,160 +4,197 @@ import type { CancelablePromise } from "./core/CancelablePromise"
 import { OpenAPI } from "./core/OpenAPI"
 import { request as __request } from "./core/request"
 import type {
-  AccidentsCreateAccidentData,
-  AccidentsCreateAccidentResponse,
-  AccidentsDeleteAccidentData,
-  AccidentsDeleteAccidentResponse,
-  AccidentsReadAccidentData,
-  AccidentsReadAccidentResponse,
   AccidentsReadAccidentsData,
   AccidentsReadAccidentsResponse,
+  AccidentsCreateAccidentData,
+  AccidentsCreateAccidentResponse,
+  AccidentsReadAccidentData,
+  AccidentsReadAccidentResponse,
   AccidentsUpdateAccidentData,
   AccidentsUpdateAccidentResponse,
-  AiSurveillanceAcknowledgeAiAlertData,
-  AiSurveillanceAcknowledgeAiAlertResponse,
-  AiSurveillanceCreateAiAlertData,
-  AiSurveillanceCreateAiAlertResponse,
-  AiSurveillanceCreateAiAnalyticsData,
-  AiSurveillanceCreateAiAnalyticsResponse,
-  AiSurveillanceCreateAiDetectionData,
-  AiSurveillanceCreateAiDetectionResponse,
-  AiSurveillanceCreateAiModelData,
-  AiSurveillanceCreateAiModelResponse,
-  AiSurveillanceDeleteAiAlertData,
-  AiSurveillanceDeleteAiAlertResponse,
-  AiSurveillanceDeleteAiDetectionData,
-  AiSurveillanceDeleteAiDetectionResponse,
-  AiSurveillanceDeleteAiModelData,
-  AiSurveillanceDeleteAiModelResponse,
-  AiSurveillanceGetAiModelPerformanceData,
-  AiSurveillanceGetAiModelPerformanceResponse,
-  AiSurveillanceGetAiSurveillanceDashboardResponse,
-  AiSurveillanceReadAiAlertData,
-  AiSurveillanceReadAiAlertResponse,
-  AiSurveillanceReadAiAlertsData,
-  AiSurveillanceReadAiAlertsResponse,
-  AiSurveillanceReadAiAnalyticsData,
-  AiSurveillanceReadAiAnalyticsResponse,
-  AiSurveillanceReadAiDetectionData,
-  AiSurveillanceReadAiDetectionResponse,
-  AiSurveillanceReadAiDetectionsData,
-  AiSurveillanceReadAiDetectionsResponse,
-  AiSurveillanceReadAiModelData,
-  AiSurveillanceReadAiModelResponse,
+  AccidentsDeleteAccidentData,
+  AccidentsDeleteAccidentResponse,
   AiSurveillanceReadAiModelsData,
   AiSurveillanceReadAiModelsResponse,
-  AiSurveillanceUpdateAiAlertData,
-  AiSurveillanceUpdateAiAlertResponse,
-  AiSurveillanceUpdateAiDetectionData,
-  AiSurveillanceUpdateAiDetectionResponse,
+  AiSurveillanceCreateAiModelData,
+  AiSurveillanceCreateAiModelResponse,
+  AiSurveillanceReadAiModelData,
+  AiSurveillanceReadAiModelResponse,
   AiSurveillanceUpdateAiModelData,
   AiSurveillanceUpdateAiModelResponse,
-  AnprReadAnprDailyData,
-  AnprReadAnprDailyResponse,
-  AnprReadAnprHourlyData,
-  AnprReadAnprHourlyResponse,
-  AnprReadAnprMinutelyByCamNumberData,
-  AnprReadAnprMinutelyByCamNumberResponse,
+  AiSurveillanceDeleteAiModelData,
+  AiSurveillanceDeleteAiModelResponse,
+  AiSurveillanceReadAiDetectionsData,
+  AiSurveillanceReadAiDetectionsResponse,
+  AiSurveillanceCreateAiDetectionData,
+  AiSurveillanceCreateAiDetectionResponse,
+  AiSurveillanceReadAiDetectionData,
+  AiSurveillanceReadAiDetectionResponse,
+  AiSurveillanceUpdateAiDetectionData,
+  AiSurveillanceUpdateAiDetectionResponse,
+  AiSurveillanceDeleteAiDetectionData,
+  AiSurveillanceDeleteAiDetectionResponse,
+  AiSurveillanceReadAiAlertsData,
+  AiSurveillanceReadAiAlertsResponse,
+  AiSurveillanceCreateAiAlertData,
+  AiSurveillanceCreateAiAlertResponse,
+  AiSurveillanceReadAiAlertData,
+  AiSurveillanceReadAiAlertResponse,
+  AiSurveillanceUpdateAiAlertData,
+  AiSurveillanceUpdateAiAlertResponse,
+  AiSurveillanceDeleteAiAlertData,
+  AiSurveillanceDeleteAiAlertResponse,
+  AiSurveillanceAcknowledgeAiAlertData,
+  AiSurveillanceAcknowledgeAiAlertResponse,
+  AiSurveillanceReadAiAnalyticsData,
+  AiSurveillanceReadAiAnalyticsResponse,
+  AiSurveillanceCreateAiAnalyticsData,
+  AiSurveillanceCreateAiAnalyticsResponse,
+  AiSurveillanceGetAiSurveillanceDashboardResponse,
+  AiSurveillanceGetAiModelPerformanceData,
+  AiSurveillanceGetAiModelPerformanceResponse,
   AnprReadAnprMinutelyData,
   AnprReadAnprMinutelyResponse,
+  AnprReadAnprHourlyData,
+  AnprReadAnprHourlyResponse,
+  AnprReadAnprDailyData,
+  AnprReadAnprDailyResponse,
+  AnprReadAnprMinutelyByCamNumberData,
+  AnprReadAnprMinutelyByCamNumberResponse,
+  AnprReadAnprDataData,
+  AnprReadAnprDataResponse,
+  AnprReadAnprDataByReadIdData,
+  AnprReadAnprDataByReadIdResponse,
+  AnprGetAnprSyncHealthResponse,
+  AnprTestMssqlConnectionEndpointResponse,
+  AnprGetMssqlTableInfoEndpointData,
+  AnprGetMssqlTableInfoEndpointResponse,
+  AnprGetPendingSyncCountData,
+  AnprGetPendingSyncCountResponse,
+  AnprGetSyncStatisticsResponse,
+  CamerasReadCamerasData,
+  CamerasReadCamerasResponse,
   CamerasCreateCameraData,
   CamerasCreateCameraResponse,
+  CamerasReadCameraData,
+  CamerasReadCameraResponse,
+  CamerasUpdateCameraData,
+  CamerasUpdateCameraResponse,
   CamerasDeleteCameraData,
   CamerasDeleteCameraResponse,
   CamerasGetCameraByCountData,
   CamerasGetCameraByCountResponse,
-  CamerasReadCameraData,
-  CamerasReadCameraResponse,
-  CamerasReadCamerasData,
-  CamerasReadCamerasResponse,
-  CamerasUpdateCameraData,
-  CamerasUpdateCameraResponse,
   HistoryRoadsReadHistoryRoadsData,
   HistoryRoadsReadHistoryRoadsResponse,
-  ItemsCreateItemData,
-  ItemsCreateItemResponse,
-  ItemsDeleteItemData,
-  ItemsDeleteItemResponse,
-  ItemsReadItemData,
-  ItemsReadItemResponse,
   ItemsReadItemsData,
   ItemsReadItemsResponse,
+  ItemsCreateItemData,
+  ItemsCreateItemResponse,
+  ItemsReadItemData,
+  ItemsReadItemResponse,
   ItemsUpdateItemData,
   ItemsUpdateItemResponse,
+  ItemsDeleteItemData,
+  ItemsDeleteItemResponse,
   LoginLoginAccessTokenData,
   LoginLoginAccessTokenResponse,
+  LoginTestTokenResponse,
   LoginRecoverPasswordData,
-  LoginRecoverPasswordHtmlContentData,
-  LoginRecoverPasswordHtmlContentResponse,
   LoginRecoverPasswordResponse,
   LoginResetPasswordData,
   LoginResetPasswordResponse,
-  LoginTestTokenResponse,
+  LoginRecoverPasswordHtmlContentData,
+  LoginRecoverPasswordHtmlContentResponse,
   PrivateCreateUserData,
   PrivateCreateUserResponse,
-  RoadsCreateMaintenanceRecordData,
-  RoadsCreateMaintenanceRecordResponse,
-  RoadsCreateMaintenanceUpdateData,
-  RoadsCreateMaintenanceUpdateResponse,
-  RoadsCreateRoadData,
-  RoadsCreateRoadResponse,
-  RoadsDeleteMaintenanceRecordData,
-  RoadsDeleteMaintenanceRecordResponse,
-  RoadsDeleteRoadData,
-  RoadsDeleteRoadResponse,
-  RoadsGetMaintenanceDashboardResponse,
-  RoadsReadMaintenanceRecordData,
-  RoadsReadMaintenanceRecordResponse,
-  RoadsReadMaintenanceRecordsData,
-  RoadsReadMaintenanceRecordsResponse,
-  RoadsReadMaintenanceUpdatesData,
-  RoadsReadMaintenanceUpdatesResponse,
-  RoadsReadRoadData,
-  RoadsReadRoadResponse,
   RoadsReadRoadsData,
   RoadsReadRoadsResponse,
-  RoadsUpdateMaintenanceRecordData,
-  RoadsUpdateMaintenanceRecordResponse,
-  RoadsUpdateMaintenanceStatusData,
-  RoadsUpdateMaintenanceStatusResponse,
+  RoadsCreateRoadData,
+  RoadsCreateRoadResponse,
+  RoadsReadRoadData,
+  RoadsReadRoadResponse,
   RoadsUpdateRoadData,
   RoadsUpdateRoadResponse,
-  UsersCreateUserData,
-  UsersCreateUserResponse,
-  UsersDeleteUserData,
-  UsersDeleteUserMeResponse,
-  UsersDeleteUserResponse,
-  UsersReadUserByIdData,
-  UsersReadUserByIdResponse,
-  UsersReadUserMeResponse,
+  RoadsDeleteRoadData,
+  RoadsDeleteRoadResponse,
+  RoadsComputeRouteMatrixData,
+  RoadsComputeRouteMatrixResponse,
+  RoadsComputeRouteMatrixForRoadsData,
+  RoadsComputeRouteMatrixForRoadsResponse,
+  RoadsPreviewRouteMatrixRoadsData,
+  RoadsPreviewRouteMatrixRoadsResponse,
+  RoadsBulkUpdateRoadStatusData,
+  RoadsBulkUpdateRoadStatusResponse,
+  RoadsReadMaintenanceRecordsData,
+  RoadsReadMaintenanceRecordsResponse,
+  RoadsCreateMaintenanceRecordData,
+  RoadsCreateMaintenanceRecordResponse,
+  RoadsReadMaintenanceRecordData,
+  RoadsReadMaintenanceRecordResponse,
+  RoadsUpdateMaintenanceRecordData,
+  RoadsUpdateMaintenanceRecordResponse,
+  RoadsDeleteMaintenanceRecordData,
+  RoadsDeleteMaintenanceRecordResponse,
+  RoadsUpdateMaintenanceStatusData,
+  RoadsUpdateMaintenanceStatusResponse,
+  RoadsReadMaintenanceUpdatesData,
+  RoadsReadMaintenanceUpdatesResponse,
+  RoadsCreateMaintenanceUpdateData,
+  RoadsCreateMaintenanceUpdateResponse,
+  RoadsGetMaintenanceDashboardResponse,
+  TrafficMonitoringGetTrafficDashboardResponse,
+  TrafficMonitoringGetTrafficMonitoringSessionsData,
+  TrafficMonitoringGetTrafficMonitoringSessionsResponse,
+  TrafficMonitoringGetTrafficMonitoringSessionData,
+  TrafficMonitoringGetTrafficMonitoringSessionResponse,
+  TrafficMonitoringGetSessionRoadDataData,
+  TrafficMonitoringGetSessionRoadDataResponse,
+  TrafficMonitoringTriggerManualMonitoringResponse,
+  TrafficMonitoringGetTrafficAnalyticsData,
+  TrafficMonitoringGetTrafficAnalyticsResponse,
+  TrafficMonitoringGetApiUsageStatisticsData,
+  TrafficMonitoringGetApiUsageStatisticsResponse,
+  TrafficMonitoringGetComprehensiveStatisticsResponse,
+  TrafficMonitoringGetRoadsByTrafficLevelData,
+  TrafficMonitoringGetRoadsByTrafficLevelResponse,
+  TrafficMonitoringTestTrafficMonitoringConfigResponse,
   UsersReadUsersData,
   UsersReadUsersResponse,
-  UsersRegisterUserData,
-  UsersRegisterUserResponse,
-  UsersUpdatePasswordMeData,
-  UsersUpdatePasswordMeResponse,
-  UsersUpdateUserData,
+  UsersCreateUserData,
+  UsersCreateUserResponse,
+  UsersReadUserMeResponse,
+  UsersDeleteUserMeResponse,
   UsersUpdateUserMeData,
   UsersUpdateUserMeResponse,
+  UsersUpdatePasswordMeData,
+  UsersUpdatePasswordMeResponse,
+  UsersRegisterUserData,
+  UsersRegisterUserResponse,
+  UsersReadUserByIdData,
+  UsersReadUserByIdResponse,
+  UsersUpdateUserData,
   UsersUpdateUserResponse,
-  UtilsHealthCheckResponse,
+  UsersDeleteUserData,
+  UsersDeleteUserResponse,
   UtilsTestEmailData,
   UtilsTestEmailResponse,
+  UtilsHealthCheckResponse,
+  UtilsDetailedHealthCheckResponse,
+  UtilsDatabaseStatusResponse,
+  VehiclesReadVehiclesData,
+  VehiclesReadVehiclesResponse,
   VehiclesCreateVehicleData,
   VehiclesCreateVehicleResponse,
+  VehiclesReadVehicleData,
+  VehiclesReadVehicleResponse,
+  VehiclesUpdateVehicleData,
+  VehiclesUpdateVehicleResponse,
   VehiclesDeleteVehicleData,
   VehiclesDeleteVehicleResponse,
   VehiclesExportVehiclesCsvData,
   VehiclesExportVehiclesCsvResponse,
   VehiclesImportVehiclesCsvData,
   VehiclesImportVehiclesCsvResponse,
-  VehiclesReadVehicleData,
-  VehiclesReadVehicleResponse,
-  VehiclesReadVehiclesData,
-  VehiclesReadVehiclesResponse,
-  VehiclesUpdateVehicleData,
-  VehiclesUpdateVehicleResponse,
   VehiclesUpdateVehiclesCsvData,
   VehiclesUpdateVehiclesCsvResponse,
 } from "./types.gen"
@@ -900,6 +937,139 @@ export class AnprService {
       },
     })
   }
+
+  /**
+   * Read Anpr Data
+   * Retrieve ANPR raw data from synchronized MSSQL records.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns ANPRDataPublics Successful Response
+   * @throws ApiError
+   */
+  public static readAnprData(
+    data: AnprReadAnprDataData = {},
+  ): CancelablePromise<AnprReadAnprDataResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/data",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Anpr Data By Read Id
+   * Retrieve specific ANPR data record by read_id.
+   * @param data The data for the request.
+   * @param data.readId
+   * @returns ANPRDataPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAnprDataByReadId(
+    data: AnprReadAnprDataByReadIdData,
+  ): CancelablePromise<AnprReadAnprDataByReadIdResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/data/{read_id}",
+      path: {
+        read_id: data.readId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Anpr Sync Health
+   * Get MSSQL synchronization health status.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getAnprSyncHealth(): CancelablePromise<AnprGetAnprSyncHealthResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/sync/health",
+    })
+  }
+
+  /**
+   * Test Mssql Connection Endpoint
+   * Test MSSQL database connection.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static testMssqlConnectionEndpoint(): CancelablePromise<AnprTestMssqlConnectionEndpointResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/sync/connection-test",
+    })
+  }
+
+  /**
+   * Get Mssql Table Info Endpoint
+   * Get information about a specific MSSQL table.
+   * @param data The data for the request.
+   * @param data.tableName
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getMssqlTableInfoEndpoint(
+    data: AnprGetMssqlTableInfoEndpointData,
+  ): CancelablePromise<AnprGetMssqlTableInfoEndpointResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/sync/table-info/{table_name}",
+      path: {
+        table_name: data.tableName,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Pending Sync Count
+   * Get count of pending records to be synchronized from MSSQL.
+   * @param data The data for the request.
+   * @param data.tableName
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getPendingSyncCount(
+    data: AnprGetPendingSyncCountData = {},
+  ): CancelablePromise<AnprGetPendingSyncCountResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/sync/pending-count",
+      query: {
+        table_name: data.tableName,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Sync Statistics
+   * Get comprehensive ANPR synchronization statistics.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getSyncStatistics(): CancelablePromise<AnprGetSyncStatisticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/anpr/sync/stats",
+    })
+  }
 }
 
 export class CamerasService {
@@ -1448,6 +1618,131 @@ export class RoadsService {
   }
 
   /**
+   * Compute Route Matrix
+   * Compute route matrix using Google Routes API Compute Route Matrix Essentials.
+   *
+   * This endpoint provides route data for multiple origins and destinations,
+   * including distance, duration, and traffic information.
+   *
+   * Args:
+   * request_data: Route matrix request with origins, destinations, and preferences
+   *
+   * Returns:
+   * RouteMatrixResponse with matrix results and metadata
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns RouteMatrixResponse Successful Response
+   * @throws ApiError
+   */
+  public static computeRouteMatrix(
+    data: RoadsComputeRouteMatrixData,
+  ): CancelablePromise<RoadsComputeRouteMatrixResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/route-matrix",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Compute Route Matrix For Roads
+   * Compute route matrix for existing roads in the database.
+   *
+   * This endpoint fetches road data from the database and computes
+   * route matrices for the specified roads using Google Routes API.
+   *
+   * Args:
+   * request_data: Bulk route matrix request with optional road IDs filter
+   *
+   * Returns:
+   * RouteMatrixResponse with route matrix data for roads
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns RouteMatrixResponse Successful Response
+   * @throws ApiError
+   */
+  public static computeRouteMatrixForRoads(
+    data: RoadsComputeRouteMatrixForRoadsData,
+  ): CancelablePromise<RoadsComputeRouteMatrixForRoadsResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/route-matrix/roads",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Preview Route Matrix Roads
+   * Preview roads that would be used for route matrix computation.
+   *
+   * This endpoint helps users understand which roads will be processed
+   * before making an actual API call to Google Routes.
+   *
+   * Args:
+   * limit: Maximum number of roads to preview (1-25)
+   *
+   * Returns:
+   * List of roads with their start/end locations
+   * @param data The data for the request.
+   * @param data.limit Number of roads to preview
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static previewRouteMatrixRoads(
+    data: RoadsPreviewRouteMatrixRoadsData = {},
+  ): CancelablePromise<RoadsPreviewRouteMatrixRoadsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/roads/route-matrix/preview",
+      query: {
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Bulk Update Road Status
+   * Update status for all roads in bulk using Google Routes API.
+   *
+   * This endpoint efficiently processes multiple roads in batches,
+   * updates their traffic data, and optionally stores historical records.
+   *
+   * Args:
+   * request_data: Bulk status update request with processing options
+   *
+   * Returns:
+   * BulkRoadStatusResponse with processing results and statistics
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns BulkRoadStatusResponse Successful Response
+   * @throws ApiError
+   */
+  public static bulkUpdateRoadStatus(
+    data: RoadsBulkUpdateRoadStatusData,
+  ): CancelablePromise<RoadsBulkUpdateRoadStatusResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/roads/bulk-status-update",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
    * Read Maintenance Records
    * Retrieve road maintenance records with filters.
    * @param data The data for the request.
@@ -1668,6 +1963,232 @@ export class RoadsService {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/roads/maintenance/dashboard",
+    })
+  }
+}
+
+export class TrafficMonitoringService {
+  /**
+   * Get Traffic Dashboard
+   * Get traffic monitoring dashboard with real-time statistics.
+   *
+   * Returns comprehensive traffic overview including current conditions,
+   * API usage, and system health metrics.
+   * @returns TrafficDashboard Successful Response
+   * @throws ApiError
+   */
+  public static getTrafficDashboard(): CancelablePromise<TrafficMonitoringGetTrafficDashboardResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/dashboard",
+    })
+  }
+
+  /**
+   * Get Traffic Monitoring Sessions
+   * Get traffic monitoring sessions with pagination.
+   *
+   * Returns list of monitoring sessions ordered by most recent first.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns TrafficMonitoringSessionPublics Successful Response
+   * @throws ApiError
+   */
+  public static getTrafficMonitoringSessions(
+    data: TrafficMonitoringGetTrafficMonitoringSessionsData = {},
+  ): CancelablePromise<TrafficMonitoringGetTrafficMonitoringSessionsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/sessions",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Traffic Monitoring Session
+   * Get specific traffic monitoring session by ID.
+   * @param data The data for the request.
+   * @param data.sessionId
+   * @returns TrafficMonitoringSessionPublic Successful Response
+   * @throws ApiError
+   */
+  public static getTrafficMonitoringSession(
+    data: TrafficMonitoringGetTrafficMonitoringSessionData,
+  ): CancelablePromise<TrafficMonitoringGetTrafficMonitoringSessionResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/sessions/{session_id}",
+      path: {
+        session_id: data.sessionId,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Session Road Data
+   * Get road traffic data for a specific monitoring session.
+   * @param data The data for the request.
+   * @param data.sessionId
+   * @param data.skip
+   * @param data.limit
+   * @returns TrafficMonitoringPublics Successful Response
+   * @throws ApiError
+   */
+  public static getSessionRoadData(
+    data: TrafficMonitoringGetSessionRoadDataData,
+  ): CancelablePromise<TrafficMonitoringGetSessionRoadDataResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/sessions/{session_id}/roads",
+      path: {
+        session_id: data.sessionId,
+      },
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Trigger Manual Monitoring
+   * Manually trigger traffic monitoring (for testing and on-demand monitoring).
+   *
+   * Note: Use sparingly to avoid exceeding API limits.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static triggerManualMonitoring(): CancelablePromise<TrafficMonitoringTriggerManualMonitoringResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/traffic-monitoring/monitor/manual",
+    })
+  }
+
+  /**
+   * Get Traffic Analytics
+   * Get traffic analytics for specified time period.
+   *
+   * Args:
+   * days: Number of days to analyze (default: 7, max: 30)
+   * @param data The data for the request.
+   * @param data.days
+   * @returns TrafficAnalytics Successful Response
+   * @throws ApiError
+   */
+  public static getTrafficAnalytics(
+    data: TrafficMonitoringGetTrafficAnalyticsData = {},
+  ): CancelablePromise<TrafficMonitoringGetTrafficAnalyticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/analytics",
+      query: {
+        days: data.days,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Api Usage Statistics
+   * Get Google Maps API usage statistics.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns GoogleMapsAPIUsagePublics Successful Response
+   * @throws ApiError
+   */
+  public static getApiUsageStatistics(
+    data: TrafficMonitoringGetApiUsageStatisticsData = {},
+  ): CancelablePromise<TrafficMonitoringGetApiUsageStatisticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/api-usage",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Comprehensive Statistics
+   * Get comprehensive traffic monitoring statistics using the background task function.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getComprehensiveStatistics(): CancelablePromise<TrafficMonitoringGetComprehensiveStatisticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/statistics",
+    })
+  }
+
+  /**
+   * Get Roads By Traffic Level
+   * Get roads filtered by traffic level within specified time period.
+   *
+   * Args:
+   * level: Traffic level to filter by (SMOOTH, LIGHT, MODERATE, HEAVY, SEVERE, NO_DATA)
+   * hours: Hours to look back (default: 24)
+   * @param data The data for the request.
+   * @param data.level
+   * @param data.hours
+   * @param data.skip
+   * @param data.limit
+   * @returns TrafficMonitoringPublics Successful Response
+   * @throws ApiError
+   */
+  public static getRoadsByTrafficLevel(
+    data: TrafficMonitoringGetRoadsByTrafficLevelData,
+  ): CancelablePromise<TrafficMonitoringGetRoadsByTrafficLevelResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/levels/{level}",
+      path: {
+        level: data.level,
+      },
+      query: {
+        hours: data.hours,
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Test Traffic Monitoring Config
+   * Test traffic monitoring configuration and API connectivity.
+   *
+   * Returns configuration status and sample data structure.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static testTrafficMonitoringConfig(): CancelablePromise<TrafficMonitoringTestTrafficMonitoringConfigResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/traffic-monitoring/test-config",
     })
   }
 }
@@ -1911,6 +2432,8 @@ export class UtilsService {
 
   /**
    * Health Check
+   * Simple health check for Docker/Docker Compose health checks.
+   * Returns True if the service is running.
    * @returns boolean Successful Response
    * @throws ApiError
    */
@@ -1918,6 +2441,32 @@ export class UtilsService {
     return __request(OpenAPI, {
       method: "GET",
       url: "/api/v1/utils/health-check/",
+    })
+  }
+
+  /**
+   * Detailed Health Check
+   * Detailed health check including database connectivity.
+   * @returns HealthCheckResponse Successful Response
+   * @throws ApiError
+   */
+  public static detailedHealthCheck(): CancelablePromise<UtilsDetailedHealthCheckResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/utils/health-check/detailed",
+    })
+  }
+
+  /**
+   * Database Status
+   * Check the status of all database connections.
+   * @returns DatabaseStatusResponse Successful Response
+   * @throws ApiError
+   */
+  public static databaseStatus(): CancelablePromise<UtilsDatabaseStatusResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/utils/database-status",
     })
   }
 }

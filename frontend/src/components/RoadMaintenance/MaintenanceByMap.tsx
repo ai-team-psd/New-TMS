@@ -1,4 +1,3 @@
-
 import { Box } from "@chakra-ui/react"
 import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet"
 import type { RoadMaintenancePublic } from "../../client"
@@ -49,19 +48,22 @@ export const MaintenanceByMap = ({
           maintenance.length > 0 &&
           maintenance.map((item) => {
             // Extract coordinates from location_coordinates object
-            const coords = item.location_coordinates as { lat: number; lng: number } | null;
-            const lat = coords?.lat || 0;
-            const lng = coords?.lng || 0;
-            
+            const coords = item.location_coordinates as {
+              lat: number
+              lng: number
+            } | null
+            const lat = coords?.lat || 0
+            const lng = coords?.lng || 0
+
             return (
               <Marker
                 key={item.id}
                 position={[lat, lng]}
                 icon={maintenanceIcon}
               />
-            );
+            )
           })}
       </MapContainer>
     </Box>
   )
-} 
+}

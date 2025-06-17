@@ -1,4 +1,3 @@
-
 import type { MaintenancePriority, MaintenanceStatus } from "@/client"
 import {
   useMaintenanceDashboard,
@@ -20,7 +19,7 @@ import {
 import { Link as RouterLink } from "@tanstack/react-router"
 import { format, formatDistanceToNow } from "date-fns"
 import { ar } from "date-fns/locale"
-import { Plus, BarChart3, Map, Settings } from "lucide-react"
+import { BarChart3, Map, Plus, Settings } from "lucide-react"
 import { useMemo } from "react"
 
 // Status color mapping for Arabic labels

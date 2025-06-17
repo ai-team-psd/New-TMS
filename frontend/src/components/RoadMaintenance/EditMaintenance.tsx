@@ -1,5 +1,5 @@
-import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
 import {
@@ -7,12 +7,11 @@ import {
   DialogActionTrigger,
   DialogRoot,
   DialogTrigger,
-
   Input,
   NativeSelect,
   Text,
-  VStack,
   Textarea,
+  VStack,
 } from "@chakra-ui/react"
 import { FaEdit } from "react-icons/fa"
 
@@ -64,9 +63,9 @@ export const EditMaintenance = ({ maintenance }: EditMaintenanceProps) => {
 
   const mutation = useMutation({
     mutationFn: (data: RoadMaintenanceUpdate) =>
-      RoadsService.updateMaintenanceRecord({ 
-        id: maintenance.id, 
-        requestBody: data 
+      RoadsService.updateMaintenanceRecord({
+        id: maintenance.id,
+        requestBody: data,
       }),
     onSuccess: () => {
       showSuccessToast("تم تحديث سجل الصيانة بنجاح.")
@@ -159,7 +158,10 @@ export const EditMaintenance = ({ maintenance }: EditMaintenanceProps) => {
                 label="نوع الصيانة"
               >
                 <NativeSelect.Root>
-                  <NativeSelect.Field id="maintenance_type" {...register("maintenance_type")}>
+                  <NativeSelect.Field
+                    id="maintenance_type"
+                    {...register("maintenance_type")}
+                  >
                     <option value="routine">روتينية</option>
                     <option value="preventive">وقائية</option>
                     <option value="corrective">تصحيحية</option>
@@ -240,4 +242,4 @@ export const EditMaintenance = ({ maintenance }: EditMaintenanceProps) => {
       </DialogContent>
     </DialogRoot>
   )
-} 
+}

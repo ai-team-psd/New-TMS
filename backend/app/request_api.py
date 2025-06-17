@@ -1,10 +1,470 @@
 import json
 from typing import Any, Dict, List
+from datetime import datetime
+from enum import Enum
+import uuid
 
 import requests
 from fastapi import HTTPException
+from sqlmodel import Session
 
 from app.core.config import settings
+from app.core.db import engine
+from app.core.logger import app_logger
+
+
+class TrafficLevel(str, Enum):
+    """Traffic congestion levels for route analysis."""
+    SMOOTH = "SMOOTH"
+    LIGHT = "LIGHT" 
+    MODERATE = "MODERATE"
+    HEAVY = "HEAVY"
+    SEVERE = "SEVERE"
+    NO_DATA = "NO_DATA"
+
+
+class GoogleRoutesAPIv2:
+    """
+    Google Routes API v2 client for traffic monitoring and jam detection.
+    
+    This class implements the computeRoutes method to get real-time traffic data,
+    analyze traffic jams, and store results in the database.
+    """
+    
+    def __init__(self):
+        self.base_url = "https://routes.googleapis.com/directions/v2:computeRoutes"
+        self.api_key = settings.GOOGLE_MAPS_API_KEY
+        self.session = requests.Session()
+        
+        # Default headers for Routes API v2
+        self.headers = {
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": self.api_key,
+            "X-Goog-FieldMask": "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.duration,routes.legs.distanceMeters,routes.legs.staticDuration,routes.travelAdvisory,routes.routeLabels"
+        }
+    
+    def compute_route_with_traffic(
+        self, 
+        origin: Dict[str, Any], 
+        destination: Dict[str, Any],
+        departure_time: datetime = None,
+        route_preference: str = "TRAFFIC_AWARE"
+    ) -> Dict[str, Any]:
+        """
+        Compute route using Google Routes API v2 with traffic data.
+        
+        Args:
+            origin: Origin location {"latitude": float, "longitude": float}
+            destination: Destination location {"latitude": float, "longitude": float}
+            departure_time: When to depart (defaults to now)
+            route_preference: Route optimization preference
+            
+        Returns:
+            Dict containing route data and traffic analysis
+        """
+        if not departure_time:
+            departure_time = datetime.now()
+        
+        # Build request payload
+        payload = {
+            "origin": {
+                "location": {
+                    "latLng": {
+                        "latitude": origin["latitude"],
+                        "longitude": origin["longitude"]
+                    }
+                }
+            },
+            "destination": {
+                "location": {
+                    "latLng": {
+                        "latitude": destination["latitude"],
+                        "longitude": destination["longitude"]
+                    }
+                }
+            },
+            "travelMode": "DRIVE",
+            "routingPreference": route_preference,
+            "departureTime": departure_time.isoformat() + "Z",
+            "computeAlternativeRoutes": False,
+            "routeModifiers": {
+                "avoidTolls": False,
+                "avoidHighways": False,
+                "avoidFerries": False
+            },
+            "languageCode": "ar",
+            "units": "METRIC"
+        }
+        
+        try:
+            app_logger.info(f"Making Routes API v2 request: {origin} -> {destination}")
+            
+            response = self.session.post(
+                self.base_url,
+                headers=self.headers,
+                json=payload,
+                timeout=10
+            )
+            
+            if response.status_code != 200:
+                app_logger.error(f"Routes API error: {response.status_code} - {response.text}")
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Failed to get route data: {response.status_code}"
+                )
+            
+            route_data = response.json()
+            app_logger.info("Successfully received route data from Routes API v2")
+            
+            return self._process_route_response(route_data, origin, destination)
+            
+        except requests.exceptions.RequestException as e:
+            app_logger.error(f"Network error calling Routes API: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Network error: {str(e)}")
+        except Exception as e:
+            app_logger.error(f"Unexpected error in Routes API call: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
+    
+    def _process_route_response(
+        self, 
+        route_data: Dict[str, Any], 
+        origin: Dict[str, Any], 
+        destination: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Process the route response and extract traffic information.
+        
+        Args:
+            route_data: Raw response from Routes API
+            origin: Origin coordinates
+            destination: Destination coordinates
+            
+        Returns:
+            Processed route data with traffic analysis
+        """
+        if not route_data.get("routes"):
+            app_logger.warning("No routes found in API response")
+            return {
+                "status": "NO_ROUTE_FOUND",
+                "traffic_level": TrafficLevel.NO_DATA,
+                "is_jammed": False,
+                "origin": origin,
+                "destination": destination,
+                "api_response": route_data
+            }
+        
+        route = route_data["routes"][0]  # Use first route
+        
+        # Extract duration data
+        current_duration = route.get("duration", {})
+        current_duration_seconds = int(current_duration.get("seconds", 0))
+        
+        # Extract static duration (baseline without traffic)
+        leg = route.get("legs", [{}])[0]
+        static_duration = leg.get("staticDuration", {})
+        baseline_duration_seconds = int(static_duration.get("seconds", current_duration_seconds))
+        
+        # Calculate traffic metrics
+        traffic_analysis = self._analyze_traffic_conditions(
+            current_duration_seconds,
+            baseline_duration_seconds
+        )
+        
+        # Extract additional route data
+        distance_meters = route.get("distanceMeters", 0)
+        polyline = route.get("polyline", {}).get("encodedPolyline", "")
+        
+        # Check for travel advisories (speed reading alerts, etc.)
+        travel_advisory = route.get("travelAdvisory", {})
+        speed_reading_intervals = travel_advisory.get("speedReadingIntervals", [])
+        
+        return {
+            "status": "ROUTE_FOUND",
+            "origin": origin,
+            "destination": destination,
+            "current_duration_seconds": current_duration_seconds,
+            "current_duration_text": self._format_duration(current_duration_seconds),
+            "baseline_duration_seconds": baseline_duration_seconds,
+            "baseline_duration_text": self._format_duration(baseline_duration_seconds),
+            "distance_meters": distance_meters,
+            "distance_text": self._format_distance(distance_meters),
+            "polyline": polyline,
+            "traffic_level": traffic_analysis["traffic_level"],
+            "traffic_congestion_index": traffic_analysis["congestion_index"],
+            "delay_percentage": traffic_analysis["delay_percentage"],
+            "delay_minutes": traffic_analysis["delay_minutes"],
+            "is_jammed": traffic_analysis["is_jammed"],
+            "confidence_score": traffic_analysis["confidence_score"],
+            "speed_reading_intervals": speed_reading_intervals,
+            "travel_advisories": travel_advisory,
+            "api_response": route_data,
+            "processing_timestamp": datetime.now().isoformat()
+        }
+    
+    def _analyze_traffic_conditions(
+        self, 
+        current_duration: int, 
+        baseline_duration: int
+    ) -> Dict[str, Any]:
+        """
+        Analyze traffic conditions based on duration comparison.
+        
+        Args:
+            current_duration: Current duration with traffic (seconds)
+            baseline_duration: Baseline duration without traffic (seconds)
+            
+        Returns:
+            Traffic analysis results
+        """
+        if baseline_duration <= 0:
+            baseline_duration = current_duration
+        
+        # Calculate delay metrics
+        delay_seconds = max(0, current_duration - baseline_duration)
+        delay_minutes = delay_seconds / 60
+        delay_percentage = (delay_seconds / baseline_duration * 100) if baseline_duration > 0 else 0
+        
+        # Calculate congestion index (1.0 = no delay, higher = more congested)
+        congestion_index = current_duration / baseline_duration if baseline_duration > 0 else 1.0
+        
+        # Determine traffic level based on delay percentage
+        if delay_percentage < 5:
+            traffic_level = TrafficLevel.SMOOTH
+            is_jammed = False
+            confidence = 0.95
+        elif delay_percentage < 15:
+            traffic_level = TrafficLevel.LIGHT
+            is_jammed = False
+            confidence = 0.90
+        elif delay_percentage < 30:
+            traffic_level = TrafficLevel.MODERATE
+            is_jammed = True
+            confidence = 0.85
+        elif delay_percentage < 50:
+            traffic_level = TrafficLevel.HEAVY
+            is_jammed = True
+            confidence = 0.80
+        else:
+            traffic_level = TrafficLevel.SEVERE
+            is_jammed = True
+            confidence = 0.75
+        
+        return {
+            "traffic_level": traffic_level,
+            "congestion_index": round(congestion_index, 3),
+            "delay_percentage": round(delay_percentage, 1),
+            "delay_minutes": round(delay_minutes, 1),
+            "is_jammed": is_jammed,
+            "confidence_score": confidence
+        }
+    
+    def _format_duration(self, seconds: int) -> str:
+        """Format duration in seconds to human readable format."""
+        if seconds < 60:
+            return f"{seconds} ثانية"
+        elif seconds < 3600:
+            minutes = seconds // 60
+            return f"{minutes} دقيقة"
+        else:
+            hours = seconds // 3600
+            minutes = (seconds % 3600) // 60
+            if minutes > 0:
+                return f"{hours} ساعة و {minutes} دقيقة"
+            return f"{hours} ساعة"
+    
+    def _format_distance(self, meters: int) -> str:
+        """Format distance in meters to human readable format."""
+        if meters < 1000:
+            return f"{meters} متر"
+        else:
+            kilometers = meters / 1000
+            return f"{kilometers:.1f} كيلومتر"
+    
+    def monitor_road_traffic(
+        self, 
+        road_name: str,
+        start_location: str, 
+        end_location: str,
+        road_id: uuid.UUID = None
+    ) -> Dict[str, Any]:
+        """
+        Monitor traffic for a specific road and store results in database.
+        
+        Args:
+            road_name: Name of the road
+            start_location: Start coordinates "lat,lng"
+            end_location: End coordinates "lat,lng"
+            road_id: Optional road ID for database reference
+            
+        Returns:
+            Traffic monitoring results
+        """
+        try:
+            # Parse coordinates
+            start_parts = start_location.split(',')
+            end_parts = end_location.split(',')
+            
+            origin = {
+                "latitude": float(start_parts[0].strip()),
+                "longitude": float(start_parts[1].strip())
+            }
+            destination = {
+                "latitude": float(end_parts[0].strip()),
+                "longitude": float(end_parts[1].strip())
+            }
+            
+            # Get route with traffic data
+            route_result = self.compute_route_with_traffic(origin, destination)
+            
+            # Store in database if road_id provided
+            if road_id:
+                self._store_traffic_data(road_id, road_name, route_result)
+            
+            app_logger.info(f"Traffic monitoring completed for {road_name}: {route_result['traffic_level']}")
+            
+            return route_result
+            
+        except ValueError as e:
+            app_logger.error(f"Invalid coordinates format for road {road_name}: {str(e)}")
+            raise HTTPException(status_code=400, detail=f"Invalid coordinates: {str(e)}")
+        except Exception as e:
+            app_logger.error(f"Error monitoring traffic for road {road_name}: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Traffic monitoring error: {str(e)}")
+    
+    def _store_traffic_data(
+        self, 
+        road_id: uuid.UUID, 
+        road_name: str, 
+        route_result: Dict[str, Any]
+    ) -> None:
+        """
+        Store traffic monitoring data in the database.
+        
+        Args:
+            road_id: Database road ID
+            road_name: Name of the road
+            route_result: Traffic monitoring results
+        """
+        try:
+            from app.models.models import HistoryRoads
+            
+            session = Session(engine)
+            
+            # Create history record
+            history_record = HistoryRoads(
+                road_id=road_id,
+                road_name=road_name,
+                start_location=f"{route_result['origin']['latitude']},{route_result['origin']['longitude']}",
+                end_location=f"{route_result['destination']['latitude']},{route_result['destination']['longitude']}",
+                distance=route_result["distance_text"],
+                duration=route_result["current_duration_text"],
+                duration_in_traffic=route_result["current_duration_text"],
+                duration_in_traffic_time=str(route_result["current_duration_seconds"]),
+                duration_time=str(route_result["baseline_duration_seconds"]),
+                polyline=route_result["polyline"],
+                traffic_conditions=f"Traffic Level: {route_result['traffic_level']} (Delay: {route_result['delay_percentage']}%)",
+                weather_conditions="Unknown",
+                source="Google Routes API v2 - Traffic Monitoring",
+                api_response=route_result["api_response"]
+            )
+            
+            session.add(history_record)
+            session.commit()
+            session.refresh(history_record)
+            
+            app_logger.info(f"Stored traffic data for road {road_name} (ID: {road_id})")
+            
+        except Exception as e:
+            app_logger.error(f"Failed to store traffic data for road {road_name}: {str(e)}")
+            if session:
+                session.rollback()
+        finally:
+            if session:
+                session.close()
+    
+    def batch_monitor_roads(self, roads_list: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """
+        Monitor traffic for multiple roads efficiently.
+        
+        Args:
+            roads_list: List of road dictionaries with keys: name, start, end, road_id
+            
+        Returns:
+            Batch monitoring results
+        """
+        results = {
+            "timestamp": datetime.now().isoformat(),
+            "total_roads": len(roads_list),
+            "processed_roads": 0,
+            "jammed_roads": 0,
+            "api_calls_used": 0,
+            "roads_analysis": [],
+            "traffic_summary": {
+                "SMOOTH": 0,
+                "LIGHT": 0,
+                "MODERATE": 0,
+                "HEAVY": 0,
+                "SEVERE": 0,
+                "NO_DATA": 0
+            },
+            "worst_jams": []
+        }
+        
+        for road in roads_list:
+            try:
+                road_result = self.monitor_road_traffic(
+                    road_name=road["name"],
+                    start_location=road["start"],
+                    end_location=road["end"],
+                    road_id=road.get("road_id")
+                )
+                
+                # Add to results
+                results["roads_analysis"].append({
+                    "road_name": road["name"],
+                    "traffic_level": road_result["traffic_level"],
+                    "delay_percentage": road_result["delay_percentage"],
+                    "is_jammed": road_result["is_jammed"],
+                    "current_duration_minutes": road_result["current_duration_seconds"] / 60,
+                    "confidence_score": road_result["confidence_score"]
+                })
+                
+                # Update counters
+                results["processed_roads"] += 1
+                results["api_calls_used"] += 1
+                results["traffic_summary"][road_result["traffic_level"]] += 1
+                
+                if road_result["is_jammed"]:
+                    results["jammed_roads"] += 1
+                    results["worst_jams"].append({
+                        "road_name": road["name"],
+                        "delay_percentage": road_result["delay_percentage"],
+                        "traffic_level": road_result["traffic_level"]
+                    })
+                
+            except Exception as e:
+                app_logger.error(f"Failed to process road {road['name']}: {str(e)}")
+                results["roads_analysis"].append({
+                    "road_name": road["name"],
+                    "traffic_level": TrafficLevel.NO_DATA,
+                    "error": str(e),
+                    "is_jammed": False
+                })
+                results["traffic_summary"]["NO_DATA"] += 1
+        
+        # Sort worst jams by delay percentage
+        results["worst_jams"] = sorted(
+            results["worst_jams"], 
+            key=lambda x: x["delay_percentage"], 
+            reverse=True
+        )[:10]  # Top 10 worst jams
+        
+        app_logger.info(f"Batch monitoring completed: {results['processed_roads']}/{results['total_roads']} roads, {results['jammed_roads']} jams detected")
+        
+        return results
+
+
+
 
 
 def get_road_data(start: str, end: str):
@@ -15,455 +475,5 @@ def get_road_data(start: str, end: str):
     json_data = json.loads(res.text)['routes']
     return json_data
 
-
-def get_route_matrix_essentials(
-    origins: List[str], 
-    destinations: List[str],
-    travel_mode: str = "DRIVE",
-    routing_preference: str = "TRAFFIC_UNAWARE",
-    departure_time: str = None,
-    language_code: str = "ar",
-    units: str = "METRIC"
-) -> Dict[str, Any]:
-    """
-    Get route matrix data from Google Routes API Compute Route Matrix Essentials.
-    
-    Args:
-        origins: List of origin addresses/coordinates (e.g., "lat,lng" or "address")
-        destinations: List of destination addresses/coordinates (e.g., "lat,lng" or "address")
-        travel_mode: Travel mode (DRIVE, WALK, BICYCLE, TRANSIT)
-        routing_preference: Routing preference (TRAFFIC_AWARE_OPTIMAL, TRAFFIC_AWARE, TRAFFIC_UNAWARE)
-        departure_time: Departure time ("now" or RFC3339 timestamp)
-        language_code: Language code for response (default: "ar" for Arabic)
-        units: Distance units (METRIC or IMPERIAL)
-    
-    Returns:
-        Dict containing route matrix data with durations, distances, and traffic info
-        
-    Raises:
-        HTTPException: If API request fails or returns error
-    """
-    
-    def parse_location(location: str) -> Dict[str, Any]:
-        """Parse location string as either coordinates or address."""
-        # Check if it's coordinates (lat,lng format)
-        if ',' in location and location.replace(',', '').replace('.', '').replace('-', '').isdigit():
-            try:
-                lat, lng = location.split(',')
-                return {
-                    "location": {
-                        "latLng": {
-                            "latitude": float(lat.strip()),
-                            "longitude": float(lng.strip())
-                        }
-                    }
-                }
-            except (ValueError, IndexError):
-                # Fall back to address if coordinate parsing fails
-                return {"address": location}
-        else:
-            # Treat as address
-            return {"address": location}
-    
-    # Prepare the request payload
-    payload = {
-        "origins": [{"waypoint": parse_location(origin)} for origin in origins],
-        "destinations": [{"waypoint": parse_location(destination)} for destination in destinations],
-        "travelMode": travel_mode,
-        "routingPreference": routing_preference,
-        "languageCode": language_code,
-        "units": units
-    }
-    
-    # Only add departure time if specified and for traffic-aware routing
-    if departure_time and routing_preference in ["TRAFFIC_AWARE", "TRAFFIC_AWARE_OPTIMAL"]:
-        if departure_time == "now":
-            from datetime import datetime, timezone, timedelta
-            # Add 1 minute to current time to ensure it's in the future
-            future_time = datetime.now(timezone.utc) + timedelta(minutes=1)
-            payload["departureTime"] = future_time.isoformat()
-        else:
-            payload["departureTime"] = departure_time
-    
-    headers = {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": settings.GOOGLE_MAPS_API_KEY,
-        "X-Goog-FieldMask": "*"
-    }
-    
-    try:
-        response = requests.post(
-            "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix",
-            headers=headers,
-            json=payload,
-            timeout=30
-        )
-        
-        if response.status_code != 200:
-            error_detail = f"Google Routes API failed with status {response.status_code}"
-            try:
-                error_data = response.json()
-                if "error" in error_data:
-                    error_detail += f": {error_data['error'].get('message', 'Unknown error')}"
-                    # Log additional error details for debugging
-                    if "error" in error_data and "details" in error_data["error"]:
-                        error_detail += f" | Details: {error_data['error']['details']}"
-            except json.JSONDecodeError:
-                error_detail += f": {response.text}"
-            
-            # Log the full request details for debugging
-            from app.core.logger import app_logger
-            app_logger.error(f"🔍 Google Routes API Error Details:")
-            app_logger.error(f"   • Status Code: {response.status_code}")
-            app_logger.error(f"   • Request URL: https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix")
-            app_logger.error(f"   • Origins count: {len(origins)}")
-            app_logger.error(f"   • Destinations count: {len(destinations)}")
-            app_logger.error(f"   • Travel mode: {travel_mode}")
-            app_logger.error(f"   • Routing preference: {routing_preference}")
-            app_logger.error(f"   • Response: {response.text[:500]}...")  # First 500 chars
-            
-            raise HTTPException(status_code=400, detail=error_detail)
-        
-        response_data = response.json()
-        
-        # Debug logging for successful response
-        from app.core.logger import app_logger
-        app_logger.info(f"🎉 Google Routes API Success:")
-        app_logger.info(f"   • Response type: {type(response_data)}")
-        app_logger.info(f"   • Response keys: {list(response_data.keys()) if isinstance(response_data, dict) else 'Not a dict'}")
-        app_logger.info(f"   • Response preview: {str(response_data)[:500]}...")
-        
-        return response_data
-        
-    except requests.exceptions.RequestException as e:
-        raise HTTPException(
-            status_code=500, 
-            detail=f"Failed to connect to Google Routes API: {str(e)}"
-        )
-    except json.JSONDecodeError as e:
-        raise HTTPException(
-            status_code=500, 
-            detail=f"Invalid JSON response from Google Routes API: {str(e)}"
-        )
-
-
-def get_route_matrix_for_roads(
-    road_start_locations: List[str],
-    road_end_locations: List[str],
-    include_traffic: bool = True
-) -> Dict[str, Any]:
-    """
-    Get route matrix data specifically for road network analysis.
-    
-    This function is optimized for traffic management system needs,
-    providing essential route data for multiple road segments.
-    Supports both coordinate pairs (lat,lng) and address strings.
-    
-    Args:
-        road_start_locations: List of starting points for roads (coordinates or addresses)
-        road_end_locations: List of ending points for roads (coordinates or addresses)
-        include_traffic: Whether to include traffic data in the response
-        
-    Returns:
-        Dict containing processed route matrix data suitable for road models
-        
-    Raises:
-        HTTPException: If API request fails
-    """
-    
-    # Import required modules at the top to ensure they're available in all scopes
-    from app.core.logger import app_logger
-    import math
-    import time
-    
-    if not road_start_locations or not road_end_locations:
-        raise HTTPException(
-            status_code=400, 
-            detail="Both start and end locations must be provided"
-        )
-    
-    # Check API limits based on routing preference
-    max_elements = 100 if include_traffic else 625  # Traffic-aware has stricter limits
-    total_elements = len(road_start_locations) * len(road_end_locations)
-    
-    if include_traffic and total_elements > 100:
-        # For traffic-aware requests, we need to batch the requests
-        app_logger.info(f"⚠️ Large request detected: {total_elements} elements > 100 limit for traffic-aware routing")
-        app_logger.info(f"   Will process in batches to stay within API limits")
-    elif not include_traffic and (len(road_start_locations) > 25 or len(road_end_locations) > 25):
-        raise HTTPException(
-            status_code=400, 
-            detail="Maximum 25 origins and 25 destinations allowed per request for traffic-unaware routing"
-        )
-    
-    # Validate location data
-    app_logger.info(f"🔍 Validating locations before API call:")
-    app_logger.info(f"   • Start locations: {road_start_locations}")
-    app_logger.info(f"   • End locations: {road_end_locations}")
-    app_logger.info(f"   • Include traffic: {include_traffic}")
-    
-    # Check for empty or invalid locations
-    for i, location in enumerate(road_start_locations):
-        if not location or not location.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"Start location at index {i} is empty or invalid"
-            )
-    
-    for i, location in enumerate(road_end_locations):
-        if not location or not location.strip():
-            raise HTTPException(
-                status_code=400,
-                detail=f"End location at index {i} is empty or invalid"
-            )
-    
-    def format_location_for_display(location: str) -> str:
-        """Format location for display in results."""
-        # If it's coordinates, format nicely
-        if ',' in location and location.replace(',', '').replace('.', '').replace('-', '').isdigit():
-            try:
-                lat, lng = location.split(',')
-                return f"({float(lat.strip()):.6f}, {float(lng.strip()):.6f})"
-            except (ValueError, IndexError):
-                return location
-        return location
-    
-    def calculate_batch_size(origins_count: int, destinations_count: int, max_elements: int) -> tuple[int, int]:
-        """Calculate optimal batch sizes to stay within API limits."""
-        if origins_count * destinations_count <= max_elements:
-            return origins_count, destinations_count
-        
-        # Try to keep batches as square as possible for efficiency
-        max_batch_size = int(math.sqrt(max_elements))
-        
-        # Ensure we don't exceed the limits
-        origins_batch = min(origins_count, max_batch_size)
-        destinations_batch = min(destinations_count, max_elements // origins_batch)
-        
-        return origins_batch, destinations_batch
-
-    try:
-        # Choose routing preference based on whether traffic is needed
-        routing_preference = "TRAFFIC_AWARE_OPTIMAL" if include_traffic else "TRAFFIC_UNAWARE"
-        departure_time = "now" if include_traffic else None
-        batch_count = 1  # Initialize batch count
-        
-        # Check if we need to batch the request
-        if include_traffic and total_elements > 100:
-            # Process in batches for traffic-aware requests
-            origins_batch_size, destinations_batch_size = calculate_batch_size(
-                len(road_start_locations), 
-                len(road_end_locations), 
-                100
-            )
-            
-            app_logger.info(f"🔄 Processing in batches:")
-            app_logger.info(f"   • Batch size: {origins_batch_size} × {destinations_batch_size} = {origins_batch_size * destinations_batch_size} elements")
-            
-            all_elements = []
-            batch_count = 0
-            
-            # Process origins in batches
-            for i in range(0, len(road_start_locations), origins_batch_size):
-                origins_batch = road_start_locations[i:i + origins_batch_size]
-                
-                # Process destinations in batches
-                for j in range(0, len(road_end_locations), destinations_batch_size):
-                    destinations_batch = road_end_locations[j:j + destinations_batch_size]
-                    batch_count += 1
-                    
-                    app_logger.info(f"📦 Processing batch {batch_count}: origins {i}-{i+len(origins_batch)-1}, destinations {j}-{j+len(destinations_batch)-1}")
-                    
-                    try:
-                        app_logger.info(f"🔄 Calling Google Routes API for batch {batch_count}...")
-                        batch_data = get_route_matrix_essentials(
-                            origins=origins_batch,
-                            destinations=destinations_batch,
-                            routing_preference=routing_preference,
-                            departure_time=departure_time
-                        )
-                        
-                        # Adjust indices for the batch
-                        if isinstance(batch_data, list):
-                            batch_elements = batch_data
-                        else:
-                            batch_elements = batch_data.get("elements", [])
-                        
-                        app_logger.info(f"📊 Batch {batch_count} raw response: {len(batch_elements)} elements")
-                        
-                        for element in batch_elements:
-                            # Adjust indices to match the original arrays
-                            original_origin_idx = element.get("originIndex", 0) + i
-                            original_dest_idx = element.get("destinationIndex", 0) + j
-                            element["originIndex"] = original_origin_idx
-                            element["destinationIndex"] = original_dest_idx
-                            all_elements.append(element)
-                        
-                        app_logger.info(f"✅ Batch {batch_count} completed: {len(batch_elements)} elements processed")
-                        
-                        # Add a small delay between batches to be respectful to the API
-                        if batch_count > 1:  # No delay for the first batch
-                            time.sleep(0.1)  # 100ms delay between batches
-                        
-                    except HTTPException as he:
-                        app_logger.error(f"❌ Batch {batch_count} failed with HTTP error: {he.detail}")
-                        # Continue with other batches
-                        continue
-                    except Exception as e:
-                        app_logger.error(f"❌ Batch {batch_count} failed with unexpected error: {str(e)}")
-                        app_logger.error(f"   Error type: {type(e).__name__}")
-                        # Continue with other batches
-                        continue
-            
-            matrix_data = all_elements
-            app_logger.info(f"🎉 All batches completed: {len(all_elements)} total elements from {batch_count} batches")
-            
-            # Validate that we got some results
-            if len(all_elements) == 0:
-                app_logger.warning(f"⚠️ No elements returned from any batch - all {batch_count} batches failed")
-            else:
-                success_rate = (len(all_elements) / total_elements) * 100
-                app_logger.info(f"📊 Batch success rate: {success_rate:.1f}% ({len(all_elements)}/{total_elements} elements)")
-            
-        else:
-            # Single request for smaller datasets or traffic-unaware requests
-            matrix_data = get_route_matrix_essentials(
-                origins=road_start_locations,
-                destinations=road_end_locations,
-                routing_preference=routing_preference,
-                departure_time=departure_time
-            )
-        
-        # Process and structure the data for road models
-        processed_data = {
-            "matrix_results": [],
-            "request_info": {
-                "origins_count": len(road_start_locations),
-                "destinations_count": len(road_end_locations),
-                "total_elements": total_elements,
-                "timestamp": None,
-                "language": "ar",
-                "location_type": "coordinates" if any(',' in loc for loc in road_start_locations) else "addresses",
-                "traffic_included": include_traffic,
-                "routing_preference": routing_preference,
-                "batched": include_traffic and total_elements > 100,
-                "batch_count": batch_count if include_traffic and total_elements > 100 else 1
-            }
-        }
-        
-        # The response is a list of route elements, not a dict with "elements" key
-        if isinstance(matrix_data, list):
-            elements = matrix_data
-        else:
-            # Fallback for different response format
-            elements = matrix_data.get("elements", [])
-        
-        # Create a mapping from (originIndex, destinationIndex) to element
-        element_map = {}
-        for element in elements:
-            origin_idx = element.get("originIndex", 0)
-            dest_idx = element.get("destinationIndex", 0)
-            element_map[(origin_idx, dest_idx)] = element
-        
-        # Process each origin-destination pair
-        for i, origin in enumerate(road_start_locations):
-            for j, destination in enumerate(road_end_locations):
-                route_info = {
-                    "origin_index": i,
-                    "destination_index": j,
-                    "origin_address": format_location_for_display(origin),
-                    "destination_address": format_location_for_display(destination),
-                    "origin_coordinates": origin if ',' in origin else None,
-                    "destination_coordinates": destination if ',' in destination else None,
-                    "distance": None,
-                    "duration": None,  # Traffic-free baseline duration
-                    "duration_in_traffic": None,  # Current duration with traffic
-                    "traffic_delay": None,  # Difference between traffic and baseline
-                    "condition": "NOT_FOUND",
-                    "polyline": None
-                }
-                
-                # Find the corresponding element in the response
-                element = element_map.get((i, j))
-                
-                if element:
-                    # Extract condition
-                    route_info["condition"] = element.get("condition", "UNKNOWN")
-                    
-                    if element.get("condition") == "ROUTE_EXISTS":
-                        # Extract distance information
-                        if "distanceMeters" in element:
-                            distance_meters = element["distanceMeters"]
-                            route_info["distance"] = {
-                                "meters": distance_meters,
-                                "text": f"{distance_meters / 1000:.1f} km"
-                            }
-                            
-                            # Use localized text if available
-                            if "localizedValues" in element and "distance" in element["localizedValues"]:
-                                route_info["distance"]["text"] = element["localizedValues"]["distance"]["text"]
-                        
-                        # Extract baseline duration (without traffic)
-                        baseline_seconds = None
-                        if "staticDuration" in element:
-                            baseline_seconds = int(element["staticDuration"].rstrip('s'))
-                            route_info["duration"] = {
-                                "seconds": baseline_seconds,
-                                "text": f"{baseline_seconds // 60} min" if baseline_seconds >= 60 else f"{baseline_seconds} sec"
-                            }
-                            
-                            # Use localized text if available
-                            if "localizedValues" in element and "staticDuration" in element["localizedValues"]:
-                                route_info["duration"]["text"] = element["localizedValues"]["staticDuration"]["text"]
-                        
-                        # Extract current duration (with traffic if available)
-                        current_seconds = None
-                        if "duration" in element:
-                            current_seconds = int(element["duration"].rstrip('s'))
-                            route_info["duration_in_traffic"] = {
-                                "seconds": current_seconds,
-                                "text": f"{current_seconds // 60} min" if current_seconds >= 60 else f"{current_seconds} sec"
-                            }
-                            
-                            # Use localized text if available
-                            if "localizedValues" in element and "duration" in element["localizedValues"]:
-                                route_info["duration_in_traffic"]["text"] = element["localizedValues"]["duration"]["text"]
-                        
-                        # Calculate traffic delay if both durations are available
-                        if baseline_seconds is not None and current_seconds is not None:
-                            delay_seconds = current_seconds - baseline_seconds
-                            route_info["traffic_delay"] = {
-                                "seconds": delay_seconds,
-                                "text": f"+{delay_seconds // 60} min" if delay_seconds >= 60 else f"+{delay_seconds} sec",
-                                "percentage": round((delay_seconds / baseline_seconds) * 100, 1) if baseline_seconds > 0 else 0
-                            }
-                            
-                            # Log traffic comparison for debugging
-                            app_logger.info(f"🚦 Traffic Analysis for route {i}->{j}:")
-                            app_logger.info(f"   • Baseline: {baseline_seconds}s")
-                            app_logger.info(f"   • With traffic: {current_seconds}s")
-                            app_logger.info(f"   • Delay: {delay_seconds}s ({route_info['traffic_delay']['percentage']}%)")
-                        
-                        # If only one duration is available, use it for both
-                        elif current_seconds is not None and baseline_seconds is None:
-                            # Only traffic-aware duration available
-                            route_info["duration"] = route_info["duration_in_traffic"].copy()
-                        elif baseline_seconds is not None and current_seconds is None:
-                            # Only baseline duration available
-                            route_info["duration_in_traffic"] = route_info["duration"].copy()
-                        
-                        # Extract polyline if available
-                        if "polyline" in element and "encodedPolyline" in element["polyline"]:
-                            route_info["polyline"] = element["polyline"]["encodedPolyline"]
-                
-                processed_data["matrix_results"].append(route_info)
-        
-        return processed_data
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error processing route matrix data: {str(e)}"
-        )
+# Create a global instance for easy access
+google_routes_api = GoogleRoutesAPIv2()

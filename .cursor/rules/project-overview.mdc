@@ -1,0 +1,47 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Lands Manager - Project Overview
+
+## Project Structure
+This is a full-stack web application with separate backend and frontend directories:
+
+- **Backend**: FastAPI Python application in [backend/](mdc:backend)
+- **Frontend**: React TypeScript application in [frontend/](mdc:frontend)
+- **Docker**: Multi-container setup with [docker-compose.yml](mdc:docker-compose.yml)
+- **Documentation**: Key docs in [README.md](mdc:README.md), [development.md](mdc:development.md), [deployment.md](mdc:deployment.md)
+
+## Technology Stack
+
+### Backend
+- **FastAPI** with Python 3.10+
+- **SQLModel** for ORM (built on SQLAlchemy)
+- **PostgreSQL** database
+- **Alembic** for database migrations
+- **JWT** authentication
+- **Pydantic** for data validation
+- **Pytest** for testing
+
+### Frontend
+- **React 18** with TypeScript
+- **Vite** as build tool
+- **Chakra UI** for components
+- **TanStack Query** for data fetching
+- **TanStack Router** for routing
+- **React Hook Form** for forms
+- **i18next** for internationalization
+- **Playwright** for E2E testing
+
+## Key Configuration Files
+- [backend/pyproject.toml](mdc:backend/pyproject.toml) - Python dependencies
+- [frontend/package.json](mdc:frontend/package.json) - Node dependencies
+- [docker-compose.yml](mdc:docker-compose.yml) - Container orchestration
+- [copier.yml](mdc:copier.yml) - Template configuration
+
+## Development Workflow
+- Use Docker Compose for local development
+- Backend runs on port 8000, frontend on port 5173
+- API documentation available at /docs endpoint
+- Hot reload enabled for both frontend and backend

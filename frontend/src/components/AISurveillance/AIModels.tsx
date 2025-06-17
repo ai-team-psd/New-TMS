@@ -24,14 +24,7 @@ import {
   Textarea,
   VStack,
 } from "@chakra-ui/react"
-import {
-  Brain,
-  Edit,
-  Eye,
-  EyeOff,
-  Plus,
-  Trash2,
-} from "lucide-react"
+import { Brain, Edit, Eye, EyeOff, Plus, Trash2 } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
 import { useAISurveillance } from "../../hooks/useAISurveillance"

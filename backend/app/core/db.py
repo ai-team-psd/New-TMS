@@ -7,7 +7,6 @@ from app import crud
 from app.core.config import settings
 from app.models.models import User, UserCreate, UserRole, Vehicles, VehiclesCreate, ANPRMinutely, Roads, RoadsCreate, Cameras, CamerasCreate
 from app.core.logger import app_logger
-from app.request_api import get_road_data
 
 engine = create_engine(str(settings.SQLALCHEMY_DATABASE_URI))
 
@@ -211,6 +210,9 @@ def init_db(session: Session) -> None:
                 polyline = ""
                 
                 try:
+                    # Import here to avoid circular import
+                    from app.request_api import get_road_data
+                    
                     # Fetch route data from Google Maps API
                     route_data = get_road_data(
                         start=road_data["start_location"],

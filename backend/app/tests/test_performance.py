@@ -66,7 +66,7 @@ class TestAPIEfficiencyAndBatching:
     async def test_matrix_vs_individual_performance(self, api_client):
         """Compare performance between matrix and individual strategies."""
         roads_list = [
-            {"name": f"Road {i}", "start": f"31.{950 + i},{35.{920 + i}}", "end": f"31.{970 + i},{35.{940 + i}}"}
+            {"name": f"Road {i}", "start": f"31.{950 + i},35.{920 + i}", "end": f"31.{970 + i},35.{940 + i}"}
             for i in range(10)
         ]
         
@@ -220,9 +220,11 @@ class TestRealTimeDataProcessing:
         from app.tasks import update_road_data
         from freezegun import freeze_time
         
+        # Matrix API functionality has been removed - skipping this test
+        pytest.skip("Matrix API functionality has been removed from the project")
         with freeze_time("2024-01-15 14:30:00"):  # Working hours
-            with patch('app.tasks.Session') as mock_session_class, \
-                 patch('app.tasks.get_route_matrix_for_roads') as mock_api:
+            with patch('app.tasks.Session') as mock_session_class:
+                 # patch('app.tasks.get_route_matrix_for_roads') as mock_api:  # Matrix API removed
                 
                 # Mock 50 roads
                 mock_session = MagicMock()
@@ -462,7 +464,7 @@ class TestConcurrencyAndThreadSafety:
             api_client = TrafficMonitoringAPI()
             
             # Simulate coordinate parsing (thread-safe operation)
-            coordinates = [f"31.{950 + i},{35.{920 + i}}" for i in range(10)]
+            coordinates = [f"31.{950 + i},35.{920 + i}" for i in range(10)]
             parsed_results = []
             
             for coord in coordinates:

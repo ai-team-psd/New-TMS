@@ -14,7 +14,6 @@ import { useState } from "react"
 
 import { VehiclesService } from "@/client"
 
-
 interface VehiclesListProps {
   onRefresh?: () => void
 }

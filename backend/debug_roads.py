@@ -11,7 +11,8 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from sqlmodel import Session, select
 from app.core.db import engine
 from app.models.models import Roads
-from app.request_api import get_route_matrix_for_roads
+# Matrix API functionality removed - import commented out
+# from app.request_api import get_route_matrix_for_roads
 from app.core.logger import app_logger
 import json
 
@@ -74,27 +75,29 @@ def debug_road_data():
         print(f"  • Start: {test_road.start_location}")
         print(f"  • End: {test_road.end_location}")
         
-        try:
-            # Test single road API call
-            result = get_route_matrix_for_roads(
-                [test_road.start_location], 
-                [test_road.end_location]
-            )
-            
-            print("✅ API call successful!")
-            print(f"📊 Result summary:")
-            print(f"  • Matrix results: {len(result.get('matrix_results', []))}")
-            print(f"  • Request info: {result.get('request_info', {})}")
-            
-            if result.get('matrix_results'):
-                route_info = result['matrix_results'][0]
-                print(f"  • Condition: {route_info.get('condition')}")
-                print(f"  • Distance: {route_info.get('distance')}")
-                print(f"  • Duration: {route_info.get('duration')}")
-            
-        except Exception as e:
-            print(f"❌ API call failed: {str(e)}")
-            print(f"   Error type: {type(e)}")
+        # Matrix API functionality removed - API call commented out
+        print("⚠️ Matrix API functionality has been removed - skipping API test")
+        # try:
+        #     # Test single road API call
+        #     result = get_route_matrix_for_roads(
+        #         [test_road.start_location], 
+        #         [test_road.end_location]
+        #     )
+        #     
+        #     print("✅ API call successful!")
+        #     print(f"📊 Result summary:")
+        #     print(f"  • Matrix results: {len(result.get('matrix_results', []))}")
+        #     print(f"  • Request info: {result.get('request_info', {})}")
+        #     
+        #     if result.get('matrix_results'):
+        #         route_info = result['matrix_results'][0]
+        #         print(f"  • Condition: {route_info.get('condition')}")
+        #         print(f"  • Distance: {route_info.get('distance')}")
+        #         print(f"  • Duration: {route_info.get('duration')}")
+        #     
+        # except Exception as e:
+        #     print(f"❌ API call failed: {str(e)}")
+        #     print(f"   Error type: {type(e)}")
             
         # Test batch processing with first few roads
         print(f"\n🧪 Testing batch processing with first 4 roads...")
@@ -119,15 +122,17 @@ def debug_road_data():
             print(f"  • Unique starts: {unique_starts}")
             print(f"  • Unique ends: {unique_ends}")
             
-            result = get_route_matrix_for_roads(unique_starts, unique_ends)
-            
-            print("✅ Batch API call successful!")
-            print(f"📊 Batch result summary:")
-            print(f"  • Matrix results: {len(result.get('matrix_results', []))}")
-            print(f"  • Request info: {result.get('request_info', {})}")
+            # Matrix API functionality removed - batch API call commented out
+            print("⚠️ Matrix API functionality has been removed - skipping batch API test")
+            # result = get_route_matrix_for_roads(unique_starts, unique_ends)
+            # 
+            # print("✅ Batch API call successful!")
+            # print(f"📊 Batch result summary:")
+            # print(f"  • Matrix results: {len(result.get('matrix_results', []))}")
+            # print(f"  • Request info: {result.get('request_info', {})}")
             
         except Exception as e:
-            print(f"❌ Batch API call failed: {str(e)}")
+            print(f"❌ Script error: {str(e)}")
             print(f"   Error type: {type(e)}")
             
             # Try to get more details about the error

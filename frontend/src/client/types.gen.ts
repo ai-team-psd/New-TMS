@@ -381,6 +381,20 @@ export type ANPRDailysPublic = {
   count: number
 }
 
+export type ANPRDataPublic = {
+  cam_number?: number
+  plate_number?: string
+  read_id?: number
+  id: string
+  created_at: string
+  updated_at: string
+}
+
+export type ANPRDataPublics = {
+  data: Array<ANPRDataPublic>
+  count: number
+}
+
 export type ANPRHourlyPublic = {
   cam_number: number
   count: number
@@ -422,6 +436,45 @@ export type Body_vehicles_import_vehicles_csv = {
 
 export type Body_vehicles_update_vehicles_csv = {
   file: Blob | File
+}
+
+/**
+ * Request model for bulk road status updates.
+ */
+export type BulkRoadStatusRequest = {
+  road_ids?: Array<string> | null
+  max_roads?: number
+  batch_size?: number
+  update_database?: boolean
+  include_history?: boolean
+}
+
+/**
+ * Response model for bulk road status updates.
+ */
+export type BulkRoadStatusResponse = {
+  total_roads_processed: number
+  successful_updates: number
+  failed_updates: number
+  api_calls_made: number
+  processing_time_seconds: number
+  updated_roads: Array<{
+    [key: string]: unknown
+  }>
+  errors: Array<{
+    [key: string]: unknown
+  }>
+  summary: {
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Request model for bulk route matrix from existing roads.
+ */
+export type BulkRouteMatrixRequest = {
+  road_ids?: Array<string> | null
+  max_roads?: number
 }
 
 export type CameraChartDataLastHour = {
@@ -467,6 +520,54 @@ export type CamerasUpdate = {
     [key: string]: unknown
   }
   description: string
+}
+
+/**
+ * Database status response model.
+ */
+export type DatabaseStatusResponse = {
+  postgresql: {
+    [key: string]: unknown
+  }
+  mongodb: {
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Public response model for Google Maps API usage.
+ */
+export type GoogleMapsAPIUsagePublic = {
+  api_endpoint: string
+  request_count: number
+  elements_processed: number
+  cost_estimate: number
+  request_date: string
+  success_count: number
+  error_count: number
+  response_time_avg_ms?: number | null
+  id: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for Google Maps API usage.
+ */
+export type GoogleMapsAPIUsagePublics = {
+  data: Array<GoogleMapsAPIUsagePublic>
+  count: number
+}
+
+/**
+ * Health check response model.
+ */
+export type HealthCheckResponse = {
+  status: string
+  timestamp: string
+  services: {
+    [key: string]: unknown
+  }
 }
 
 /**
@@ -831,10 +932,171 @@ export type RoadsUpdate = {
   polyline?: string | null
 }
 
+/**
+ * Request model for route matrix computation.
+ */
+export type RouteMatrixRequest = {
+  origins: Array<string>
+  destinations: Array<string>
+  travel_mode?: string
+  routing_preference?: string
+  departure_time?: string
+  language_code?: string
+  units?: string
+}
+
+/**
+ * Response model for route matrix data.
+ */
+export type RouteMatrixResponse = {
+  matrix_results: Array<{
+    [key: string]: unknown
+  }>
+  request_info: {
+    [key: string]: unknown
+  }
+  timestamp?: string | null
+}
+
 export type Token = {
   access_token: string
   token_type?: string
 }
+
+/**
+ * Analytics model for traffic patterns.
+ */
+export type TrafficAnalytics = {
+  period_start: string
+  period_end: string
+  total_monitoring_sessions: number
+  average_jammed_roads: number
+  peak_jam_time: string
+  most_congested_roads: Array<{
+    [key: string]: unknown
+  }>
+  traffic_patterns: {
+    [key: string]: unknown
+  }
+  congestion_trends: Array<{
+    [key: string]: unknown
+  }>
+  api_efficiency_metrics: {
+    [key: string]: unknown
+  }
+}
+
+/**
+ * Dashboard model for traffic monitoring overview.
+ */
+export type TrafficDashboard = {
+  timestamp: string
+  total_roads_monitored: number
+  jammed_roads_count: number
+  traffic_summary: {
+    [key: string]: unknown
+  }
+  worst_jams: Array<{
+    [key: string]: unknown
+  }>
+  api_usage_today: number
+  api_usage_monthly: number
+  free_tier_usage_percentage: number
+  system_health: string
+  last_monitoring_session: string | null
+  average_delay_citywide: number
+  roads_needing_attention: Array<{
+    [key: string]: unknown
+  }>
+}
+
+/**
+ * Traffic level classifications based on Traffic Congestion Index (TCI).
+ */
+export type TrafficLevel =
+  | "SMOOTH"
+  | "LIGHT"
+  | "MODERATE"
+  | "HEAVY"
+  | "SEVERE"
+  | "NO_DATA"
+
+/**
+ * Public response model for Traffic Monitoring.
+ */
+export type TrafficMonitoringPublic = {
+  road_id: string
+  traffic_level: TrafficLevel
+  traffic_congestion_index: number
+  delay_percentage: number
+  current_duration_minutes: number
+  baseline_duration_minutes: number
+  delay_minutes: number
+  is_jammed?: boolean
+  departure_time: string
+  api_response_data?: {
+    [key: string]: unknown
+  }
+  processing_strategy: string
+  api_calls_used?: number
+  confidence_score?: number | null
+  id: string
+  monitoring_session_id: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for Traffic Monitoring.
+ */
+export type TrafficMonitoringPublics = {
+  data: Array<TrafficMonitoringPublic>
+  count: number
+}
+
+/**
+ * Public response model for Traffic Monitoring Sessions.
+ */
+export type TrafficMonitoringSessionPublic = {
+  total_roads_monitored: number
+  jammed_roads_count: number
+  api_calls_used: number
+  processing_strategy: string
+  traffic_summary?: {
+    [key: string]: unknown
+  }
+  efficiency_metrics?: {
+    [key: string]: unknown
+  }
+  worst_jams?: Array<{
+    [key: string]: unknown
+  }>
+  status?: TrafficMonitoringStatus
+  error_message?: string | null
+  execution_time_seconds?: number | null
+  id: string
+  session_start: string
+  session_end: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for Traffic Monitoring Sessions.
+ */
+export type TrafficMonitoringSessionPublics = {
+  data: Array<TrafficMonitoringSessionPublic>
+  count: number
+}
+
+/**
+ * Status of traffic monitoring operations.
+ */
+export type TrafficMonitoringStatus =
+  | "active"
+  | "inactive"
+  | "error"
+  | "maintenance"
 
 export type UpdatePassword = {
   current_password: string
@@ -1142,6 +1404,37 @@ export type AnprReadAnprMinutelyByCamNumberData = {
 
 export type AnprReadAnprMinutelyByCamNumberResponse = ANPRMinutelysPublic
 
+export type AnprReadAnprDataData = {
+  limit?: number
+  skip?: number
+}
+
+export type AnprReadAnprDataResponse = ANPRDataPublics
+
+export type AnprReadAnprDataByReadIdData = {
+  readId: number
+}
+
+export type AnprReadAnprDataByReadIdResponse = ANPRDataPublic
+
+export type AnprGetAnprSyncHealthResponse = unknown
+
+export type AnprTestMssqlConnectionEndpointResponse = unknown
+
+export type AnprGetMssqlTableInfoEndpointData = {
+  tableName: string
+}
+
+export type AnprGetMssqlTableInfoEndpointResponse = unknown
+
+export type AnprGetPendingSyncCountData = {
+  tableName?: string
+}
+
+export type AnprGetPendingSyncCountResponse = unknown
+
+export type AnprGetSyncStatisticsResponse = unknown
+
 export type CamerasReadCamerasData = {
   limit?: number
   skip?: number
@@ -1284,6 +1577,33 @@ export type RoadsDeleteRoadData = {
 
 export type RoadsDeleteRoadResponse = Message
 
+export type RoadsComputeRouteMatrixData = {
+  requestBody: RouteMatrixRequest
+}
+
+export type RoadsComputeRouteMatrixResponse = RouteMatrixResponse
+
+export type RoadsComputeRouteMatrixForRoadsData = {
+  requestBody: BulkRouteMatrixRequest
+}
+
+export type RoadsComputeRouteMatrixForRoadsResponse = RouteMatrixResponse
+
+export type RoadsPreviewRouteMatrixRoadsData = {
+  /**
+   * Number of roads to preview
+   */
+  limit?: number
+}
+
+export type RoadsPreviewRouteMatrixRoadsResponse = unknown
+
+export type RoadsBulkUpdateRoadStatusData = {
+  requestBody: BulkRoadStatusRequest
+}
+
+export type RoadsBulkUpdateRoadStatusResponse = BulkRoadStatusResponse
+
 export type RoadsReadMaintenanceRecordsData = {
   /**
    * Filter by assigned user
@@ -1360,6 +1680,68 @@ export type RoadsCreateMaintenanceUpdateResponse = MaintenanceUpdatePublic
 
 export type RoadsGetMaintenanceDashboardResponse = MaintenanceDashboard
 
+export type TrafficMonitoringGetTrafficDashboardResponse = TrafficDashboard
+
+export type TrafficMonitoringGetTrafficMonitoringSessionsData = {
+  limit?: number
+  skip?: number
+}
+
+export type TrafficMonitoringGetTrafficMonitoringSessionsResponse =
+  TrafficMonitoringSessionPublics
+
+export type TrafficMonitoringGetTrafficMonitoringSessionData = {
+  sessionId: string
+}
+
+export type TrafficMonitoringGetTrafficMonitoringSessionResponse =
+  TrafficMonitoringSessionPublic
+
+export type TrafficMonitoringGetSessionRoadDataData = {
+  limit?: number
+  sessionId: string
+  skip?: number
+}
+
+export type TrafficMonitoringGetSessionRoadDataResponse =
+  TrafficMonitoringPublics
+
+export type TrafficMonitoringTriggerManualMonitoringResponse = {
+  [key: string]: unknown
+}
+
+export type TrafficMonitoringGetTrafficAnalyticsData = {
+  days?: number
+}
+
+export type TrafficMonitoringGetTrafficAnalyticsResponse = TrafficAnalytics
+
+export type TrafficMonitoringGetApiUsageStatisticsData = {
+  limit?: number
+  skip?: number
+}
+
+export type TrafficMonitoringGetApiUsageStatisticsResponse =
+  GoogleMapsAPIUsagePublics
+
+export type TrafficMonitoringGetComprehensiveStatisticsResponse = {
+  [key: string]: unknown
+}
+
+export type TrafficMonitoringGetRoadsByTrafficLevelData = {
+  hours?: number
+  level: TrafficLevel
+  limit?: number
+  skip?: number
+}
+
+export type TrafficMonitoringGetRoadsByTrafficLevelResponse =
+  TrafficMonitoringPublics
+
+export type TrafficMonitoringTestTrafficMonitoringConfigResponse = {
+  [key: string]: unknown
+}
+
 export type UsersReadUsersData = {
   limit?: number
   skip?: number
@@ -1421,6 +1803,10 @@ export type UtilsTestEmailData = {
 export type UtilsTestEmailResponse = Message
 
 export type UtilsHealthCheckResponse = boolean
+
+export type UtilsDetailedHealthCheckResponse = HealthCheckResponse
+
+export type UtilsDatabaseStatusResponse = DatabaseStatusResponse
 
 export type VehiclesReadVehiclesData = {
   limit?: number
