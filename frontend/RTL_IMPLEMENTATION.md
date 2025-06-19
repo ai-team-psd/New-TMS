@@ -289,4 +289,182 @@ For RTL-related issues or questions:
 1. Check this documentation first
 2. Test with the RTL demo component
 3. Review browser console for CSS conflicts
-4. Verify Chakra UI v3 compatibility 
+4. Verify Chakra UI v3 compatibility
+
+## Core RTL Architecture
+
+### Traffic Map Component Improvements
+
+The traffic-map component has been enhanced with Context7 MCP best practices and proper error handling:
+
+#### Key Improvements:
+1. **Enhanced Error Handling**: Graceful handling of permission errors for road data access
+2. **RTL-Aware Layout**: Proper flex direction and alignment for Arabic interface
+3. **Improved Collapsible Components**: Using proper Chakra UI v3 patterns
+4. **Better Progress Indicators**: Loading states with appropriate RTL styling
+5. **Permission-Based UI**: Conditional rendering based on user permissions
+
+#### Permission Error Handling:
+```typescript
+// Check if the error is due to permissions
+const hasPermissionError = HistoryRoadsError?.message?.includes("Not enough permissions") || 
+                          HistoryRoadsError?.message?.includes("Not Found")
+
+// Conditional rendering
+{stateFilter === "roads" && !hasPermissionError && <CriticalTrafficAlerts />}
+```
+
+#### RTL-Aware Collapsible Component:
+```typescript
+<Collapsible.Root open={isExpanded}>
+  <Collapsible.Trigger asChild>
+    <Button
+      variant="ghost"
+      size="sm"
+      w="full"
+      justifyContent="space-between"
+      onClick={() => setIsExpanded(!isExpanded)}
+      _hover={{ bg: "gray.600" }}
+    >
+      <Text fontSize="sm" color="gray.100" fontWeight="medium">
+        ملخص حالة الطرق
+      </Text>
+      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+    </Button>
+  </Collapsible.Trigger>
+  <Collapsible.Content>
+    {/* Content */}
+  </Collapsible.Content>
+</Collapsible.Root>
+```
+
+## Component Structure Improvements
+
+### Enhanced Button States:
+```typescript
+<Button
+  key={item.state}
+  variant={stateFilter === item.state ? "solid" : "ghost"}
+  colorScheme={stateFilter === item.state ? "blue" : "gray"}
+  size="sm"
+  justifyContent="flex-start"
+  onClick={() => setStateFilter(item.state)}
+  _hover={{ bg: stateFilter === item.state ? "blue.600" : "gray.600" }}
+>
+  <HStack>
+    <Box color={stateFilter === item.state ? "white" : "gray.400"}>
+      {item.icon}
+    </Box>
+    <Text color={stateFilter === item.state ? "white" : "gray.400"}>
+      {item.title}
+    </Text>
+  </HStack>
+</Button>
+```
+
+## Error Handling Best Practices
+
+### Query Retry Logic:
+```typescript
+retry: (failureCount, error) => {
+  // Don't retry on permission errors (401, 403) or not found (404)
+  if (error?.message?.includes("Not enough permissions") || 
+      error?.message?.includes("Not Found") ||
+      error?.message?.includes("Unauthorized") ||
+      error?.message?.includes("Forbidden")) {
+    return false
+  }
+  // Retry up to 3 times for other errors
+  return failureCount < 3
+},
+retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+```
+
+### Error UI Components:
+```typescript
+if (hasError) {
+  return (
+    <Card.Root variant="outline" bg="red.500/10" borderColor="red.500/30">
+      <Card.Body py={3}>
+        <HStack>
+          <AlertTriangle size={16} color="red" />
+          <Text fontSize="sm" color="red.300">
+            خطأ في تحميل بيانات الطرق
+          </Text>
+        </HStack>
+        <Text fontSize="xs" color="gray.400" mt={1}>
+          يتطلب صلاحيات إدارية لعرض حالة الطرق
+        </Text>
+      </Card.Body>
+    </Card.Root>
+  )
+}
+```
+
+## Chakra UI v3 Migration Notes
+
+### Updated Component Patterns:
+- **Collapsible**: Use `Collapsible.Root`, `Collapsible.Trigger`, `Collapsible.Content`
+- **Progress**: Use `Progress.Root`, `Progress.Track`, `Progress.Range`
+- **Card**: Use `Card.Root`, `Card.Body`
+- **IconButton**: Remove deprecated props, use proper variants
+
+### Color System:
+- Use semantic color tokens: `gray.100`, `red.500/10`
+- Proper color contrast for accessibility
+- Consistent color palette across components
+
+## API Integration
+
+### History Roads Service:
+The traffic map now properly handles the HistoryRoads API which requires superuser permissions:
+
+```typescript
+// Backend endpoint requires superuser check
+if (!current_user.is_superuser:
+    raise HTTPException(status_code=400, detail="Not enough permissions")
+```
+
+### Frontend Handling:
+```typescript
+const { trafficStatistics, isLoadingHistoryRoads, HistoryRoadsError } = useHistoryRoads({
+  enabled: stateFilter === "roads",
+  refetchInterval: stateFilter === "roads" ? 30000 : undefined,
+})
+```
+
+## TypeScript Improvements
+
+### Proper Type Handling:
+```typescript
+// Convert undefined to boolean for strict typing
+hasError={!!hasPermissionError}
+disabled={!!isLoadingHistoryRoads}
+```
+
+### Error Type Guards:
+```typescript
+const hasPermissionError = HistoryRoadsError?.message?.includes("Not enough permissions") || 
+                          HistoryRoadsError?.message?.includes("Not Found")
+```
+
+## Testing Considerations
+
+### Permission-Based Testing:
+- Test component behavior with and without superuser permissions
+- Verify error states display correctly
+- Ensure fallback UI works when API is unavailable
+
+### RTL Layout Testing:
+- Verify Arabic text alignment
+- Test collapsible components in RTL mode
+- Ensure button states work correctly with RTL flow
+
+## Future Enhancements
+
+1. **Road Status API Integration**: Implement dedicated road status endpoints
+2. **Real-time Updates**: WebSocket integration for live traffic data
+3. **Caching Strategy**: Implement proper caching for road data
+4. **Offline Support**: Add offline capabilities for critical traffic information
+
+This implementation follows Context7 MCP best practices and provides a robust, accessible, and culturally appropriate interface for Arabic users while maintaining excellent developer experience and type safety. 

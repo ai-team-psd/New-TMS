@@ -116,6 +116,11 @@ class GoogleRoutesAPIv2:
             route_data = response.json()
             app_logger.info("Successfully received route data from Routes API v2")
             
+            # Add debugging for API response structure
+            app_logger.debug(f"Route data keys: {route_data.keys() if isinstance(route_data, dict) else 'Not a dict'}")
+            if isinstance(route_data, dict) and 'routes' in route_data:
+                app_logger.debug(f"Number of routes: {len(route_data.get('routes', []))}")
+            
             return self._process_route_response(route_data, origin, destination)
             
         except requests.exceptions.RequestException as e:
@@ -143,7 +148,7 @@ class GoogleRoutesAPIv2:
             Processed route data with traffic analysis
         """
         if not route_data.get("routes"):
-            app_logger.warning("No routes found in API response")
+            app_logger.warning(f"No routes found in API response. Response structure: {route_data.keys() if isinstance(route_data, dict) else type(route_data)}")
             return {
                 "status": "NO_ROUTE_FOUND",
                 "traffic_level": TrafficLevel.NO_DATA,
@@ -153,16 +158,55 @@ class GoogleRoutesAPIv2:
                 "api_response": route_data
             }
         
-        route = route_data["routes"][0]  # Use first route
+        try:
+            route = route_data["routes"][0]  # Use first route
+            app_logger.debug(f"Processing route with keys: {route.keys() if isinstance(route, dict) else type(route)}")
+        except Exception as e:
+            app_logger.error(f"Error accessing route data: {str(e)}")
+            app_logger.error(f"Route data type: {type(route_data)}, Routes type: {type(route_data.get('routes', 'N/A'))}")
+            return {
+                "status": "PROCESSING_ERROR",
+                "traffic_level": TrafficLevel.NO_DATA,
+                "is_jammed": False,
+                "origin": origin,
+                "destination": destination,
+                "api_response": route_data
+            }
         
-        # Extract duration data
+        # Extract duration data with type safety
         current_duration = route.get("duration", {})
-        current_duration_seconds = int(current_duration.get("seconds", 0))
+        if isinstance(current_duration, dict):
+            current_duration_seconds = int(current_duration.get("seconds", 0))
+        elif isinstance(current_duration, str):
+            # Handle case where duration is returned as string (e.g., "592s")
+            try:
+                current_duration_seconds = int(current_duration.rstrip('s'))
+                app_logger.debug(f"Parsed string duration: {current_duration} -> {current_duration_seconds}s")
+            except (ValueError, AttributeError):
+                app_logger.warning(f"Could not parse duration string: {current_duration}")
+                current_duration_seconds = 0
+        else:
+            # Handle other unexpected types
+            app_logger.warning(f"Duration field is unexpected type: {type(current_duration)} = {current_duration}")
+            current_duration_seconds = 0
         
         # Extract static duration (baseline without traffic)
-        leg = route.get("legs", [{}])[0]
-        static_duration = leg.get("staticDuration", {})
-        baseline_duration_seconds = int(static_duration.get("seconds", current_duration_seconds))
+        leg = route.get("legs", [{}])[0] if route.get("legs") else {}
+        static_duration = leg.get("staticDuration", {}) if isinstance(leg, dict) else {}
+        if isinstance(static_duration, dict):
+            baseline_duration_seconds = int(static_duration.get("seconds", current_duration_seconds))
+        elif isinstance(static_duration, str):
+            # Handle case where staticDuration is returned as string (e.g., "366s")
+            try:
+                baseline_duration_seconds = int(static_duration.rstrip('s'))
+                app_logger.debug(f"Parsed string staticDuration: {static_duration} -> {baseline_duration_seconds}s")
+            except (ValueError, AttributeError):
+                app_logger.warning(f"Could not parse staticDuration string: {static_duration}")
+                baseline_duration_seconds = current_duration_seconds
+        else:
+            # Handle other unexpected types
+            app_logger.warning(f"StaticDuration field is unexpected type: {type(static_duration)} = {static_duration}")
+            baseline_duration_seconds = current_duration_seconds
         
         # Calculate traffic metrics
         traffic_analysis = self._analyze_traffic_conditions(
@@ -170,13 +214,14 @@ class GoogleRoutesAPIv2:
             baseline_duration_seconds
         )
         
-        # Extract additional route data
+        # Extract additional route data with type safety
         distance_meters = route.get("distanceMeters", 0)
-        polyline = route.get("polyline", {}).get("encodedPolyline", "")
+        polyline_data = route.get("polyline", {})
+        polyline = polyline_data.get("encodedPolyline", "") if isinstance(polyline_data, dict) else ""
         
         # Check for travel advisories (speed reading alerts, etc.)
         travel_advisory = route.get("travelAdvisory", {})
-        speed_reading_intervals = travel_advisory.get("speedReadingIntervals", [])
+        speed_reading_intervals = travel_advisory.get("speedReadingIntervals", []) if isinstance(travel_advisory, dict) else []
         
         return {
             "status": "ROUTE_FOUND",

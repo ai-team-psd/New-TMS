@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.models.models import User, UserCreate, UserRole
+from app.models.models import User, UserCreate, UserRole, Roads
 from app import crud
 
 

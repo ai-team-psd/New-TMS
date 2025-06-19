@@ -165,7 +165,7 @@ const TrafficStatusCard = ({
                 bg="green.400"
                 borderRadius="full"
                 css={{
-                  animation: "pulse 2s infinite"
+                  animation: "pulse 2s infinite",
                 }}
               />
               <Text fontSize="xs" color="blue.300" textAlign={getTextAlign()}>

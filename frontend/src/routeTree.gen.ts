@@ -19,6 +19,7 @@ import { Route as LayoutImport } from './routes/_layout'
 import { Route as LayoutIndexImport } from './routes/_layout/index'
 import { Route as LayoutTrafficMapImport } from './routes/_layout/traffic-map'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
+import { Route as LayoutRoadStatusImport } from './routes/_layout/road-status'
 import { Route as LayoutMaintenanceImport } from './routes/_layout/maintenance'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
 import { Route as LayoutAnprImport } from './routes/_layout/anpr'
@@ -65,6 +66,11 @@ const LayoutTrafficMapRoute = LayoutTrafficMapImport.update({
 
 const LayoutSettingsRoute = LayoutSettingsImport.update({
   path: '/settings',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutRoadStatusRoute = LayoutRoadStatusImport.update({
+  path: '/road-status',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -146,6 +152,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutMaintenanceImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/road-status': {
+      preLoaderRoute: typeof LayoutRoadStatusImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/settings': {
       preLoaderRoute: typeof LayoutSettingsImport
       parentRoute: typeof LayoutImport
@@ -171,6 +181,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutAnprRoute,
     LayoutItemsRoute,
     LayoutMaintenanceRoute,
+    LayoutRoadStatusRoute,
     LayoutSettingsRoute,
     LayoutTrafficMapRoute,
     LayoutIndexRoute,

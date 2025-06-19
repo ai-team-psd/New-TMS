@@ -117,14 +117,6 @@ import type {
   RoadsUpdateRoadResponse,
   RoadsDeleteRoadData,
   RoadsDeleteRoadResponse,
-  RoadsComputeRouteMatrixData,
-  RoadsComputeRouteMatrixResponse,
-  RoadsComputeRouteMatrixForRoadsData,
-  RoadsComputeRouteMatrixForRoadsResponse,
-  RoadsPreviewRouteMatrixRoadsData,
-  RoadsPreviewRouteMatrixRoadsResponse,
-  RoadsBulkUpdateRoadStatusData,
-  RoadsBulkUpdateRoadStatusResponse,
   RoadsReadMaintenanceRecordsData,
   RoadsReadMaintenanceRecordsResponse,
   RoadsCreateMaintenanceRecordData,
@@ -142,22 +134,14 @@ import type {
   RoadsCreateMaintenanceUpdateData,
   RoadsCreateMaintenanceUpdateResponse,
   RoadsGetMaintenanceDashboardResponse,
-  TrafficMonitoringGetTrafficDashboardResponse,
-  TrafficMonitoringGetTrafficMonitoringSessionsData,
-  TrafficMonitoringGetTrafficMonitoringSessionsResponse,
-  TrafficMonitoringGetTrafficMonitoringSessionData,
-  TrafficMonitoringGetTrafficMonitoringSessionResponse,
-  TrafficMonitoringGetSessionRoadDataData,
-  TrafficMonitoringGetSessionRoadDataResponse,
-  TrafficMonitoringTriggerManualMonitoringResponse,
-  TrafficMonitoringGetTrafficAnalyticsData,
-  TrafficMonitoringGetTrafficAnalyticsResponse,
-  TrafficMonitoringGetApiUsageStatisticsData,
-  TrafficMonitoringGetApiUsageStatisticsResponse,
-  TrafficMonitoringGetComprehensiveStatisticsResponse,
-  TrafficMonitoringGetRoadsByTrafficLevelData,
-  TrafficMonitoringGetRoadsByTrafficLevelResponse,
-  TrafficMonitoringTestTrafficMonitoringConfigResponse,
+  RoadStatusGetRoadsStatusSummaryData,
+  RoadStatusGetRoadsStatusSummaryResponse,
+  RoadStatusGetRoadStatusAnalysisData,
+  RoadStatusGetRoadStatusAnalysisResponse,
+  RoadStatusGetRoadHistoricalTrendsData,
+  RoadStatusGetRoadHistoricalTrendsResponse,
+  RoadStatusGetCriticalRoadAlertsData,
+  RoadStatusGetCriticalRoadAlertsResponse,
   UsersReadUsersData,
   UsersReadUsersResponse,
   UsersCreateUserData,
@@ -1618,131 +1602,6 @@ export class RoadsService {
   }
 
   /**
-   * Compute Route Matrix
-   * Compute route matrix using Google Routes API Compute Route Matrix Essentials.
-   *
-   * This endpoint provides route data for multiple origins and destinations,
-   * including distance, duration, and traffic information.
-   *
-   * Args:
-   * request_data: Route matrix request with origins, destinations, and preferences
-   *
-   * Returns:
-   * RouteMatrixResponse with matrix results and metadata
-   * @param data The data for the request.
-   * @param data.requestBody
-   * @returns RouteMatrixResponse Successful Response
-   * @throws ApiError
-   */
-  public static computeRouteMatrix(
-    data: RoadsComputeRouteMatrixData,
-  ): CancelablePromise<RoadsComputeRouteMatrixResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/roads/route-matrix",
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Compute Route Matrix For Roads
-   * Compute route matrix for existing roads in the database.
-   *
-   * This endpoint fetches road data from the database and computes
-   * route matrices for the specified roads using Google Routes API.
-   *
-   * Args:
-   * request_data: Bulk route matrix request with optional road IDs filter
-   *
-   * Returns:
-   * RouteMatrixResponse with route matrix data for roads
-   * @param data The data for the request.
-   * @param data.requestBody
-   * @returns RouteMatrixResponse Successful Response
-   * @throws ApiError
-   */
-  public static computeRouteMatrixForRoads(
-    data: RoadsComputeRouteMatrixForRoadsData,
-  ): CancelablePromise<RoadsComputeRouteMatrixForRoadsResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/roads/route-matrix/roads",
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Preview Route Matrix Roads
-   * Preview roads that would be used for route matrix computation.
-   *
-   * This endpoint helps users understand which roads will be processed
-   * before making an actual API call to Google Routes.
-   *
-   * Args:
-   * limit: Maximum number of roads to preview (1-25)
-   *
-   * Returns:
-   * List of roads with their start/end locations
-   * @param data The data for the request.
-   * @param data.limit Number of roads to preview
-   * @returns unknown Successful Response
-   * @throws ApiError
-   */
-  public static previewRouteMatrixRoads(
-    data: RoadsPreviewRouteMatrixRoadsData = {},
-  ): CancelablePromise<RoadsPreviewRouteMatrixRoadsResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/roads/route-matrix/preview",
-      query: {
-        limit: data.limit,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Bulk Update Road Status
-   * Update status for all roads in bulk using Google Routes API.
-   *
-   * This endpoint efficiently processes multiple roads in batches,
-   * updates their traffic data, and optionally stores historical records.
-   *
-   * Args:
-   * request_data: Bulk status update request with processing options
-   *
-   * Returns:
-   * BulkRoadStatusResponse with processing results and statistics
-   * @param data The data for the request.
-   * @param data.requestBody
-   * @returns BulkRoadStatusResponse Successful Response
-   * @throws ApiError
-   */
-  public static bulkUpdateRoadStatus(
-    data: RoadsBulkUpdateRoadStatusData,
-  ): CancelablePromise<RoadsBulkUpdateRoadStatusResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/roads/bulk-status-update",
-      body: data.requestBody,
-      mediaType: "application/json",
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
    * Read Maintenance Records
    * Retrieve road maintenance records with filters.
    * @param data The data for the request.
@@ -1967,43 +1826,23 @@ export class RoadsService {
   }
 }
 
-export class TrafficMonitoringService {
+export class RoadStatusService {
   /**
-   * Get Traffic Dashboard
-   * Get traffic monitoring dashboard with real-time statistics.
-   *
-   * Returns comprehensive traffic overview including current conditions,
-   * API usage, and system health metrics.
-   * @returns TrafficDashboard Successful Response
-   * @throws ApiError
-   */
-  public static getTrafficDashboard(): CancelablePromise<TrafficMonitoringGetTrafficDashboardResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/traffic-monitoring/dashboard",
-    })
-  }
-
-  /**
-   * Get Traffic Monitoring Sessions
-   * Get traffic monitoring sessions with pagination.
-   *
-   * Returns list of monitoring sessions ordered by most recent first.
+   * Get Roads Status Summary
+   * Get comprehensive status summary for all roads.
    * @param data The data for the request.
-   * @param data.skip
-   * @param data.limit
-   * @returns TrafficMonitoringSessionPublics Successful Response
+   * @param data.hours Hours to analyze (default: 24)
+   * @returns RoadStatusSummary Successful Response
    * @throws ApiError
    */
-  public static getTrafficMonitoringSessions(
-    data: TrafficMonitoringGetTrafficMonitoringSessionsData = {},
-  ): CancelablePromise<TrafficMonitoringGetTrafficMonitoringSessionsResponse> {
+  public static getRoadsStatusSummary(
+    data: RoadStatusGetRoadsStatusSummaryData = {},
+  ): CancelablePromise<RoadStatusGetRoadsStatusSummaryResponse> {
     return __request(OpenAPI, {
       method: "GET",
-      url: "/api/v1/traffic-monitoring/sessions",
+      url: "/api/v1/road-status/",
       query: {
-        skip: data.skip,
-        limit: data.limit,
+        hours: data.hours,
       },
       errors: {
         422: "Validation Error",
@@ -2012,50 +1851,25 @@ export class TrafficMonitoringService {
   }
 
   /**
-   * Get Traffic Monitoring Session
-   * Get specific traffic monitoring session by ID.
+   * Get Road Status Analysis
+   * Get detailed status analysis for a specific road.
    * @param data The data for the request.
-   * @param data.sessionId
-   * @returns TrafficMonitoringSessionPublic Successful Response
+   * @param data.roadId
+   * @param data.hours Hours to analyze (default: 24)
+   * @returns RoadStatusAnalysis Successful Response
    * @throws ApiError
    */
-  public static getTrafficMonitoringSession(
-    data: TrafficMonitoringGetTrafficMonitoringSessionData,
-  ): CancelablePromise<TrafficMonitoringGetTrafficMonitoringSessionResponse> {
+  public static getRoadStatusAnalysis(
+    data: RoadStatusGetRoadStatusAnalysisData,
+  ): CancelablePromise<RoadStatusGetRoadStatusAnalysisResponse> {
     return __request(OpenAPI, {
       method: "GET",
-      url: "/api/v1/traffic-monitoring/sessions/{session_id}",
+      url: "/api/v1/road-status/{road_id}",
       path: {
-        session_id: data.sessionId,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Get Session Road Data
-   * Get road traffic data for a specific monitoring session.
-   * @param data The data for the request.
-   * @param data.sessionId
-   * @param data.skip
-   * @param data.limit
-   * @returns TrafficMonitoringPublics Successful Response
-   * @throws ApiError
-   */
-  public static getSessionRoadData(
-    data: TrafficMonitoringGetSessionRoadDataData,
-  ): CancelablePromise<TrafficMonitoringGetSessionRoadDataResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/traffic-monitoring/sessions/{session_id}/roads",
-      path: {
-        session_id: data.sessionId,
+        road_id: data.roadId,
       },
       query: {
-        skip: data.skip,
-        limit: data.limit,
+        hours: data.hours,
       },
       errors: {
         422: "Validation Error",
@@ -2064,37 +1878,23 @@ export class TrafficMonitoringService {
   }
 
   /**
-   * Trigger Manual Monitoring
-   * Manually trigger traffic monitoring (for testing and on-demand monitoring).
-   *
-   * Note: Use sparingly to avoid exceeding API limits.
-   * @returns unknown Successful Response
-   * @throws ApiError
-   */
-  public static triggerManualMonitoring(): CancelablePromise<TrafficMonitoringTriggerManualMonitoringResponse> {
-    return __request(OpenAPI, {
-      method: "POST",
-      url: "/api/v1/traffic-monitoring/monitor/manual",
-    })
-  }
-
-  /**
-   * Get Traffic Analytics
-   * Get traffic analytics for specified time period.
-   *
-   * Args:
-   * days: Number of days to analyze (default: 7, max: 30)
+   * Get Road Historical Trends
+   * Get historical traffic trends for a specific road.
    * @param data The data for the request.
-   * @param data.days
-   * @returns TrafficAnalytics Successful Response
+   * @param data.roadId
+   * @param data.days Days of historical data (default: 7)
+   * @returns RoadHistoricalTrend Successful Response
    * @throws ApiError
    */
-  public static getTrafficAnalytics(
-    data: TrafficMonitoringGetTrafficAnalyticsData = {},
-  ): CancelablePromise<TrafficMonitoringGetTrafficAnalyticsResponse> {
+  public static getRoadHistoricalTrends(
+    data: RoadStatusGetRoadHistoricalTrendsData,
+  ): CancelablePromise<RoadStatusGetRoadHistoricalTrendsResponse> {
     return __request(OpenAPI, {
       method: "GET",
-      url: "/api/v1/traffic-monitoring/analytics",
+      url: "/api/v1/road-status/{road_id}/trends",
+      path: {
+        road_id: data.roadId,
+      },
       query: {
         days: data.days,
       },
@@ -2105,90 +1905,25 @@ export class TrafficMonitoringService {
   }
 
   /**
-   * Get Api Usage Statistics
-   * Get Google Maps API usage statistics.
+   * Get Critical Road Alerts
+   * Get alerts for roads with critical traffic conditions.
    * @param data The data for the request.
-   * @param data.skip
-   * @param data.limit
-   * @returns GoogleMapsAPIUsagePublics Successful Response
+   * @param data.delayThreshold Minimum delay percentage for critical alert
+   * @returns unknown Successful Response
    * @throws ApiError
    */
-  public static getApiUsageStatistics(
-    data: TrafficMonitoringGetApiUsageStatisticsData = {},
-  ): CancelablePromise<TrafficMonitoringGetApiUsageStatisticsResponse> {
+  public static getCriticalRoadAlerts(
+    data: RoadStatusGetCriticalRoadAlertsData = {},
+  ): CancelablePromise<RoadStatusGetCriticalRoadAlertsResponse> {
     return __request(OpenAPI, {
       method: "GET",
-      url: "/api/v1/traffic-monitoring/api-usage",
+      url: "/api/v1/road-status/alerts/critical",
       query: {
-        skip: data.skip,
-        limit: data.limit,
+        delay_threshold: data.delayThreshold,
       },
       errors: {
         422: "Validation Error",
       },
-    })
-  }
-
-  /**
-   * Get Comprehensive Statistics
-   * Get comprehensive traffic monitoring statistics using the background task function.
-   * @returns unknown Successful Response
-   * @throws ApiError
-   */
-  public static getComprehensiveStatistics(): CancelablePromise<TrafficMonitoringGetComprehensiveStatisticsResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/traffic-monitoring/statistics",
-    })
-  }
-
-  /**
-   * Get Roads By Traffic Level
-   * Get roads filtered by traffic level within specified time period.
-   *
-   * Args:
-   * level: Traffic level to filter by (SMOOTH, LIGHT, MODERATE, HEAVY, SEVERE, NO_DATA)
-   * hours: Hours to look back (default: 24)
-   * @param data The data for the request.
-   * @param data.level
-   * @param data.hours
-   * @param data.skip
-   * @param data.limit
-   * @returns TrafficMonitoringPublics Successful Response
-   * @throws ApiError
-   */
-  public static getRoadsByTrafficLevel(
-    data: TrafficMonitoringGetRoadsByTrafficLevelData,
-  ): CancelablePromise<TrafficMonitoringGetRoadsByTrafficLevelResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/traffic-monitoring/levels/{level}",
-      path: {
-        level: data.level,
-      },
-      query: {
-        hours: data.hours,
-        skip: data.skip,
-        limit: data.limit,
-      },
-      errors: {
-        422: "Validation Error",
-      },
-    })
-  }
-
-  /**
-   * Test Traffic Monitoring Config
-   * Test traffic monitoring configuration and API connectivity.
-   *
-   * Returns configuration status and sample data structure.
-   * @returns unknown Successful Response
-   * @throws ApiError
-   */
-  public static testTrafficMonitoringConfig(): CancelablePromise<TrafficMonitoringTestTrafficMonitoringConfigResponse> {
-    return __request(OpenAPI, {
-      method: "GET",
-      url: "/api/v1/traffic-monitoring/test-config",
     })
   }
 }

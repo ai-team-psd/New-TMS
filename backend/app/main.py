@@ -31,7 +31,7 @@ scheduler = BackgroundScheduler()
 scheduler.add_job(
     monitor_all_roads_traffic, 
     'cron', 
-    minute='0-59/15',  # Every 15 minutes 
+    minute='0-59/30',  # Every 15 minutes 
     hour='7-20',       # Only between 7:00 AM and 8:59 PM (covers until 9:00 PM)
     max_instances=1,
     id='monitor_all_roads_traffic',

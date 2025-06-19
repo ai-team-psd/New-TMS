@@ -4,6 +4,7 @@ import { Tooltip } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import {
+  Activity,
   AlertTriangle,
   BarChart2,
   Bell,
@@ -20,6 +21,7 @@ import { FiUsers } from "react-icons/fi"
 const items = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
   { icon: Map, title: "خريطة المرور", path: "/traffic-map" },
+  { icon: Activity, title: "حالة الطرق", path: "/road-status" },
   { icon: Camera, title: "الكاميرات", path: "/ai-cctv" },
   { icon: Car, title: "نظام قراءة اللوحات", path: "/anpr" },
   { icon: BarChart2, title: "التحليلات", path: "/analytics" },

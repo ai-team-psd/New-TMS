@@ -8,6 +8,7 @@ from app.api.routes import (
     login,
     private,
     roads,
+    road_status,
     users,
     utils,
     vehicles,
@@ -25,6 +26,7 @@ api_router.include_router(anpr.router)
 api_router.include_router(cameras.router)
 api_router.include_router(vehicles.router)
 api_router.include_router(roads.router)
+api_router.include_router(road_status.router)
 api_router.include_router(history_roads.router)
 api_router.include_router(accidents.router)
 api_router.include_router(ai_surveillance.router)

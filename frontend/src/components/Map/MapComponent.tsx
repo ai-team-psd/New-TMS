@@ -29,7 +29,185 @@ interface MapComponentProps {
     lng: number
   }
   zoom: number
+  onRoadClick?: (roadId: string, roadName: string) => void
 }
+
+// Enhanced traffic level calculation that handles both legacy and new formats
+interface TrafficLevel {
+  color: string
+  level: "free" | "light" | "moderate" | "heavy" | "very_heavy"
+  description: string
+  weight: number
+}
+
+/**
+ * Extract delay percentage from traffic_conditions string
+ * Format: "Traffic Level: TrafficLevel.SEVERE (Delay: 205.2%)"
+ */
+const extractDelayPercentage = (trafficConditions: string): number => {
+  try {
+    if (trafficConditions.includes("Delay: ") && trafficConditions.includes("%")) {
+      const start = trafficConditions.indexOf("Delay: ") + 7
+      const end = trafficConditions.indexOf("%", start)
+      const delayStr = trafficConditions.substring(start, end)
+      return parseFloat(delayStr)
+    }
+  } catch (error) {
+    console.warn("Error extracting delay percentage:", error)
+  }
+  return 0.0
+}
+
+/**
+ * Extract traffic level from traffic_conditions string
+ * Format: "Traffic Level: TrafficLevel.SEVERE (Delay: 205.2%)"
+ */
+const extractTrafficLevel = (trafficConditions: string): string => {
+  try {
+    if (trafficConditions.includes("Traffic Level: ")) {
+      const start = trafficConditions.indexOf("Traffic Level: ") + 15
+      let end = trafficConditions.indexOf(" ", start)
+      if (end === -1) {
+        end = trafficConditions.indexOf("(", start)
+      }
+      if (end === -1) {
+        end = trafficConditions.length
+      }
+      const level = trafficConditions.substring(start, end).trim()
+      // Remove "TrafficLevel." prefix if present
+      return level.replace("TrafficLevel.", "")
+    }
+  } catch (error) {
+    console.warn("Error extracting traffic level:", error)
+  }
+  return "UNKNOWN"
+}
+
+/**
+ * Get traffic level based on delay percentage (new format)
+ */
+const getTrafficLevelFromPercentage = (delayPercentage: number): TrafficLevel => {
+  if (delayPercentage <= 5) {
+    return {
+      color: "#22c55e", // green-500
+      level: "free",
+      description: "حركة مرور سلسة",
+      weight: 2,
+    }
+  }
+  if (delayPercentage <= 20) {
+    return {
+      color: "#84cc16", // lime-500
+      level: "light",
+      description: "حركة مرور خفيفة",
+      weight: 3,
+    }
+  }
+  if (delayPercentage <= 50) {
+    return {
+      color: "#f59e0b", // amber-500
+      level: "moderate",
+      description: "حركة مرور متوسطة",
+      weight: 4,
+    }
+  }
+  if (delayPercentage <= 100) {
+    return {
+      color: "#ef4444", // red-500
+      level: "heavy",
+      description: "حركة مرور كثيفة",
+      weight: 5,
+    }
+  }
+  return {
+    color: "#b91c1c", // red-700
+    level: "very_heavy",
+    description: "حركة مرور كثيفة جداً",
+    weight: 6,
+  }
+}
+
+/**
+ * Get traffic level from traffic level string (new format)
+ */
+const getTrafficLevelFromLevel = (levelString: string): TrafficLevel => {
+  switch (levelString.toUpperCase()) {
+    case "SMOOTH":
+      return {
+        color: "#22c55e", // green-500
+        level: "free",
+        description: "حركة مرور سلسة",
+        weight: 2,
+      }
+    case "LIGHT":
+      return {
+        color: "#84cc16", // lime-500
+        level: "light",
+        description: "حركة مرور خفيفة",
+        weight: 3,
+      }
+    case "MODERATE":
+      return {
+        color: "#f59e0b", // amber-500
+        level: "moderate",
+        description: "حركة مرور متوسطة",
+        weight: 4,
+      }
+    case "HEAVY":
+      return {
+        color: "#ef4444", // red-500
+        level: "heavy",
+        description: "حركة مرور كثيفة",
+        weight: 5,
+      }
+    case "SEVERE":
+      return {
+        color: "#b91c1c", // red-700
+        level: "very_heavy",
+        description: "حركة مرور كثيفة جداً",
+        weight: 6,
+      }
+    default:
+      return {
+        color: "#6b7280", // gray-500
+        level: "moderate",
+        description: "بيانات غير متوفرة",
+        weight: 3,
+      }
+  }
+}
+
+/**
+ * Enhanced traffic level calculation that handles both legacy and new formats
+ */
+const getEnhancedTrafficLevel = (road: any): TrafficLevel => {
+  // Priority 1: Use traffic_conditions if available (new format)
+  if (road.traffic_conditions && road.traffic_conditions !== "Real-time") {
+    const delayPercentage = extractDelayPercentage(road.traffic_conditions)
+    const levelString = extractTrafficLevel(road.traffic_conditions)
+    
+    // Use level string if available, otherwise fall back to percentage
+    if (levelString && levelString !== "UNKNOWN") {
+      return getTrafficLevelFromLevel(levelString)
+    } else if (delayPercentage > 0) {
+      return getTrafficLevelFromPercentage(delayPercentage)
+    }
+  }
+  
+  // Priority 2: Fall back to legacy duration-based calculation
+  if (road.duration_in_traffic && road.duration) {
+    return getTrafficLevel(road.duration_in_traffic, road.duration)
+  }
+  
+  // Priority 3: Default to unknown/no data
+  return {
+    color: "#6b7280", // gray-500
+    level: "moderate",
+    description: "بيانات غير متوفرة",
+    weight: 3,
+  }
+}
+
 function ChangeMapCenter({
   center,
   zoom,
@@ -44,12 +222,14 @@ function ChangeMapCenter({
 
   return null
 }
+
 const MapComponent = ({
   setShowChart,
   setCamNumber,
   position,
   zoom,
   stateFilter,
+  onRoadClick,
 }: MapComponentProps) => {
   // Conditionally fetch data based on stateFilter
   const { cameras, isLoadingCameras, CamerasError } = useCameras({
@@ -146,26 +326,36 @@ const MapComponent = ({
         {stateFilter === "roads" &&
           !isLoadingHistoryRoads &&
           historyRoads?.data?.map((road, index) => {
-            const trafficLevel = getTrafficLevel(
-              road.duration_in_traffic,
-              road.duration,
-            )
-            const extractNumber = (value: string): number => {
-              const matches = value.match(/\d+(\.\d+)?/)
-              return matches ? Number.parseFloat(matches[0]) : 0
+            // Use enhanced traffic level calculation
+            const trafficLevel = getEnhancedTrafficLevel(road)
+            
+            // Calculate delay for display purposes
+            let delay = 0
+            if (road.traffic_conditions && road.traffic_conditions !== "Real-time") {
+              const delayPercentage = extractDelayPercentage(road.traffic_conditions)
+              const extractNumber = (value: string): number => {
+                const matches = value.match(/\d+(\.\d+)?/)
+                return matches ? Number.parseFloat(matches[0]) : 0
+              }
+              const normalDuration = extractNumber(road.duration || "0")
+              delay = (normalDuration * delayPercentage) / 100
+            } else if (road.duration_in_traffic && road.duration) {
+              const extractNumber = (value: string): number => {
+                const matches = value.match(/\d+(\.\d+)?/)
+                return matches ? Number.parseFloat(matches[0]) : 0
+              }
+              delay = extractNumber(road.duration_in_traffic) - extractNumber(road.duration)
             }
-            const delay =
-              extractNumber(road.duration_in_traffic) -
-              extractNumber(road.duration)
 
             // Debug logging to see what values we're getting
             console.log(`Road: ${road.road_name}`)
+            console.log(`Traffic conditions: ${road.traffic_conditions}`)
             console.log(`Duration in traffic: ${road.duration_in_traffic}`)
             console.log(`Normal duration: ${road.duration}`)
             console.log(`Calculated delay: ${delay}`)
-            console.log(`Traffic level:`, trafficLevel)
+            console.log("Traffic level:", trafficLevel)
             console.log(`Color should be: ${trafficLevel.color}`)
-            console.log('---')
+            console.log("---")
 
             return (
               <Polyline
@@ -186,6 +376,11 @@ const MapComponent = ({
                       weight: trafficLevel.weight,
                       opacity: 0.8,
                     })
+                  },
+                  click: () => {
+                    if (onRoadClick && road.id) {
+                      onRoadClick(road.id, road.road_name)
+                    }
                   },
                 }}
               >
@@ -239,7 +434,7 @@ const MapComponent = ({
                         مدة حركة المرور:{" "}
                       </span>
                       <span style={{ color: "#1a202c" }}>
-                        {road.duration_in_traffic}
+                        {road.duration_in_traffic || "غير متوفر"}
                       </span>
                     </div>
                     {delay > 0 && (
@@ -266,6 +461,19 @@ const MapComponent = ({
                       <span style={{ color: "#4a5568" }}>المسافة: </span>
                       <span style={{ color: "#1a202c" }}>{road.distance}</span>
                     </div>
+                    {road.traffic_conditions && (
+                      <div
+                        style={{
+                          marginBottom: "4px",
+                          direction: "rtl",
+                          fontSize: "12px",
+                          color: "#718096",
+                        }}
+                      >
+                        <span style={{ color: "#4a5568" }}>حالة المرور: </span>
+                        <span>{road.traffic_conditions}</span>
+                      </div>
+                    )}
                     <div
                       style={{
                         fontSize: "12px",
@@ -277,6 +485,24 @@ const MapComponent = ({
                       آخر تحديث:{" "}
                       {new Date(road.updated_at).toLocaleString("ar-EG")}
                     </div>
+                    {onRoadClick && road.id && (
+                      <div style={{ marginTop: "8px", direction: "rtl" }}>
+                        <button
+                          onClick={() => onRoadClick(road.id!, road.road_name)}
+                          style={{
+                            backgroundColor: "#3182ce",
+                            color: "white",
+                            border: "none",
+                            borderRadius: "4px",
+                            padding: "4px 8px",
+                            fontSize: "12px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          عرض التفاصيل
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </Popup>
               </Polyline>
