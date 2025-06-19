@@ -8,3 +8,4 @@ backend/logs/app.log*
 logs/
 *.csv
 *.json
+.cursor
