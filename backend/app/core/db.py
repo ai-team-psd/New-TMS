@@ -61,7 +61,7 @@ def init_db(session: Session) -> None:
         failed_records = []
 
         # Read the JSON file
-        json_data = os.path.join('./..','backend', 'DVLD.json')
+        json_data = os.path.join('./..', 'DVLD.json')
         try:
             with open(json_data, 'r') as f:
                 for i, line in enumerate(f):
