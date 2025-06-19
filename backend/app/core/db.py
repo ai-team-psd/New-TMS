@@ -61,6 +61,7 @@ def init_db(session: Session) -> None:
         failed_records = []
 
         # Read the JSON file
+        print(os.getcwd())
         json_data = os.path.join('./..', 'DVLD.json')
         try:
             with open(json_data, 'r') as f:
