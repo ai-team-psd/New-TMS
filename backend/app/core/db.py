@@ -57,12 +57,12 @@ def init_db(session: Session) -> None:
         logger.info("Loading vehicles data from JSON...")
         
         # Create a log file for failed records
-        log_file = os.path.join('./..','backend', 'failed_records.log')
+        log_file = os.path.join('failed_records.log')
         failed_records = []
 
         # Read the JSON file
         print(os.getcwd())
-        json_data = os.path.join('./..', 'DVLD.json')
+        json_data = os.path.join('DVLD.json')
         try:
             with open(json_data, 'r') as f:
                 for i, line in enumerate(f):
