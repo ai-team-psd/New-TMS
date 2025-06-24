@@ -46,11 +46,14 @@ interface TrafficLevel {
  */
 const extractDelayPercentage = (trafficConditions: string): number => {
   try {
-    if (trafficConditions.includes("Delay: ") && trafficConditions.includes("%")) {
+    if (
+      trafficConditions.includes("Delay: ") &&
+      trafficConditions.includes("%")
+    ) {
       const start = trafficConditions.indexOf("Delay: ") + 7
       const end = trafficConditions.indexOf("%", start)
       const delayStr = trafficConditions.substring(start, end)
-      return parseFloat(delayStr)
+      return Number.parseFloat(delayStr)
     }
   } catch (error) {
     console.warn("Error extracting delay percentage:", error)
@@ -86,7 +89,9 @@ const extractTrafficLevel = (trafficConditions: string): string => {
 /**
  * Get traffic level based on delay percentage (new format)
  */
-const getTrafficLevelFromPercentage = (delayPercentage: number): TrafficLevel => {
+const getTrafficLevelFromPercentage = (
+  delayPercentage: number,
+): TrafficLevel => {
   if (delayPercentage <= 5) {
     return {
       color: "#22c55e", // green-500
@@ -185,20 +190,21 @@ const getEnhancedTrafficLevel = (road: any): TrafficLevel => {
   if (road.traffic_conditions && road.traffic_conditions !== "Real-time") {
     const delayPercentage = extractDelayPercentage(road.traffic_conditions)
     const levelString = extractTrafficLevel(road.traffic_conditions)
-    
+
     // Use level string if available, otherwise fall back to percentage
     if (levelString && levelString !== "UNKNOWN") {
       return getTrafficLevelFromLevel(levelString)
-    } else if (delayPercentage > 0) {
+    }
+    if (delayPercentage > 0) {
       return getTrafficLevelFromPercentage(delayPercentage)
     }
   }
-  
+
   // Priority 2: Fall back to legacy duration-based calculation
   if (road.duration_in_traffic && road.duration) {
     return getTrafficLevel(road.duration_in_traffic, road.duration)
   }
-  
+
   // Priority 3: Default to unknown/no data
   return {
     color: "#6b7280", // gray-500
@@ -328,11 +334,16 @@ const MapComponent = ({
           historyRoads?.data?.map((road, index) => {
             // Use enhanced traffic level calculation
             const trafficLevel = getEnhancedTrafficLevel(road)
-            
+
             // Calculate delay for display purposes
             let delay = 0
-            if (road.traffic_conditions && road.traffic_conditions !== "Real-time") {
-              const delayPercentage = extractDelayPercentage(road.traffic_conditions)
+            if (
+              road.traffic_conditions &&
+              road.traffic_conditions !== "Real-time"
+            ) {
+              const delayPercentage = extractDelayPercentage(
+                road.traffic_conditions,
+              )
               const extractNumber = (value: string): number => {
                 const matches = value.match(/\d+(\.\d+)?/)
                 return matches ? Number.parseFloat(matches[0]) : 0
@@ -344,7 +355,9 @@ const MapComponent = ({
                 const matches = value.match(/\d+(\.\d+)?/)
                 return matches ? Number.parseFloat(matches[0]) : 0
               }
-              delay = extractNumber(road.duration_in_traffic) - extractNumber(road.duration)
+              delay =
+                extractNumber(road.duration_in_traffic) -
+                extractNumber(road.duration)
             }
 
             // Debug logging to see what values we're getting

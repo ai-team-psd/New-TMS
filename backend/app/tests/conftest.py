@@ -12,6 +12,33 @@ from app.tests.utils.user import authentication_token_from_email
 from app.tests.utils.utils import get_superuser_token_headers
 
 
+# ANPR Task Testing Fixtures
+@pytest.fixture
+def anpr_test_data():
+    """
+    Provide consistent test data for ANPR tests.
+    """
+    return {
+        "small_dataset": [
+            (2147483649, "ABC123", "2024-06-24", "10:30:00", 1),
+            (2147483650, "XYZ789", "2024-06-24", "10:31:00", 2),
+            (2147483651, "DEF456", "2024-06-24", "10:32:00", 1),
+        ],
+        "large_dataset_size": 2500,
+        "batch_sizes": [500, 1000, 2000],
+        "null_values": [
+            (2147483660, None, "2024-06-24", "10:30:00", None),
+            (2147483661, "VALID", None, "10:31:00", 1),
+            (2147483662, "VALID2", "2024-06-24", None, 2),
+        ],
+        "large_read_ids": [
+            9223372036854775800,
+            9223372036854775801,
+            9223372036854775802,
+        ]
+    }
+
+
 @pytest.fixture(scope="session", autouse=True)
 def db() -> Generator[Session, None, None]:
     with Session(engine) as session:

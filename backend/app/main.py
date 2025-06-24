@@ -11,8 +11,8 @@ from app.api.main import api_router
 from app.core.config import settings
 from app.core.logger import app_logger
 from app.tasks import (
-    monitor_all_roads_traffic,
-    update_anpr_data, 
+    # monitor_all_roads_traffic,
+    update_anpr_data_best_available, 
 )
 
 
@@ -28,26 +28,26 @@ scheduler = BackgroundScheduler()
 
 # 🚗 TRAFFIC MONITORING TASKS
 # Monitor all roads using Google Routes API v2 - every 15 minutes (7 AM - 9 PM)
-scheduler.add_job(
-    monitor_all_roads_traffic, 
-    'cron', 
-    minute='0-59/30',  # Every 15 minutes 
-    hour='7-20',       # Only between 7:00 AM and 8:59 PM (covers until 9:00 PM)
-    max_instances=1,
-    id='monitor_all_roads_traffic',
-    name='Monitor All Roads Traffic (Google Routes API v2 - 7AM-9PM)'
-)
+# scheduler.add_job(
+#     monitor_all_roads_traffic, 
+#     'cron', 
+#     minute='0-59/30',  # Every 15 minutes 
+#     hour='7-20',       # Only between 7:00 AM and 8:59 PM (covers until 9:00 PM)
+#     max_instances=1,
+#     id='monitor_all_roads_traffic',
+#     name='Monitor All Roads Traffic (Google Routes API v2 - 7AM-9PM)'
+# )
 
 # 🔄 DATA SYNC TASKS
 # Update ANPR data from external sources - every 30 seconds (for development/testing)
-# scheduler.add_job(
-#     update_anpr_data, 
-#     'interval', 
-#     seconds=30, 
-#     max_instances=1,  # Prevent overlapping runs
-#     id='update_anpr_data',
-#     name='Update ANPR Data from External Sources'
-# )
+scheduler.add_job(
+    update_anpr_data_best_available, 
+    'interval', 
+    seconds=30, 
+    max_instances=1,  # Prevent overlapping runs
+    id='update_anpr_data',
+    name='Update ANPR Data from External Sources'
+)
 
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":

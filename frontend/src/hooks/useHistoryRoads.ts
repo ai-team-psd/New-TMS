@@ -1,8 +1,8 @@
-import { 
-  type HistoryRoadsPublic, 
+import {
+  type HistoryRoadsPublic,
   HistoryRoadsService,
+  RoadStatusService,
   type RoadStatusSummary,
-  RoadStatusService
 } from "@/client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
@@ -53,10 +53,10 @@ export interface RoadStatusStatistics {
 // Traffic level enum for consistent mapping
 enum TrafficLevel {
   SMOOTH = "SMOOTH",
-  LIGHT = "LIGHT", 
+  LIGHT = "LIGHT",
   MODERATE = "MODERATE",
   HEAVY = "HEAVY",
-  SEVERE = "SEVERE"
+  SEVERE = "SEVERE",
 }
 
 /**
@@ -65,11 +65,14 @@ enum TrafficLevel {
  */
 const extractDelayPercentage = (trafficConditions: string): number => {
   try {
-    if (trafficConditions.includes("Delay: ") && trafficConditions.includes("%")) {
+    if (
+      trafficConditions.includes("Delay: ") &&
+      trafficConditions.includes("%")
+    ) {
       const start = trafficConditions.indexOf("Delay: ") + 7
       const end = trafficConditions.indexOf("%", start)
       const delayStr = trafficConditions.substring(start, end)
-      return parseFloat(delayStr)
+      return Number.parseFloat(delayStr)
     }
   } catch (error) {
     console.warn("Error extracting delay percentage:", error)
@@ -107,13 +110,13 @@ const extractTrafficLevel = (trafficConditions: string): string => {
  */
 const categorizeTrafficByDelay = (delayPercentage: number): string => {
   if (delayPercentage <= 5) return "free"
-  if (delayPercentage <= 30) return "moderate" 
+  if (delayPercentage <= 30) return "moderate"
   return "heavy"
 }
 
 export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
   const queryClient = useQueryClient()
-  
+
   // Primary query - use the new road status API for comprehensive analysis
   const {
     data: roadStatusSummary,
@@ -130,7 +133,7 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
     select: (data: RoadStatusSummary): RoadStatusStatistics => ({
       totalRoads: data.total_roads,
       excellentRoads: data.excellent_roads,
-      goodRoads: data.good_roads, 
+      goodRoads: data.good_roads,
       moderateRoads: data.moderate_roads,
       poorRoads: data.poor_roads,
       criticalRoads: data.critical_roads,
@@ -140,28 +143,30 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
         road_id: road.road_id,
         road_name: road.road_name,
         avg_delay_percentage: road.avg_delay_percentage,
-        status: road.status
+        status: road.status,
       })),
       bestRoads: data.best_roads.map((road: any) => ({
         road_id: road.road_id,
         road_name: road.road_name,
         avg_delay_percentage: road.avg_delay_percentage,
-        status: road.status
+        status: road.status,
       })),
-      lastUpdated: data.last_updated
+      lastUpdated: data.last_updated,
     }),
     retry: (failureCount, error) => {
       // Don't retry on permission errors (401, 403) or not found (404)
-      if (error?.message?.includes("Not enough permissions") || 
-          error?.message?.includes("Not Found") ||
-          error?.message?.includes("Unauthorized") ||
-          error?.message?.includes("Forbidden")) {
+      if (
+        error?.message?.includes("Not enough permissions") ||
+        error?.message?.includes("Not Found") ||
+        error?.message?.includes("Unauthorized") ||
+        error?.message?.includes("Forbidden")
+      ) {
         return false
       }
       // Retry up to 3 times for other errors
       return failureCount < 3
     },
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   })
 
   // Fallback query - legacy history roads for backwards compatibility
@@ -177,15 +182,17 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
     refetchIntervalInBackground: true,
     staleTime: 15000,
     retry: (failureCount, error) => {
-      if (error?.message?.includes("Not enough permissions") || 
-          error?.message?.includes("Not Found") ||
-          error?.message?.includes("Unauthorized") ||
-          error?.message?.includes("Forbidden")) {
+      if (
+        error?.message?.includes("Not enough permissions") ||
+        error?.message?.includes("Not Found") ||
+        error?.message?.includes("Unauthorized") ||
+        error?.message?.includes("Forbidden")
+      ) {
         return false
       }
       return failureCount < 3
     },
-    retryDelay: attemptIndex => Math.min(1000 * 2 ** attemptIndex, 30000),
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   })
 
   // Legacy traffic statistics calculation from history roads (for backwards compatibility)
@@ -194,16 +201,23 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
     if (roadStatusSummary) {
       return {
         totalRoads: roadStatusSummary.totalRoads,
-        heavyTraffic: roadStatusSummary.poorRoads + roadStatusSummary.criticalRoads,
+        heavyTraffic:
+          roadStatusSummary.poorRoads + roadStatusSummary.criticalRoads,
         moderateTraffic: roadStatusSummary.moderateRoads,
-        freeFlow: roadStatusSummary.excellentRoads + roadStatusSummary.goodRoads,
-        averageDelay: roadStatusSummary.worstRoads.reduce((sum, road) => 
-          sum + road.avg_delay_percentage, 0) / (roadStatusSummary.worstRoads.length || 1),
-        worstRoads: roadStatusSummary.worstRoads.map(road => ({
-          road_name: road.road_name,
-          delay: road.avg_delay_percentage,
-          traffic_level: categorizeTrafficByDelay(road.avg_delay_percentage),
-        })).slice(0, 5),
+        freeFlow:
+          roadStatusSummary.excellentRoads + roadStatusSummary.goodRoads,
+        averageDelay:
+          roadStatusSummary.worstRoads.reduce(
+            (sum, road) => sum + road.avg_delay_percentage,
+            0,
+          ) / (roadStatusSummary.worstRoads.length || 1),
+        worstRoads: roadStatusSummary.worstRoads
+          .map((road) => ({
+            road_name: road.road_name,
+            delay: road.avg_delay_percentage,
+            traffic_level: categorizeTrafficByDelay(road.avg_delay_percentage),
+          }))
+          .slice(0, 5),
       }
     }
 
@@ -237,13 +251,13 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
       // Use proper traffic conditions parsing instead of naive duration calculation
       let delay: number
       let trafficLevel: string
-      
+
       if (road.traffic_conditions && road.traffic_conditions !== "Real-time") {
         // Extract delay from structured traffic conditions
         delay = extractDelayPercentage(road.traffic_conditions)
         const extractedLevel = extractTrafficLevel(road.traffic_conditions)
         trafficLevel = categorizeTrafficByDelay(delay)
-        
+
         // Map traffic levels properly
         switch (extractedLevel) {
           case TrafficLevel.SMOOTH:
@@ -277,7 +291,7 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
         // Fallback to legacy duration-based calculation
         const extractNumber = (value: string): number => {
           const matches = value.match(/\d+(\.\d+)?/)
-          return matches ? parseFloat(matches[0]) : 0
+          return matches ? Number.parseFloat(matches[0]) : 0
         }
 
         const trafficDuration = extractNumber(road.duration_in_traffic || "0")
@@ -344,19 +358,19 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
     roadStatusSummary,
     isLoadingRoadStatus,
     roadStatusError,
-    
+
     // Legacy data (for backwards compatibility)
     historyRoads,
     isLoadingHistoryRoads,
     HistoryRoadsError: historyRoadsError,
-    
+
     // Computed statistics (combines both sources)
     trafficStatistics,
-    
+
     // Overall loading state
     isLoading: isLoadingRoadStatus || isLoadingHistoryRoads,
-    
-    // Combined error state  
+
+    // Combined error state
     error: roadStatusError || historyRoadsError,
   }
 }

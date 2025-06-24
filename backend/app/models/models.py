@@ -5,6 +5,7 @@ from datetime import datetime
 from beanie import Document
 from pydantic import EmailStr
 from sqlmodel import JSON, Column, Field, Relationship, SQLModel
+from sqlalchemy import BigInteger
 
 class AccidentStatus(str, Enum):
     pending = "pending"
@@ -977,7 +978,7 @@ class MaintenanceStatistics(SQLModel):
 class ANPRDataBase(SQLModel):
     cam_number: int = Field(default=0, index=True)
     plate_number: str = Field(default="", index=True)
-    read_id: int = Field(default=0, index=True)
+    read_id: int = Field(default=0, sa_column=Column(BigInteger, index=True))
 
 class ANPRData(ANPRDataBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)

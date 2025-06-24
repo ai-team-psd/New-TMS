@@ -8,10 +8,10 @@ import RoadDetailsModal from "@/components/RoadStatus/RoadDetailsModal"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useHistoryRoads } from "@/hooks/useHistoryRoads"
 import {
+  Accordion,
   Box,
   Button,
   Card,
-  Collapsible,
   Flex,
   HStack,
   Heading,
@@ -79,9 +79,10 @@ const ARABIC_TIME = {
 }
 
 // Road Status Summary Component for Sidebar
-function RoadStatusSummary({ isLoading, hasError }: { isLoading: boolean; hasError: boolean }) {
-  const [isExpanded, setIsExpanded] = useState(true)
-
+function RoadStatusSummary({
+  isLoading,
+  hasError,
+}: { isLoading: boolean; hasError: boolean }) {
   if (isLoading) {
     return (
       <Card.Root variant="outline" bg="gray.500">
@@ -163,76 +164,74 @@ function RoadStatusSummary({ isLoading, hasError }: { isLoading: boolean; hasErr
   return (
     <Card.Root variant="outline" bg="gray.500">
       <Card.Body py={3}>
-        <Collapsible.Root open={isExpanded}>
-          <Collapsible.Trigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              w="full"
-              justifyContent="space-between"
-              onClick={() => setIsExpanded(!isExpanded)}
-              _hover={{ bg: "gray.600" }}
-            >
+        <Accordion.Root defaultValue={["road-status"]} multiple>
+          <Accordion.Item value="road-status">
+            <Accordion.ItemTrigger>
               <Text fontSize="sm" color="gray.100" fontWeight="medium">
                 ملخص حالة الطرق
               </Text>
-              {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </Button>
-          </Collapsible.Trigger>
-
-          <Collapsible.Content>
-            <VStack gap={3} mt={3}>
-              {/* Network Health */}
-              <Box w="full">
-                <HStack justify="space-between" mb={2}>
-                  <Text fontSize="xs" color="gray.200">
-                    صحة الشبكة
-                  </Text>
-                  <Text fontSize="sm" fontWeight="bold" color="white">
-                    {mockSummary.overall_network_health}%
-                  </Text>
-                </HStack>
-                <Progress.Root
-                  value={mockSummary.overall_network_health}
-                  size="sm"
-                >
-                  <Progress.Track bg="gray.600">
-                    <Progress.Range bg="blue.400" />
-                  </Progress.Track>
-                </Progress.Root>
-              </Box>
-
-              {/* Status Distribution */}
-              <VStack gap={2} w="full">
-                {statusCards.map((status) => (
-                  <HStack key={status.title} justify="space-between" w="full">
-                    <HStack>
-                      <Box color={status.color}>{status.icon}</Box>
+              <Accordion.ItemIndicator />
+            </Accordion.ItemTrigger>
+            <Accordion.ItemContent>
+              <Accordion.ItemBody>
+                <VStack gap={3} mt={3}>
+                  {/* Network Health */}
+                  <Box w="full">
+                    <HStack justify="space-between" mb={2}>
                       <Text fontSize="xs" color="gray.200">
-                        {status.title}
+                        صحة الشبكة
+                      </Text>
+                      <Text fontSize="sm" fontWeight="bold" color="white">
+                        {mockSummary.overall_network_health}%
                       </Text>
                     </HStack>
-                    <Text fontSize="sm" fontWeight="bold" color="white">
-                      {status.count}
-                    </Text>
-                  </HStack>
-                ))}
-              </VStack>
+                    <Progress.Root
+                      value={mockSummary.overall_network_health}
+                      size="sm"
+                    >
+                      <Progress.Track bg="gray.600">
+                        <Progress.Range bg="blue.400" />
+                      </Progress.Track>
+                    </Progress.Root>
+                  </Box>
 
-              {/* Total Roads */}
-              <Box w="full" pt={2} borderTop="1px" borderColor="gray.600">
-                <HStack justify="space-between">
-                  <Text fontSize="xs" color="gray.300">
-                    إجمالي الطرق
-                  </Text>
-                  <Text fontSize="lg" fontWeight="bold" color="white">
-                    {mockSummary.total_roads}
-                  </Text>
-                </HStack>
-              </Box>
-            </VStack>
-          </Collapsible.Content>
-        </Collapsible.Root>
+                  {/* Status Distribution */}
+                  <VStack gap={2} w="full">
+                    {statusCards.map((status) => (
+                      <HStack
+                        key={status.title}
+                        justify="space-between"
+                        w="full"
+                      >
+                        <HStack>
+                          <Box color={status.color}>{status.icon}</Box>
+                          <Text fontSize="xs" color="gray.200">
+                            {status.title}
+                          </Text>
+                        </HStack>
+                        <Text fontSize="sm" fontWeight="bold" color="white">
+                          {status.count}
+                        </Text>
+                      </HStack>
+                    ))}
+                  </VStack>
+
+                  {/* Total Roads */}
+                  <Box w="full" pt={2} borderTop="1px" borderColor="gray.600">
+                    <HStack justify="space-between">
+                      <Text fontSize="xs" color="gray.300">
+                        إجمالي الطرق
+                      </Text>
+                      <Text fontSize="lg" fontWeight="bold" color="white">
+                        {mockSummary.total_roads}
+                      </Text>
+                    </HStack>
+                  </Box>
+                </VStack>
+              </Accordion.ItemBody>
+            </Accordion.ItemContent>
+          </Accordion.Item>
+        </Accordion.Root>
       </Card.Body>
     </Card.Root>
   )
@@ -262,14 +261,16 @@ function Maps() {
   const queryClient = useQueryClient()
 
   // Get traffic statistics for the sidebar - only when roads state is active and handle permissions
-  const { trafficStatistics, isLoadingHistoryRoads, HistoryRoadsError } = useHistoryRoads({
-    enabled: stateFilter === "roads",
-    refetchInterval: stateFilter === "roads" ? 30000 : undefined,
-  })
+  const { trafficStatistics, isLoadingHistoryRoads, HistoryRoadsError } =
+    useHistoryRoads({
+      enabled: stateFilter === "roads",
+      refetchInterval: stateFilter === "roads" ? 30000 : undefined,
+    })
 
   // Check if the error is due to permissions
-  const hasPermissionError = HistoryRoadsError?.message?.includes("Not enough permissions") || 
-                            HistoryRoadsError?.message?.includes("Not Found")
+  const hasPermissionError =
+    HistoryRoadsError?.message?.includes("Not enough permissions") ||
+    HistoryRoadsError?.message?.includes("Not Found")
 
   useEffect(() => {
     if (showChart && chartRef.current) {
@@ -326,7 +327,9 @@ function Maps() {
     <Flex w="100%" direction="column" gap={4}>
       {/* Header with RTL support */}
       <Flex justify="space-between" align="center" wrap="wrap" gap={4}>
-        <Heading size="lg" color="gray.100">خريطة مرور عمان</Heading>
+        <Heading size="lg" color="gray.100">
+          خريطة مرور عمان
+        </Heading>
         <Heading size="md" color="gray.300">
           النطاق الزمني: {ARABIC_TIME[timeFilter as keyof typeof ARABIC_TIME]}
         </Heading>
@@ -343,17 +346,24 @@ function Maps() {
               <RefreshCw size={16} />
             </IconButton>
           )}
-          <IconButton size="sm" variant="solid" colorScheme="blue" onClick={onOpen}>
+          <IconButton
+            size="sm"
+            variant="solid"
+            colorScheme="blue"
+            onClick={onOpen}
+          >
             <BarChart2 size={16} />
           </IconButton>
         </HStack>
       </Flex>
 
       {/* Critical Traffic Alerts - Show only when roads state is active and no permission errors */}
-      {stateFilter === "roads" && !hasPermissionError && <CriticalTrafficAlerts />}
+      {stateFilter === "roads" && !hasPermissionError && (
+        <CriticalTrafficAlerts />
+      )}
 
       <CustomDrawer isOpen={open} onClose={onClose} />
-      
+
       <Flex gap={4} id="map-container">
         {/* Enhanced Sidebar with better RTL support */}
         <Card.Root
@@ -405,14 +415,23 @@ function Maps() {
                       size="sm"
                       justifyContent="flex-start"
                       onClick={() => setStateFilter(item.state)}
-                      _hover={{ bg: stateFilter === item.state ? "blue.600" : "gray.600" }}
+                      _hover={{
+                        bg:
+                          stateFilter === item.state ? "blue.600" : "gray.600",
+                      }}
                     >
                       <HStack>
-                        <Box color={stateFilter === item.state ? "white" : "gray.400"}>
+                        <Box
+                          color={
+                            stateFilter === item.state ? "white" : "gray.400"
+                          }
+                        >
                           {item.icon}
                         </Box>
                         <Text
-                          color={stateFilter === item.state ? "white" : "gray.400"}
+                          color={
+                            stateFilter === item.state ? "white" : "gray.400"
+                          }
                         >
                           {item.title}
                         </Text>
@@ -433,9 +452,9 @@ function Maps() {
                       statistics={trafficStatistics}
                       isLoading={isLoadingHistoryRoads}
                     />
-                    <RoadStatusSummary 
-                      isLoading={isLoadingHistoryRoads} 
-                      hasError={!!hasPermissionError} 
+                    <RoadStatusSummary
+                      isLoading={isLoadingHistoryRoads}
+                      hasError={!!hasPermissionError}
                     />
                   </VStack>
                 ) : (

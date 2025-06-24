@@ -4,6 +4,14 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app/
 
+# Copy the DVLD.json file to the app directory
+COPY ./DVLD.json /app/DVLD.json
+
+# Copy the MSSQL driver to Container 
+COPY ./mssql_driver/ /opt/
+
+ENV MSSQL_DRIVER_PATH="$PATH:/opt/mssql-tools/bin"
+
 # Install uv
 # Ref: https://docs.astral.sh/uv/guides/integration/docker/#installing-uv
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /uvx /bin/

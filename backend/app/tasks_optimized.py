@@ -1,0 +1,260 @@
+# Optimized ANPR data processing using SQLModel engine
+import concurrent.futures
+import threading
+import uuid
+from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+
+from sqlmodel import Session, select
+
+# Import from existing modules
+from app.core.config import settings
+from app.core.db import engine
+from app.core.logger import app_logger
+from app.models.models import ANPRData
+
+# Optional import for pyodbc - gracefully handle missing ODBC driver
+try:
+    import pyodbc
+    PYODBC_AVAILABLE = True
+except ImportError:
+    PYODBC_AVAILABLE = False
+    pyodbc = None
+
+
+def update_anpr_data_optimized():
+    """
+    High-performance ANPR data update using SQLModel engine with multi-threading.
+    Optimized for large datasets with reduced memory usage and faster processing.
+    
+    Best Practices Applied:
+    1. SQLModel bulk operations with existing engine
+    2. Multi-threaded batch processing
+    3. Memory-efficient streaming
+    4. Optimized batch sizes
+    5. Comprehensive error handling and statistics
+    """
+    app_logger.info("🚀 Starting optimized ANPR data update from MSSQL")
+    
+    if not PYODBC_AVAILABLE:
+        app_logger.warning("❌ ANPR data update skipped: pyodbc not available (ODBC driver not installed)")
+        return
+    
+    # Configuration for optimization
+    FETCH_BATCH_SIZE = 2000  # Balanced batch for MSSQL reads
+    INSERT_BATCH_SIZE = 1000  # Optimal for SQLModel bulk inserts
+    MAX_WORKERS = 4  # Number of concurrent worker threads
+    
+    mssql_conn = None
+    stats = {
+        'total_fetched': 0,
+        'total_inserted': 0,
+        'batches_processed': 0,
+        'duplicates_skipped': 0,
+        'start_time': datetime.now()
+    }
+    
+    try:
+        # Connect to MSSQL database
+        connection_string = (
+            f'DRIVER={{ODBC Driver 17 for SQL Server}};'
+            f'SERVER={settings.MSSQL_SERVER};'
+            f'DATABASE={settings.MSSQL_DB};'
+            f'UID={settings.MSSQL_USER};'
+            f'PWD={settings.MSSQL_PASSWORD}'
+        )
+        
+        app_logger.info(f"Connecting to MSSQL server: {settings.MSSQL_SERVER}")
+        mssql_conn = pyodbc.connect(connection_string)
+        mssql_cursor = mssql_conn.cursor()
+        
+        # Get the latest read_id from PostgreSQL using existing engine
+        with Session(engine) as session:
+            latest_record = session.exec(
+                select(ANPRData)
+                .order_by(ANPRData.read_id.desc())
+                .limit(1)
+            ).first()
+            last_read_id = latest_record.read_id if latest_record else 0
+        
+        app_logger.info(f"Last processed ReadingID: {last_read_id}")
+        
+        # Query MSSQL for new records
+        mssql_query = """
+        SELECT ReadingID, Plate, Date, Time, CameraID
+        FROM [dbo].[Vw_ReadingData2]
+        WHERE ReadingID > ?
+        ORDER BY ReadingID ASC
+        """
+        
+        app_logger.info(f"Fetching MSSQL records with ReadingID > {last_read_id}")
+        mssql_cursor.execute(mssql_query, (last_read_id,))
+        
+        def process_batch_with_sqlmodel(batch_data):
+            """Process a batch using SQLModel engine with optimized bulk operations."""
+            if not batch_data:
+                return {'inserted': 0, 'skipped': 0}
+            
+            thread_id = threading.current_thread().ident
+            app_logger.debug(f"Thread {thread_id}: Processing batch of {len(batch_data)} records")
+            
+            # Transform MSSQL data to ANPRData objects
+            anpr_records = []
+            skipped_count = 0
+            
+            for row in batch_data:
+                reading_id, plate, date_part, time_part, camera_id = row
+                
+                # Process datetime
+                if date_part and time_part:
+                    created_at = datetime.combine(date_part, time_part)
+                elif date_part:
+                    created_at = datetime.combine(date_part, datetime.min.time())
+                else:
+                    created_at = datetime.now()
+                
+                # Handle null values
+                plate_number = plate.strip() if plate else ""
+                cam_number = camera_id if camera_id is not None else 0
+                updated_at = datetime.now()
+                
+                # Create ANPRData record
+                anpr_record = ANPRData(
+                    read_id=reading_id,
+                    cam_number=cam_number,
+                    plate_number=plate_number,
+                    created_at=created_at,
+                    updated_at=updated_at
+                )
+                anpr_records.append(anpr_record)
+            
+            # Use SQLModel engine for bulk insert with duplicate handling
+            inserted_count = 0
+            try:
+                with Session(engine) as session:
+                    # Check for existing read_ids in this batch to avoid duplicates
+                    read_ids = [record.read_id for record in anpr_records]
+                    existing_read_ids = set()
+                    
+                    if read_ids:
+                        existing_records = session.exec(
+                            select(ANPRData.read_id).where(ANPRData.read_id.in_(read_ids))
+                        ).all()
+                        existing_read_ids = set(existing_records)
+                    
+                    # Filter out duplicates
+                    new_records = [
+                        record for record in anpr_records 
+                        if record.read_id not in existing_read_ids
+                    ]
+                    skipped_count = len(anpr_records) - len(new_records)
+                    
+                    if new_records:
+                        # Bulk insert using add_all for efficiency
+                        session.add_all(new_records)
+                        session.commit()
+                        inserted_count = len(new_records)
+                        
+                        app_logger.debug(f"Thread {thread_id}: Successfully inserted {inserted_count} records, skipped {skipped_count} duplicates")
+                    else:
+                        app_logger.debug(f"Thread {thread_id}: No new records to insert (all {skipped_count} were duplicates)")
+                        
+            except Exception as e:
+                app_logger.error(f"Thread {thread_id}: Error inserting batch: {e}")
+                if 'session' in locals():
+                    session.rollback()
+                raise
+            
+            return {'inserted': inserted_count, 'skipped': skipped_count}
+        
+        # Stream processing with batching and threading
+        app_logger.info("🔄 Starting multi-threaded streaming data processing...")
+        
+        current_batch = []
+        
+        # Use ThreadPoolExecutor for concurrent processing
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix="ANPRWorker") as executor:
+            futures = []
+            
+            while True:
+                # Fetch records in batches from MSSQL
+                rows = mssql_cursor.fetchmany(FETCH_BATCH_SIZE)
+                if not rows:
+                    break
+                
+                stats['total_fetched'] += len(rows)
+                current_batch.extend(rows)
+                
+                # Process when we have enough records for a batch
+                while len(current_batch) >= INSERT_BATCH_SIZE:
+                    batch_to_process = current_batch[:INSERT_BATCH_SIZE]
+                    current_batch = current_batch[INSERT_BATCH_SIZE:]
+                    
+                    # Submit batch for processing
+                    future = executor.submit(process_batch_with_sqlmodel, batch_to_process)
+                    futures.append(future)
+                    stats['batches_processed'] += 1
+                    
+                    app_logger.info(f"📦 Submitted batch {stats['batches_processed']} for processing "
+                                  f"(fetched: {stats['total_fetched']:,})")
+                    
+                    # Manage concurrent futures to prevent memory buildup
+                    if len(futures) >= MAX_WORKERS * 2:
+                        # Wait for oldest future to complete
+                        oldest_future = futures.pop(0)
+                        try:
+                            result = oldest_future.result(timeout=180)  # 3 min timeout
+                            stats['total_inserted'] += result['inserted']
+                            stats['duplicates_skipped'] += result['skipped']
+                        except Exception as e:
+                            app_logger.error(f"❌ Batch processing failed: {e}")
+            
+            # Process remaining records
+            if current_batch:
+                future = executor.submit(process_batch_with_sqlmodel, current_batch)
+                futures.append(future)
+                stats['batches_processed'] += 1
+                app_logger.info(f"📦 Submitted final batch {stats['batches_processed']} for processing")
+            
+            # Wait for all futures to complete
+            app_logger.info("⏳ Waiting for all batch processing to complete...")
+            for i, future in enumerate(futures, 1):
+                try:
+                    result = future.result(timeout=180)  # 3 min timeout per batch
+                    stats['total_inserted'] += result['inserted']
+                    stats['duplicates_skipped'] += result['skipped']
+                    app_logger.debug(f"✅ Batch {i}/{len(futures)} completed: {result['inserted']} inserted, {result['skipped']} skipped")
+                except Exception as e:
+                    app_logger.error(f"❌ Batch {i} processing failed: {e}")
+        
+        # Final statistics
+        duration = datetime.now() - stats['start_time']
+        records_per_second = stats['total_inserted'] / duration.total_seconds() if duration.total_seconds() > 0 else 0
+        
+        app_logger.info(f"✅ Optimized ANPR data update completed successfully!")
+        app_logger.info(f"📊 Performance Statistics:")
+        app_logger.info(f"  • Total records fetched: {stats['total_fetched']:,}")
+        app_logger.info(f"  • Total records inserted: {stats['total_inserted']:,}")
+        app_logger.info(f"  • Duplicates skipped: {stats['duplicates_skipped']:,}")
+        app_logger.info(f"  • Batches processed: {stats['batches_processed']}")
+        app_logger.info(f"  • Processing time: {duration}")
+        app_logger.info(f"  • Insertion rate: {records_per_second:.1f} records/second")
+        app_logger.info(f"  • Batch size: {INSERT_BATCH_SIZE:,} records per batch")
+        app_logger.info(f"  • Worker threads: {MAX_WORKERS}")
+        
+    except Exception as e:
+        error_message = str(e)
+        if PYODBC_AVAILABLE and 'pyodbc' in error_message.lower():
+            app_logger.error(f"❌ MSSQL connection error: {error_message}")
+        else:
+            app_logger.error(f"❌ Error in optimized ANPR data update: {error_message}")
+        
+        # Log partial statistics if available
+        if stats['total_fetched'] > 0:
+            app_logger.info(f"📊 Partial completion: {stats['total_inserted']:,} of {stats['total_fetched']:,} records processed")
+    
+    finally:
+        # Clean up connections
+        if mssql_conn:
+            mssql_conn.close()
+            app_logger.debug("MSSQL connection closed")

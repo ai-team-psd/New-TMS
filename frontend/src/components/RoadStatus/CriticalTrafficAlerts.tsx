@@ -1,9 +1,9 @@
 import {
+  Accordion,
   Badge,
   Box,
   Button,
   Card,
-  Collapsible,
   Flex,
   HStack,
   IconButton,
@@ -12,16 +12,17 @@ import {
 } from "@chakra-ui/react"
 import {
   AlertTriangle,
-  ChevronDown,
-  ChevronUp,
   Clock,
   MapPin,
   RefreshCw,
 } from "lucide-react"
-import { useState } from "react"
+import { useMemo } from "react"
 
+import { type HistoryRoadsPublic, RoadStatusService } from "@/client"
 import { RTLBox } from "@/components/ui/rtl-box"
+import useCustomToast from "@/hooks/useCustomToast"
 import { useRTL } from "@/hooks/useRTL"
+import { useQuery } from "@tanstack/react-query"
 
 interface CriticalAlert {
   road_id: string
@@ -43,6 +44,42 @@ interface CriticalAlertsResponse {
   detection_time: string
 }
 
+// Extract delay percentage from traffic_conditions string
+const extractDelayPercentage = (trafficConditions: string): number => {
+  try {
+    if (trafficConditions.includes("Delay: ") && trafficConditions.includes("%")) {
+      const start = trafficConditions.indexOf("Delay: ") + 7
+      const end = trafficConditions.indexOf("%", start)
+      const delayStr = trafficConditions.substring(start, end)
+      return Number.parseFloat(delayStr)
+    }
+  } catch (error) {
+    console.warn("Error extracting delay percentage:", error)
+  }
+  return 0.0
+}
+
+// Extract traffic level from traffic_conditions string
+const extractTrafficLevel = (trafficConditions: string): string => {
+  try {
+    if (trafficConditions.includes("Traffic Level: ")) {
+      const start = trafficConditions.indexOf("Traffic Level: ") + 15
+      let end = trafficConditions.indexOf(" ", start)
+      if (end === -1) {
+        end = trafficConditions.indexOf("(", start)
+      }
+      if (end === -1) {
+        end = trafficConditions.length
+      }
+      const level = trafficConditions.substring(start, end).trim()
+      return level.replace("TrafficLevel.", "")
+    }
+  } catch (error) {
+    console.warn("Error extracting traffic level:", error)
+  }
+  return "UNKNOWN"
+}
+
 const getSeverityColor = (delayPercentage: number) => {
   if (delayPercentage >= 80) return "red"
   if (delayPercentage >= 60) return "orange"
@@ -58,67 +95,115 @@ const getSeverityText = (delayPercentage: number) => {
 }
 
 export default function CriticalTrafficAlerts() {
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [delayThreshold] = useState(50.0)
+  const delayThreshold = 40.0 // Critical threshold for alerts
   const { getTextAlign } = useRTL()
+  const { showErrorToast } = useCustomToast()
 
-  // TODO: Implement this API endpoint in the backend
-  // const { data: alertsData, isLoading, refetch } = useQuery({
-  //   queryKey: ["critical-traffic-alerts", delayThreshold],
-  //   queryFn: () => RoadsService.getCriticalRoadAlerts({ delayThreshold }),
-  //   refetchInterval: 1 * 60 * 1000, // Check for alerts every minute
-  //   refetchIntervalInBackground: true,
-  // })
+  // Fetch road status summary for critical alerts
+  const { data: roadStatusData, isLoading: isLoadingRoadStatus, error: roadStatusError, refetch: refetchRoadStatus } = useQuery({
+    queryKey: ["roadStatus", "summary"],
+    queryFn: () => RoadStatusService.getRoadsStatusSummary(),
+    refetchInterval: 60000, // Check for alerts every minute
+    refetchIntervalInBackground: true,
+    retry: (failureCount, error) => {
+      if (error?.message?.includes("Not enough permissions") || 
+          error?.message?.includes("Not Found") ||
+          error?.message?.includes("Unauthorized") ||
+          error?.message?.includes("Forbidden")) {
+        return false
+      }
+      return failureCount < 3
+    },
+  })
 
-  // Mock data for development - remove when API is implemented
-  const mockAlertsData: CriticalAlertsResponse = {
-    alerts: [
-      {
-        road_id: "1",
-        road_name: "شارع الملك فهد",
-        delay_percentage: 85.2,
-        traffic_level: "SEVERE",
-        detection_time: new Date().toISOString(),
-        duration_in_traffic: "45 دقيقة",
-        location: {
-          start: "تقاطع العليا",
-          end: "تقاطع الأولى",
-        },
-      },
-      {
-        road_id: "2",
-        road_name: "طريق الأمير محمد بن سلمان",
-        delay_percentage: 72.1,
-        traffic_level: "HEAVY",
-        detection_time: new Date().toISOString(),
-        duration_in_traffic: "38 دقيقة",
-        location: {
-          start: "حي الياسمين",
-          end: "حي النرجس",
-        },
-      },
-      {
-        road_id: "3",
-        road_name: "شارع التحلية",
-        delay_percentage: 64.8,
-        traffic_level: "HEAVY",
-        detection_time: new Date().toISOString(),
-        duration_in_traffic: "28 دقيقة",
-        location: {
-          start: "شارع العليا",
-          end: "شارع الأمير سلطان",
-        },
-      },
-    ],
-    total_count: 3,
-    threshold_used: delayThreshold,
-    detection_time: new Date().toISOString(),
+  // Fallback to history roads if road status fails
+  const { data: historyRoadsData, isLoading: isLoadingHistoryRoads, error: historyRoadsError, refetch: refetchHistoryRoads } = useQuery({
+    queryKey: ["historyRoads", "critical-alerts"],
+    queryFn: () => import("@/client").then(({ HistoryRoadsService }) => HistoryRoadsService.readHistoryRoads({ limit: 100 })),
+    enabled: !roadStatusData && !!roadStatusError,
+    refetchInterval: 60000,
+    refetchIntervalInBackground: true,
+    retry: (failureCount, error) => {
+      if (error?.message?.includes("Not enough permissions") || 
+          error?.message?.includes("Not Found") ||
+          error?.message?.includes("Unauthorized") ||
+          error?.message?.includes("Forbidden")) {
+        return false
+      }
+      return failureCount < 3
+    },
+  })
+
+  // Process real data to generate critical alerts
+  const alertsData = useMemo((): CriticalAlertsResponse => {
+    let alerts: CriticalAlert[] = []
+
+    // Use road status summary if available (preferred)
+    if (roadStatusData?.worst_roads) {
+      alerts = roadStatusData.worst_roads
+        .filter((road: any) => road.avg_delay_percentage >= delayThreshold)
+        .map((road: any, index: number) => ({
+          road_id: road.road_id || `road-${index}`,
+          road_name: road.road_name,
+          delay_percentage: road.avg_delay_percentage,
+          traffic_level: road.avg_delay_percentage >= 80 ? "SEVERE" : 
+                        road.avg_delay_percentage >= 60 ? "HEAVY" : "MODERATE",
+          detection_time: roadStatusData.last_updated || new Date().toISOString(),
+          duration_in_traffic: `${Math.round(road.avg_delay_percentage * 0.5)} دقيقة`, // Estimate
+          location: {
+            start: road.start_location || "بداية الطريق",
+            end: road.end_location || "نهاية الطريق",
+          },
+        }))
+    }
+    // Fallback to history roads data
+    else if (historyRoadsData?.data) {
+      alerts = historyRoadsData.data
+        .map((road: HistoryRoadsPublic, index: number) => {
+          const delayPercentage = extractDelayPercentage(road.traffic_conditions || "")
+          const trafficLevel = extractTrafficLevel(road.traffic_conditions || "")
+          
+          return {
+            road_id: `history-road-${index}`,
+            road_name: road.road_name,
+            delay_percentage: delayPercentage,
+            traffic_level: trafficLevel,
+            detection_time: new Date().toISOString(),
+            duration_in_traffic: road.duration_in_traffic || "غير محدد",
+            location: {
+              start: road.start_location,
+              end: road.end_location,
+            },
+          }
+        })
+        .filter(alert => alert.delay_percentage >= delayThreshold)
+        .sort((a, b) => b.delay_percentage - a.delay_percentage)
+        .slice(0, 10) // Limit to top 10 most critical
+    }
+
+    return {
+      alerts,
+      total_count: alerts.length,
+      threshold_used: delayThreshold,
+      detection_time: new Date().toISOString(),
+    }
+  }, [roadStatusData, historyRoadsData, delayThreshold])
+
+  const alerts = alertsData.alerts
+  const isLoading = isLoadingRoadStatus || isLoadingHistoryRoads
+  const hasError = !!(roadStatusError && historyRoadsError)
+
+  const handleRefresh = async () => {
+    try {
+      if (roadStatusData) {
+        await refetchRoadStatus()
+      } else {
+        await refetchHistoryRoads()
+      }
+    } catch (error) {
+      showErrorToast("فشل في تحديث بيانات التنبيهات")
+    }
   }
-
-  // Use mock data for now
-  const isLoading = false
-  const alertsData = mockAlertsData
-  const alerts = alertsData?.alerts || []
 
   const criticalCount = alerts.filter((a) => a.delay_percentage >= 80).length
   const highCount = alerts.filter(
@@ -155,6 +240,48 @@ export default function CriticalTrafficAlerts() {
                   </Text>
                 </VStack>
               </HStack>
+            </HStack>
+          </RTLBox>
+        </Card.Body>
+      </Card.Root>
+    )
+  }
+
+  if (hasError) {
+    return (
+      <Card.Root borderColor="red.300" bg="red.50">
+        <Card.Body>
+          <RTLBox>
+            <HStack justify="space-between">
+              <HStack>
+                <Box color="red.600">
+                  <AlertTriangle size={20} />
+                </Box>
+                <VStack align="start" gap={1}>
+                  <Text
+                    fontWeight="semibold"
+                    color="red.800"
+                    textAlign={getTextAlign()}
+                  >
+                    التنبيهات المرورية الحرجة
+                  </Text>
+                  <Text
+                    fontSize="sm"
+                    color="red.600"
+                    textAlign={getTextAlign()}
+                  >
+                    خطأ في تحميل بيانات التنبيهات - يتطلب صلاحيات إدارية
+                  </Text>
+                </VStack>
+              </HStack>
+              <IconButton
+                variant="ghost"
+                size="sm"
+                onClick={handleRefresh}
+                color="red.600"
+              >
+                <RefreshCw size={16} />
+              </IconButton>
             </HStack>
           </RTLBox>
         </Card.Body>
@@ -212,110 +339,95 @@ export default function CriticalTrafficAlerts() {
       <Card.Body>
         <RTLBox>
           <VStack gap={3} align="stretch">
-            {/* Header */}
-            <Button
-              variant="ghost"
-              size="sm"
-              w="full"
-              justifyContent="space-between"
-              onClick={() => setIsExpanded(!isExpanded)}
-              _hover={{ bg: "transparent" }}
-              p={0}
-            >
-              <HStack>
-                <Box
-                  color={
-                    criticalCount > 0
-                      ? "red.600"
-                      : highCount > 0
-                        ? "orange.600"
-                        : "yellow.600"
-                  }
-                >
-                  <AlertTriangle size={20} />
-                </Box>
-                <VStack align="start" gap={1}>
-                  <Text
-                    fontWeight="semibold"
-                    color={
-                      criticalCount > 0
-                        ? "red.800"
-                        : highCount > 0
-                          ? "orange.800"
-                          : "yellow.800"
-                    }
-                    textAlign={getTextAlign()}
-                  >
-                    التنبيهات المرورية الحرجة
-                  </Text>
-                  <HStack gap={2}>
-                    {criticalCount > 0 && (
-                      <Badge colorScheme="red" size="sm">
-                        {criticalCount} حرج
-                      </Badge>
-                    )}
-                    {highCount > 0 && (
-                      <Badge colorScheme="orange" size="sm">
-                        {highCount} عالي
-                      </Badge>
-                    )}
-                    {moderateCount > 0 && (
-                      <Badge colorScheme="yellow" size="sm">
-                        {moderateCount} متوسط
-                      </Badge>
-                    )}
+            <Accordion.Root defaultValue={["critical-alerts"]} multiple>
+              <Accordion.Item value="critical-alerts">
+                <Accordion.ItemTrigger>
+                  <HStack>
+                    <Box
+                      color={
+                        criticalCount > 0
+                          ? "red.600"
+                          : highCount > 0
+                            ? "orange.600"
+                            : "yellow.600"
+                      }
+                    >
+                      <AlertTriangle size={20} />
+                    </Box>
+                    <VStack align="start" gap={1}>
+                      <Text
+                        fontWeight="semibold"
+                        color={
+                          criticalCount > 0
+                            ? "red.800"
+                            : highCount > 0
+                              ? "orange.800"
+                              : "yellow.800"
+                        }
+                        textAlign={getTextAlign()}
+                      >
+                        التنبيهات المرورية الحرجة
+                      </Text>
+                      <HStack gap={2}>
+                        {criticalCount > 0 && (
+                          <Badge colorScheme="red" size="sm">
+                            {criticalCount} حرج
+                          </Badge>
+                        )}
+                        {highCount > 0 && (
+                          <Badge colorScheme="orange" size="sm">
+                            {highCount} عالي
+                          </Badge>
+                        )}
+                        {moderateCount > 0 && (
+                          <Badge colorScheme="yellow" size="sm">
+                            {moderateCount} متوسط
+                          </Badge>
+                        )}
+                      </HStack>
+                    </VStack>
                   </HStack>
-                </VStack>
-              </HStack>
-
-              <HStack>
-                <IconButton
-                  variant="ghost"
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    // TODO: Implement refresh when API is available
-                    // refetch()
-                  }}
-                >
-                  <RefreshCw size={16} />
-                </IconButton>
-                {isExpanded ? (
-                  <ChevronUp size={16} />
-                ) : (
-                  <ChevronDown size={16} />
-                )}
-              </HStack>
-            </Button>
-
-            {/* Expanded Content */}
-            <Collapsible.Root open={isExpanded}>
-              <Collapsible.Content>
+                  <HStack>
+                    <IconButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleRefresh()
+                      }}
+                    >
+                      <RefreshCw size={16} />
+                    </IconButton>
+                    <Accordion.ItemIndicator />
+                  </HStack>
+                </Accordion.ItemTrigger>
+                <Accordion.ItemContent>
+                  <Accordion.ItemBody>
                 <VStack gap={3} align="stretch">
-                  {/* Summary Stats */}
-                  <Flex justify="space-between" wrap="wrap" gap={2}>
-                    <Text
-                      fontSize="xs"
-                      color="gray.600"
-                      textAlign={getTextAlign()}
-                    >
-                      إجمالي التنبيهات: {alerts.length}
-                    </Text>
-                    <Text
-                      fontSize="xs"
-                      color="gray.600"
-                      textAlign={getTextAlign()}
-                    >
-                      عتبة التأخير: {delayThreshold}%
-                    </Text>
-                    <Text
-                      fontSize="xs"
-                      color="gray.600"
-                      textAlign={getTextAlign()}
-                    >
-                      آخر تحديث: {new Date().toLocaleTimeString("ar-EG")}
-                    </Text>
-                  </Flex>
+                    {/* Summary Stats */}
+                    <Flex justify="space-between" wrap="wrap" gap={2}>
+                      <Text
+                        fontSize="xs"
+                        color="gray.600"
+                        textAlign={getTextAlign()}
+                      >
+                        إجمالي التنبيهات: {alerts.length}
+                      </Text>
+                      <Text
+                        fontSize="xs"
+                        color="gray.600"
+                        textAlign={getTextAlign()}
+                      >
+                        عتبة التأخير: {delayThreshold}%
+                      </Text>
+                      <Text
+                        fontSize="xs"
+                        color="gray.600"
+                        textAlign={getTextAlign()}
+                      >
+                        آخر تحديث: {new Date(alertsData.detection_time).toLocaleTimeString("ar-EG")}
+                      </Text>
+                    </Flex>
 
                   {/* Alerts List */}
                   <VStack gap={2} align="stretch">
@@ -425,8 +537,10 @@ export default function CriticalTrafficAlerts() {
                     </Button>
                   </Flex>
                 </VStack>
-              </Collapsible.Content>
-            </Collapsible.Root>
+                  </Accordion.ItemBody>
+                </Accordion.ItemContent>
+              </Accordion.Item>
+            </Accordion.Root>
           </VStack>
         </RTLBox>
       </Card.Body>

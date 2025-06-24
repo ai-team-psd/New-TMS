@@ -39,7 +39,7 @@ npm install                          # Install dependencies
 npm run dev                          # Development server on :5173
 
 # Code quality and build
-npm run lint                         # Biome linting and formatting
+biome check --apply-unsafe --no-errors-on-unmatched --files-ignore-unknown=true ./  # Biome linting and formatting
 npm run build                        # Production build
 npm run generate-client              # Generate API client from OpenAPI
 ```
@@ -66,6 +66,33 @@ cd frontend && npx playwright test  # All E2E tests
 cd frontend && npx playwright test --headed            # Headed mode
 cd frontend && npx playwright test --debug             # Debug mode
 ```
+
+## Recent Component Improvements
+
+### CriticalTrafficAlerts Component Migration (2025-06-22)
+
+**Issue Fixed**: JSX syntax error in CriticalTrafficAlerts component
+- **Error**: `[plugin:vite:react-swc] × Unexpected token 'Card'. Expected jsx identifier`
+- **Root Cause**: Missing closing `</VStack>` tag in the accordion structure
+- **Fix Applied**: Added proper closing tag for VStack container at line 539
+
+**Component Enhancements Made**:
+1. **Real Backend Integration**: 
+   - Replaced mock data with `RoadStatusService.getRoadsStatusSummary()`
+   - Added fallback to `HistoryRoadsService.readHistoryRoads()`
+   - Implemented smart delay percentage extraction from traffic conditions
+
+2. **Chakra UI v3 Accordion Migration**:
+   - Migrated from deprecated `Collapsible` to new `Accordion` component
+   - Used compositional pattern: `Accordion.Root` → `Accordion.Item` → `Accordion.ItemTrigger/ItemContent`
+   - Removed manual state management for expand/collapse
+
+3. **Critical Traffic Logic**:
+   - Dynamic threshold-based alerts (40% delay threshold)
+   - Color-coded severity levels: Critical (≥80%), High (60-79%), Moderate (40-59%)
+   - Real-time refresh every 60 seconds with manual refresh capability
+
+**File Modified**: `src/components/RoadStatus/CriticalTrafficAlerts.tsx`
 
 ## Architecture Overview
 

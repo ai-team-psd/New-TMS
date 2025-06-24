@@ -22,9 +22,30 @@ from app.models.models import (
 )
 from app.request_api import GoogleRoutesAPIv2
 
+# Import optimized ANPR function
+try:
+    from app.tasks_optimized import update_anpr_data_optimized
+    OPTIMIZED_AVAILABLE = True
+except ImportError:
+    OPTIMIZED_AVAILABLE = False
+    app_logger.warning("Optimized ANPR function not available, using standard implementation")
+
 # Time constraints for road updates
 START_HOUR = 8  # 8:00 AM
 END_HOUR = 20    # 8:00 PM
+
+
+def update_anpr_data_best_available():
+    """
+    Update ANPR data using the best available method.
+    Automatically chooses between optimized multi-threaded version or standard version.
+    """
+    if OPTIMIZED_AVAILABLE:
+        app_logger.info("🚀 Using optimized multi-threaded ANPR data update")
+        return update_anpr_data_optimized()
+    else:
+        app_logger.info("📋 Using standard ANPR data update")
+        return update_anpr_data()
 
 
 
@@ -171,6 +192,7 @@ def update_anpr_data():
         if pg_session:
             pg_session.close()
             app_logger.debug("PostgreSQL session closed")
+
 
 
 def monitor_all_roads_traffic():
