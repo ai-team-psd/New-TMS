@@ -9,7 +9,7 @@ COPY ./DVLD.json /app/DVLD.json
 
 # Copy the MSSQL driver to Container 
 COPY ./mssql_driver/ /opt/
-
+COPY ./mssql_driver/libodbc.so.2 /lib/x86_64-linux-gnu/
 ENV MSSQL_DRIVER_PATH="$PATH:/opt/mssql-tools/bin"
 
 # Install uv
