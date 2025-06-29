@@ -54,7 +54,7 @@ def update_anpr_data_best_available():
 def update_anpr_data():
     """
     Fetch latest ANPR data from MSSQL database and insert into PostgreSQL.
-    Checks for existing records by ReadingID to avoid duplicates.
+    Uses optimized bulk duplicate checking to avoid N+1 query problems.
     
     MSSQL Schema:
     - ReadingID (bigint, not null) - Primary key
@@ -63,7 +63,8 @@ def update_anpr_data():
     - Time (time(7), null) - Time of reading
     - CameraID (int, null) - Camera identifier
     """
-    app_logger.info("Starting ANPR data update from MSSQL")
+    start_time = datetime.now()
+    app_logger.info("Starting optimized ANPR data update from MSSQL")
     
     if not PYODBC_AVAILABLE:
         app_logger.warning("❌ ANPR data update skipped: pyodbc not available (ODBC driver not installed)")
@@ -112,35 +113,48 @@ def update_anpr_data():
         app_logger.info(f"Fetching MSSQL records with ReadingID > {last_read_id}")
         mssql_cursor.execute(mssql_query, (last_read_id,))
         
-        new_records = []
-        records_count = 0
-        batch_size = 100
+        # Optimized batch processing with bulk duplicate checking
+        fetch_batch_size = 500  # Increased from 100 for better performance
+        insert_batch_size = 200  # Optimal for bulk inserts
+        total_fetched = 0
+        total_inserted = 0
+        total_skipped = 0
         
         while True:
-            # Fetch records in batches
-            rows = mssql_cursor.fetchmany(batch_size)
+            # Fetch records in larger batches from MSSQL
+            rows = mssql_cursor.fetchmany(fetch_batch_size)
             if not rows:
                 break
-                
+            
+            total_fetched += len(rows)
+            app_logger.info(f"Fetched {len(rows)} records from MSSQL (total: {total_fetched})")
+            
+            # Extract all read_ids from this batch for bulk duplicate check
+            batch_read_ids = [row[0] for row in rows]  # ReadingID is first column
+            
+            # Bulk check for existing records in PostgreSQL
+            existing_read_ids = set()
+            if batch_read_ids:
+                existing_records = pg_session.exec(
+                    select(ANPRData.read_id).where(ANPRData.read_id.in_(batch_read_ids))
+                ).all()
+                existing_read_ids = set(existing_records)
+            
+            # Process rows and filter out duplicates
+            new_records = []
             for row in rows:
                 reading_id, plate, date_part, time_part, camera_id = row
                 
-                # Check if this ReadingID already exists in PostgreSQL (extra safety check)
-                existing_record = pg_session.exec(
-                    select(ANPRData).where(ANPRData.read_id == reading_id)
-                ).first()
-                
-                if existing_record:
-                    app_logger.debug(f"Record with ReadingID {reading_id} already exists, skipping")
+                # Skip if already exists (bulk check result)
+                if reading_id in existing_read_ids:
+                    total_skipped += 1
                     continue
                 
                 # Combine date and time into datetime if both are available
                 created_at = datetime.now()  # Default fallback
                 if date_part and time_part:
-                    # Combine date and time into a single datetime
                     created_at = datetime.combine(date_part, time_part)
                 elif date_part:
-                    # Use date with midnight time
                     created_at = datetime.combine(date_part, datetime.min.time())
                 
                 # Handle null values with defaults
@@ -157,22 +171,31 @@ def update_anpr_data():
                 )
                 
                 new_records.append(anpr_record)
-                records_count += 1
                 
-                # Insert in batches to avoid memory issues
-                if len(new_records) >= batch_size:
+                # Insert in smaller batches to balance memory and performance
+                if len(new_records) >= insert_batch_size:
                     pg_session.add_all(new_records)
                     pg_session.commit()
-                    app_logger.info(f"Inserted batch of {len(new_records)} records")
+                    total_inserted += len(new_records)
+                    app_logger.info(f"Inserted batch of {len(new_records)} records (total: {total_inserted})")
                     new_records = []
+            
+            # Insert remaining records from this fetch batch
+            if new_records:
+                pg_session.add_all(new_records)
+                pg_session.commit()
+                total_inserted += len(new_records)
+                app_logger.info(f"Inserted final batch of {len(new_records)} records (total: {total_inserted})")
         
-        # Insert remaining records
-        if new_records:
-            pg_session.add_all(new_records)
-            pg_session.commit()
-            app_logger.info(f"Inserted final batch of {len(new_records)} records")
-        
-        app_logger.info(f"✅ ANPR data update completed successfully. Total new records: {records_count}")
+        # Calculate execution time and log performance metrics
+        execution_time = datetime.now() - start_time
+        app_logger.info(f"✅ ANPR data update completed successfully!")
+        app_logger.info(f"📊 Performance metrics:")
+        app_logger.info(f"   • Total fetched: {total_fetched} records")
+        app_logger.info(f"   • Total inserted: {total_inserted} records")
+        app_logger.info(f"   • Total skipped (duplicates): {total_skipped} records")
+        app_logger.info(f"   • Execution time: {execution_time.total_seconds():.2f} seconds")
+        app_logger.info(f"   • Processing rate: {total_fetched / execution_time.total_seconds():.1f} records/second")
         
     except Exception as e:
         # Handle both pyodbc errors and general exceptions

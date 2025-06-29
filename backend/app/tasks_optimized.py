@@ -40,10 +40,10 @@ def update_anpr_data_optimized():
         app_logger.warning("❌ ANPR data update skipped: pyodbc not available (ODBC driver not installed)")
         return
     
-    # Configuration for optimization
-    FETCH_BATCH_SIZE = 2000  # Balanced batch for MSSQL reads
-    INSERT_BATCH_SIZE = 1000  # Optimal for SQLModel bulk inserts
-    MAX_WORKERS = 4  # Number of concurrent worker threads
+    # Configuration optimized for 20-core Xeon Silver 4210 CPU
+    FETCH_BATCH_SIZE = 3000  # Increased for powerful hardware
+    INSERT_BATCH_SIZE = 1500  # Increased for better bulk insert performance
+    MAX_WORKERS = 8  # Increased to better utilize 20-core CPU (conservative)
     
     mssql_conn = None
     stats = {
