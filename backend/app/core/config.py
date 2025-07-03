@@ -83,7 +83,9 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     EMAILS_FROM_EMAIL: EmailStr | None = None
     EMAILS_FROM_NAME: EmailStr | None = None
-
+    # Enable ANPR DATA COLLECTION
+    ANPR_DATA_COLLECTION: bool = False
+    
     @model_validator(mode="after")
     def _set_default_emails_from(self) -> Self:
         if not self.EMAILS_FROM_NAME:
@@ -133,6 +135,7 @@ class Settings(BaseSettings):
         self._check_default_secret("MSSQL_DB", self.MSSQL_DB)
         self._check_default_secret("MSSQL_USER", self.MSSQL_USER)
         self._check_default_secret("MSSQL_PASSWORD", self.MSSQL_PASSWORD)
+        self._check_default_secret("ANPR_DATA_COLLECTION", self.ANPR_DATA_COLLECTION)
         return self
 
 
