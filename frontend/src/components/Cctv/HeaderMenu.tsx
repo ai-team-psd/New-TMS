@@ -32,6 +32,8 @@ export const HeaderMenu = ({ setPositionFilter }: HeaderMenuProps) => {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
+            role="img"
+            aria-label="القائمة المنسدلة"
           >
             <polyline points="6 9 12 15 18 9" />
           </svg>

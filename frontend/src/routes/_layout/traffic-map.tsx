@@ -29,8 +29,6 @@ import {
   AlertTriangle,
   BarChart2,
   CheckCircle,
-  ChevronDown,
-  ChevronUp,
   Clock,
   CloudRain,
   Construction,
@@ -276,7 +274,7 @@ function Maps() {
     if (showChart && chartRef.current) {
       chartRef.current.scrollIntoView({ behavior: "smooth" })
     }
-  }, [camNumber, showChart])
+  }, [showChart])
 
   useEffect(() => {
     try {

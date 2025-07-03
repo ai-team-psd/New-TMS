@@ -35,7 +35,7 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
   useEffect(() => {
     // Invalidate and refetch when camNumber changes
     queryClient.invalidateQueries({ queryKey: ["cameraByCount"] })
-  }, [camNumber, queryClient])
+  }, [queryClient])
 
   // Get labels based on timeType
   const getLabels = () => {

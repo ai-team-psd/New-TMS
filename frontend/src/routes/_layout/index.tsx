@@ -6,7 +6,6 @@ import {
   useANPRHourly,
   useANPRMinutely,
 } from "@/hooks/useANPRTimeline"
-import useAuth from "@/hooks/useAuth"
 import { useDashboardData } from "@/hooks/useDashboard"
 import {
   Badge,
@@ -32,7 +31,6 @@ export const Route = createFileRoute("/_layout/")({
 })
 
 function Dashboard() {
-  const {} = useAuth()
   const { stats, loading, error } = useDashboardData()
 
   const {

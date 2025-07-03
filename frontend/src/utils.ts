@@ -167,7 +167,7 @@ export function getTrafficSummary(
   }
 
   let totalDelay = 0
-  roads.forEach((road) => {
+  for (const road of roads) {
     const level = getTrafficLevel(road.duration_in_traffic, road.duration)
     levelCounts[level.level]++
 
@@ -179,7 +179,7 @@ export function getTrafficSummary(
     const delay =
       extractNumber(road.duration_in_traffic) - extractNumber(road.duration)
     totalDelay += Math.max(0, delay)
-  })
+  }
 
   return {
     totalRoads: roads.length,

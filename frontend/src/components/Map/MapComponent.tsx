@@ -501,6 +501,7 @@ const MapComponent = ({
                     {onRoadClick && road.id && (
                       <div style={{ marginTop: "8px", direction: "rtl" }}>
                         <button
+                          type="button"
                           onClick={() => onRoadClick(road.id!, road.road_name)}
                           style={{
                             backgroundColor: "#3182ce",

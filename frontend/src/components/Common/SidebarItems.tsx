@@ -13,14 +13,14 @@ import {
   FileText,
   Home,
   Leaf,
-  Map,
+  Map as MapIcon,
   Settings,
 } from "lucide-react"
 import { FiUsers } from "react-icons/fi"
 
 const items = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
-  { icon: Map, title: "خريطة المرور", path: "/traffic-map" },
+  { icon: MapIcon, title: "خريطة المرور", path: "/traffic-map" },
   { icon: Activity, title: "حالة الطرق", path: "/road-status" },
   { icon: Camera, title: "الكاميرات", path: "/ai-cctv" },
   { icon: Car, title: "نظام قراءة اللوحات", path: "/anpr" },

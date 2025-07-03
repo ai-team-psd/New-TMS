@@ -1,5 +1,4 @@
 import {
-  type HistoryRoadsPublic,
   HistoryRoadsService,
   RoadStatusService,
   type RoadStatusSummary,
@@ -247,7 +246,7 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
       free: 0,
     }
 
-    roads.forEach((road: HistoryRoadsPublic) => {
+    for (const road of roads) {
       // Use proper traffic conditions parsing instead of naive duration calculation
       let delay: number
       let trafficLevel: string
@@ -321,7 +320,7 @@ export const useHistoryRoads = (options?: UseHistoryRoadsOptions) => {
           traffic_level: trafficLevel,
         })
       }
-    })
+    }
 
     // Sort worst roads by delay and take top 5
     worstRoads.sort((a, b) => b.delay - a.delay)

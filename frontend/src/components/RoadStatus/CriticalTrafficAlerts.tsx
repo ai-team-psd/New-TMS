@@ -10,12 +10,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import {
-  AlertTriangle,
-  Clock,
-  MapPin,
-  RefreshCw,
-} from "lucide-react"
+import { AlertTriangle, Clock, MapPin, RefreshCw } from "lucide-react"
 import { useMemo } from "react"
 
 import { type HistoryRoadsPublic, RoadStatusService } from "@/client"
@@ -47,7 +42,10 @@ interface CriticalAlertsResponse {
 // Extract delay percentage from traffic_conditions string
 const extractDelayPercentage = (trafficConditions: string): number => {
   try {
-    if (trafficConditions.includes("Delay: ") && trafficConditions.includes("%")) {
+    if (
+      trafficConditions.includes("Delay: ") &&
+      trafficConditions.includes("%")
+    ) {
       const start = trafficConditions.indexOf("Delay: ") + 7
       const end = trafficConditions.indexOf("%", start)
       const delayStr = trafficConditions.substring(start, end)
@@ -100,16 +98,23 @@ export default function CriticalTrafficAlerts() {
   const { showErrorToast } = useCustomToast()
 
   // Fetch road status summary for critical alerts
-  const { data: roadStatusData, isLoading: isLoadingRoadStatus, error: roadStatusError, refetch: refetchRoadStatus } = useQuery({
+  const {
+    data: roadStatusData,
+    isLoading: isLoadingRoadStatus,
+    error: roadStatusError,
+    refetch: refetchRoadStatus,
+  } = useQuery({
     queryKey: ["roadStatus", "summary"],
     queryFn: () => RoadStatusService.getRoadsStatusSummary(),
     refetchInterval: 60000, // Check for alerts every minute
     refetchIntervalInBackground: true,
     retry: (failureCount, error) => {
-      if (error?.message?.includes("Not enough permissions") || 
-          error?.message?.includes("Not Found") ||
-          error?.message?.includes("Unauthorized") ||
-          error?.message?.includes("Forbidden")) {
+      if (
+        error?.message?.includes("Not enough permissions") ||
+        error?.message?.includes("Not Found") ||
+        error?.message?.includes("Unauthorized") ||
+        error?.message?.includes("Forbidden")
+      ) {
         return false
       }
       return failureCount < 3
@@ -117,17 +122,27 @@ export default function CriticalTrafficAlerts() {
   })
 
   // Fallback to history roads if road status fails
-  const { data: historyRoadsData, isLoading: isLoadingHistoryRoads, error: historyRoadsError, refetch: refetchHistoryRoads } = useQuery({
+  const {
+    data: historyRoadsData,
+    isLoading: isLoadingHistoryRoads,
+    error: historyRoadsError,
+    refetch: refetchHistoryRoads,
+  } = useQuery({
     queryKey: ["historyRoads", "critical-alerts"],
-    queryFn: () => import("@/client").then(({ HistoryRoadsService }) => HistoryRoadsService.readHistoryRoads({ limit: 100 })),
+    queryFn: () =>
+      import("@/client").then(({ HistoryRoadsService }) =>
+        HistoryRoadsService.readHistoryRoads({ limit: 100 }),
+      ),
     enabled: !roadStatusData && !!roadStatusError,
     refetchInterval: 60000,
     refetchIntervalInBackground: true,
     retry: (failureCount, error) => {
-      if (error?.message?.includes("Not enough permissions") || 
-          error?.message?.includes("Not Found") ||
-          error?.message?.includes("Unauthorized") ||
-          error?.message?.includes("Forbidden")) {
+      if (
+        error?.message?.includes("Not enough permissions") ||
+        error?.message?.includes("Not Found") ||
+        error?.message?.includes("Unauthorized") ||
+        error?.message?.includes("Forbidden")
+      ) {
         return false
       }
       return failureCount < 3
@@ -146,10 +161,17 @@ export default function CriticalTrafficAlerts() {
           road_id: road.road_id || `road-${index}`,
           road_name: road.road_name,
           delay_percentage: road.avg_delay_percentage,
-          traffic_level: road.avg_delay_percentage >= 80 ? "SEVERE" : 
-                        road.avg_delay_percentage >= 60 ? "HEAVY" : "MODERATE",
-          detection_time: roadStatusData.last_updated || new Date().toISOString(),
-          duration_in_traffic: `${Math.round(road.avg_delay_percentage * 0.5)} دقيقة`, // Estimate
+          traffic_level:
+            road.avg_delay_percentage >= 80
+              ? "SEVERE"
+              : road.avg_delay_percentage >= 60
+                ? "HEAVY"
+                : "MODERATE",
+          detection_time:
+            roadStatusData.last_updated || new Date().toISOString(),
+          duration_in_traffic: `${Math.round(
+            road.avg_delay_percentage * 0.5,
+          )} دقيقة`, // Estimate
           location: {
             start: road.start_location || "بداية الطريق",
             end: road.end_location || "نهاية الطريق",
@@ -160,9 +182,13 @@ export default function CriticalTrafficAlerts() {
     else if (historyRoadsData?.data) {
       alerts = historyRoadsData.data
         .map((road: HistoryRoadsPublic, index: number) => {
-          const delayPercentage = extractDelayPercentage(road.traffic_conditions || "")
-          const trafficLevel = extractTrafficLevel(road.traffic_conditions || "")
-          
+          const delayPercentage = extractDelayPercentage(
+            road.traffic_conditions || "",
+          )
+          const trafficLevel = extractTrafficLevel(
+            road.traffic_conditions || "",
+          )
+
           return {
             road_id: `history-road-${index}`,
             road_name: road.road_name,
@@ -176,7 +202,7 @@ export default function CriticalTrafficAlerts() {
             },
           }
         })
-        .filter(alert => alert.delay_percentage >= delayThreshold)
+        .filter((alert) => alert.delay_percentage >= delayThreshold)
         .sort((a, b) => b.delay_percentage - a.delay_percentage)
         .slice(0, 10) // Limit to top 10 most critical
     }
@@ -187,7 +213,7 @@ export default function CriticalTrafficAlerts() {
       threshold_used: delayThreshold,
       detection_time: new Date().toISOString(),
     }
-  }, [roadStatusData, historyRoadsData, delayThreshold])
+  }, [roadStatusData, historyRoadsData])
 
   const alerts = alertsData.alerts
   const isLoading = isLoadingRoadStatus || isLoadingHistoryRoads
@@ -403,140 +429,146 @@ export default function CriticalTrafficAlerts() {
                 </Accordion.ItemTrigger>
                 <Accordion.ItemContent>
                   <Accordion.ItemBody>
-                <VStack gap={3} align="stretch">
-                    {/* Summary Stats */}
-                    <Flex justify="space-between" wrap="wrap" gap={2}>
-                      <Text
-                        fontSize="xs"
-                        color="gray.600"
-                        textAlign={getTextAlign()}
-                      >
-                        إجمالي التنبيهات: {alerts.length}
-                      </Text>
-                      <Text
-                        fontSize="xs"
-                        color="gray.600"
-                        textAlign={getTextAlign()}
-                      >
-                        عتبة التأخير: {delayThreshold}%
-                      </Text>
-                      <Text
-                        fontSize="xs"
-                        color="gray.600"
-                        textAlign={getTextAlign()}
-                      >
-                        آخر تحديث: {new Date(alertsData.detection_time).toLocaleTimeString("ar-EG")}
-                      </Text>
-                    </Flex>
+                    <VStack gap={3} align="stretch">
+                      {/* Summary Stats */}
+                      <Flex justify="space-between" wrap="wrap" gap={2}>
+                        <Text
+                          fontSize="xs"
+                          color="gray.600"
+                          textAlign={getTextAlign()}
+                        >
+                          إجمالي التنبيهات: {alerts.length}
+                        </Text>
+                        <Text
+                          fontSize="xs"
+                          color="gray.600"
+                          textAlign={getTextAlign()}
+                        >
+                          عتبة التأخير: {delayThreshold}%
+                        </Text>
+                        <Text
+                          fontSize="xs"
+                          color="gray.600"
+                          textAlign={getTextAlign()}
+                        >
+                          آخر تحديث:{" "}
+                          {new Date(
+                            alertsData.detection_time,
+                          ).toLocaleTimeString("ar-EG")}
+                        </Text>
+                      </Flex>
 
-                  {/* Alerts List */}
-                  <VStack gap={2} align="stretch">
-                    {alerts.map((alert) => (
-                      <Card.Root
-                        key={alert.road_id}
-                        variant="outline"
-                        size="sm"
-                      >
-                        <Card.Body py={3}>
-                          <VStack gap={2} align="stretch">
-                            {/* Alert Header */}
-                            <HStack justify="space-between">
-                              <VStack align="start" gap={1}>
-                                <Text
-                                  fontWeight="semibold"
-                                  fontSize="sm"
-                                  textAlign={getTextAlign()}
-                                >
-                                  {alert.road_name}
-                                </Text>
+                      {/* Alerts List */}
+                      <VStack gap={2} align="stretch">
+                        {alerts.map((alert) => (
+                          <Card.Root
+                            key={alert.road_id}
+                            variant="outline"
+                            size="sm"
+                          >
+                            <Card.Body py={3}>
+                              <VStack gap={2} align="stretch">
+                                {/* Alert Header */}
+                                <HStack justify="space-between">
+                                  <VStack align="start" gap={1}>
+                                    <Text
+                                      fontWeight="semibold"
+                                      fontSize="sm"
+                                      textAlign={getTextAlign()}
+                                    >
+                                      {alert.road_name}
+                                    </Text>
+                                    <HStack gap={2}>
+                                      <Badge
+                                        colorScheme={getSeverityColor(
+                                          alert.delay_percentage,
+                                        )}
+                                        size="sm"
+                                      >
+                                        {getSeverityText(
+                                          alert.delay_percentage,
+                                        )}
+                                      </Badge>
+                                      <Text fontSize="xs" color="gray.600">
+                                        تأخير:{" "}
+                                        {alert.delay_percentage.toFixed(1)}%
+                                      </Text>
+                                    </HStack>
+                                  </VStack>
+
+                                  <VStack align="end" gap={1}>
+                                    <Text
+                                      fontSize="lg"
+                                      fontWeight="bold"
+                                      color={`${getSeverityColor(
+                                        alert.delay_percentage,
+                                      )}.600`}
+                                    >
+                                      {alert.duration_in_traffic}
+                                    </Text>
+                                    <Text fontSize="xs" color="gray.500">
+                                      مدة الرحلة
+                                    </Text>
+                                  </VStack>
+                                </HStack>
+
+                                {/* Location Info */}
                                 <HStack gap={2}>
-                                  <Badge
-                                    colorScheme={getSeverityColor(
-                                      alert.delay_percentage,
-                                    )}
-                                    size="sm"
+                                  <Box color="gray.500">
+                                    <MapPin size={14} />
+                                  </Box>
+                                  <Text
+                                    fontSize="xs"
+                                    color="gray.600"
+                                    textAlign={getTextAlign()}
                                   >
-                                    {getSeverityText(alert.delay_percentage)}
-                                  </Badge>
-                                  <Text fontSize="xs" color="gray.600">
-                                    تأخير: {alert.delay_percentage.toFixed(1)}%
+                                    من {alert.location.start} إلى{" "}
+                                    {alert.location.end}
+                                  </Text>
+                                </HStack>
+
+                                {/* Timestamp */}
+                                <HStack gap={2}>
+                                  <Box color="gray.500">
+                                    <Clock size={14} />
+                                  </Box>
+                                  <Text
+                                    fontSize="xs"
+                                    color="gray.500"
+                                    textAlign={getTextAlign()}
+                                  >
+                                    اكتُشف في:{" "}
+                                    {new Date(
+                                      alert.detection_time,
+                                    ).toLocaleString("ar-EG")}
                                   </Text>
                                 </HStack>
                               </VStack>
+                            </Card.Body>
+                          </Card.Root>
+                        ))}
+                      </VStack>
 
-                              <VStack align="end" gap={1}>
-                                <Text
-                                  fontSize="lg"
-                                  fontWeight="bold"
-                                  color={`${getSeverityColor(
-                                    alert.delay_percentage,
-                                  )}.600`}
-                                >
-                                  {alert.duration_in_traffic}
-                                </Text>
-                                <Text fontSize="xs" color="gray.500">
-                                  مدة الرحلة
-                                </Text>
-                              </VStack>
-                            </HStack>
-
-                            {/* Location Info */}
-                            <HStack gap={2}>
-                              <Box color="gray.500">
-                                <MapPin size={14} />
-                              </Box>
-                              <Text
-                                fontSize="xs"
-                                color="gray.600"
-                                textAlign={getTextAlign()}
-                              >
-                                من {alert.location.start} إلى{" "}
-                                {alert.location.end}
-                              </Text>
-                            </HStack>
-
-                            {/* Timestamp */}
-                            <HStack gap={2}>
-                              <Box color="gray.500">
-                                <Clock size={14} />
-                              </Box>
-                              <Text
-                                fontSize="xs"
-                                color="gray.500"
-                                textAlign={getTextAlign()}
-                              >
-                                اكتُشف في:{" "}
-                                {new Date(alert.detection_time).toLocaleString(
-                                  "ar-EG",
-                                )}
-                              </Text>
-                            </HStack>
-                          </VStack>
-                        </Card.Body>
-                      </Card.Root>
-                    ))}
-                  </VStack>
-
-                  {/* Action Footer */}
-                  <Flex
-                    justify="space-between"
-                    align="center"
-                    pt={2}
-                    borderTop="1px"
-                    borderColor="gray.200"
-                  >
-                    <Text
-                      fontSize="xs"
-                      color="gray.500"
-                      textAlign={getTextAlign()}
-                    >
-                      تحديث تلقائي كل دقيقة
-                    </Text>
-                    <Button size="xs" variant="outline">
-                      عرض الكل في الخريطة
-                    </Button>
-                  </Flex>
-                </VStack>
+                      {/* Action Footer */}
+                      <Flex
+                        justify="space-between"
+                        align="center"
+                        pt={2}
+                        borderTop="1px"
+                        borderColor="gray.200"
+                      >
+                        <Text
+                          fontSize="xs"
+                          color="gray.500"
+                          textAlign={getTextAlign()}
+                        >
+                          تحديث تلقائي كل دقيقة
+                        </Text>
+                        <Button size="xs" variant="outline">
+                          عرض الكل في الخريطة
+                        </Button>
+                      </Flex>
+                    </VStack>
                   </Accordion.ItemBody>
                 </Accordion.ItemContent>
               </Accordion.Item>

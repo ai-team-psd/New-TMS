@@ -19,7 +19,7 @@ import {
 import { Link as RouterLink } from "@tanstack/react-router"
 import { format, formatDistanceToNow } from "date-fns"
 import { ar } from "date-fns/locale"
-import { BarChart3, Map, Plus, Settings } from "lucide-react"
+import { BarChart3, Map as MapIcon, Plus, Settings } from "lucide-react"
 import { useMemo } from "react"
 
 // Status color mapping for Arabic labels
@@ -308,7 +308,7 @@ export const MaintenanceDashboard = () => {
             <Link asChild>
               <RouterLink to="/roads/maintenance/map">
                 <Button variant="outline" colorScheme="green">
-                  <Map size={16} />
+                  <MapIcon size={16} />
                   عرض الخريطة
                 </Button>
               </RouterLink>
