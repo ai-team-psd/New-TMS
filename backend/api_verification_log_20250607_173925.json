@@ -1,0 +1,282 @@
+{
+  "success": false,
+  "actual_api_calls": 1,
+  "reported_api_calls": 0,
+  "roads_processed": 14,
+  "strategy_used": "error",
+  "efficiency": 0,
+  "requests_log": [
+    {
+      "call_number": 1,
+      "timestamp": "2025-06-07T17:39:25.073494",
+      "url": "Unknown",
+      "method": "POST",
+      "headers": {
+        "Content-Type": "application/json",
+        "X-Goog-FieldMask": "originIndex,destinationIndex,duration,staticDuration,status,condition"
+      },
+      "request_body": {
+        "origins": [
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.95,
+                  "longitude": 35.92
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.98,
+                  "longitude": 35.85
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.93,
+                  "longitude": 35.91
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.92,
+                  "longitude": 35.89
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.94,
+                  "longitude": 35.91
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 32.02,
+                  "longitude": 35.87
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.92,
+                  "longitude": 35.92
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.94,
+                  "longitude": 35.9
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.94,
+                  "longitude": 35.92
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.945,
+                  "longitude": 35.928
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.91,
+                  "longitude": 35.9
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 32.01,
+                  "longitude": 35.86
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.93,
+                  "longitude": 35.9
+                }
+              }
+            }
+          }
+        ],
+        "destinations": [
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.95,
+                  "longitude": 35.92
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.97,
+                  "longitude": 35.94
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.96,
+                  "longitude": 35.93
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 32.03,
+                  "longitude": 35.88
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 32.04,
+                  "longitude": 35.89
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.97,
+                  "longitude": 35.92
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.95,
+                  "longitude": 35.932
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.98,
+                  "longitude": 35.93
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.96,
+                  "longitude": 35.91
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 32.0,
+                  "longitude": 35.87
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.945,
+                  "longitude": 35.925
+                }
+              }
+            }
+          },
+          {
+            "waypoint": {
+              "location": {
+                "latLng": {
+                  "latitude": 31.95,
+                  "longitude": 35.94
+                }
+              }
+            }
+          }
+        ],
+        "travelMode": "DRIVE",
+        "routingPreference": "TRAFFIC_AWARE",
+        "departureTime": "2025-06-07T14:40:25.049901+00:00"
+      },
+      "origins_count": 13,
+      "destinations_count": 12,
+      "matrix_elements": 156
+    }
+  ]
+}
