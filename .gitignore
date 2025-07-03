@@ -9,3 +9,4 @@ logs/
 *.csv
 *.json
 .cursor
+.env
