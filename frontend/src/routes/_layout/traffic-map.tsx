@@ -301,7 +301,7 @@ function Maps() {
           break
       }
     } catch (error) {
-      console.log(error)
+      console.error("Error updating position based on region filter:", error)
     }
   }, [regionFilter])
 

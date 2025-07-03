@@ -288,9 +288,7 @@ const MapComponent = ({
     }, 200)
   }, [])
 
-  console.log(position, "on MapComponent")
-  console.log(`Loading ${stateFilter} data:`, isLoading())
-
+  // Log errors only when they occur
   if (getError()) {
     console.error(`Error loading ${stateFilter} data:`, getError())
   }
@@ -360,15 +358,7 @@ const MapComponent = ({
                 extractNumber(road.duration)
             }
 
-            // Debug logging to see what values we're getting
-            console.log(`Road: ${road.road_name}`)
-            console.log(`Traffic conditions: ${road.traffic_conditions}`)
-            console.log(`Duration in traffic: ${road.duration_in_traffic}`)
-            console.log(`Normal duration: ${road.duration}`)
-            console.log(`Calculated delay: ${delay}`)
-            console.log("Traffic level:", trafficLevel)
-            console.log(`Color should be: ${trafficLevel.color}`)
-            console.log("---")
+            // Traffic level and delay calculation complete
 
             return (
               <Polyline

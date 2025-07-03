@@ -1,6 +1,4 @@
 from contextlib import asynccontextmanager
-from datetime import timedelta
-
 import sentry_sdk
 from apscheduler.schedulers.background import BackgroundScheduler
 from fastapi import FastAPI
@@ -40,14 +38,14 @@ scheduler = BackgroundScheduler()
 
 # 🔄 DATA SYNC TASKS
 # Update ANPR data from external sources - every 60 seconds (optimized to prevent overlapping runs)
-scheduler.add_job(
-    update_anpr_data_best_available, 
-    'interval', 
-    seconds=30,  # Increased from 30s to 60s to prevent overlapping runs
-    max_instances=1,  # Prevent overlapping runs
-    id='update_anpr_data',
-    name='Update ANPR Data from External Sources'
-)
+# scheduler.add_job(
+#     update_anpr_data_best_available, 
+#     'interval', 
+#     seconds=30,  # Increased from 30s to 60s to prevent overlapping runs
+#     max_instances=1,  # Prevent overlapping runs
+#     id='update_anpr_data',
+#     name='Update ANPR Data from External Sources'
+# )
 
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":

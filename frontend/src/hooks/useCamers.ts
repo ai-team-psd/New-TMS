@@ -34,7 +34,7 @@ export const useCamesDesc = (camId: string) => {
 }
 export const useCameraByCount = (camNumber: number, filter: string) => {
   const { data: cameraByCount, isLoading: isLoadingCameraByCount } = useQuery({
-    queryKey: ["cameraByCount"],
+    queryKey: ["cameraByCount", camNumber, filter],
     queryFn: () => CamerasService.getCameraByCount({ camNumber, filter }),
   })
 

@@ -1,4 +1,4 @@
-import { Box, Spinner } from "@chakra-ui/react"
+import { Box, Spinner, Text } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   BarElement,
@@ -34,8 +34,10 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
 
   useEffect(() => {
     // Invalidate and refetch when camNumber changes
-    queryClient.invalidateQueries({ queryKey: ["cameraByCount"] })
-  }, [queryClient])
+    queryClient.invalidateQueries({ 
+      queryKey: ["cameraByCount", camNumber, timeType] 
+    })
+  }, [queryClient, camNumber, timeType])
 
   // Get labels based on timeType
   const getLabels = () => {
@@ -53,6 +55,10 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
 
   const labels = getLabels()
 
+  // Prepare chart data - show empty chart if no data
+  const chartData = cameraByCount?.data || []
+  const hasData = chartData.length > 0
+
   const options = {
     responsive: true,
     maintainAspectRatio: false,
@@ -65,7 +71,7 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
         text: `Camera ${camNumber} Activity - ${timeType
           .split("_")
           .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-          .join(" ")} View`,
+          .join(" ")} View${!hasData ? " (No Data Available)" : ""}`,
       },
     },
     scales: {
@@ -98,17 +104,13 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
       </Box>
     )
   }
-
-  if (!cameraByCount?.data || cameraByCount.data.length === 0) {
-    return null
-  }
-
+  
   const data = {
     labels,
     datasets: [
       {
         label: "Camera Activity",
-        data: cameraByCount.data.map((item) => item.count || 0),
+        data: hasData ? chartData.map((item) => item.count || 0) : new Array(labels.length).fill(0),
         backgroundColor: "rgba(53, 162, 235, 0.5)",
         borderColor: "rgb(53, 162, 235)",
         borderWidth: 1,
