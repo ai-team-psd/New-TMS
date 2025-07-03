@@ -260,6 +260,7 @@ class VehiclesBase(SQLModel):
     eng_capcity: int = Field()
     fuel_type: str = Field(max_length=4000)
     veh_city: str = Field(max_length=4000)
+    veh_need: bool = Field(default=False, nullable=True)
 
 class Vehicles(VehiclesBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
