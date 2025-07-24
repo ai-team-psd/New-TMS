@@ -272,7 +272,12 @@ function Maps() {
 
   useEffect(() => {
     if (showChart && chartRef.current) {
-      chartRef.current.scrollIntoView({ behavior: "smooth" })
+      // Use a more gentle scroll that doesn't block access to the header
+      chartRef.current.scrollIntoView({ 
+        behavior: "smooth", 
+        block: "nearest",
+        inline: "nearest" 
+      })
     }
   }, [showChart])
 

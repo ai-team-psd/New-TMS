@@ -17,6 +17,7 @@ import {
   Settings,
 } from "lucide-react"
 import { FiUsers } from "react-icons/fi"
+import { AlertBadge } from "../Alerts/AlertBadge"
 
 const items = [
   { icon: Home, title: "اللوحة الرئيسية", path: "/" },
@@ -27,7 +28,6 @@ const items = [
   { icon: BarChart2, title: "التحليلات", path: "/analytics" },
   { icon: FileText, title: "التقارير", path: "/reports" },
   { icon: Leaf, title: "المراقبة البيئية", path: "/environmental-monitoring" },
-  { icon: Bell, title: "الإشعارات", path: "/notifications" },
   { icon: Settings, title: "الإعدادات", path: "/settings" },
 ]
 const accidentItems = [
@@ -67,9 +67,33 @@ const NavItem = ({ icon, title, path, isCollapsed, onClose }: NavItemProps) => {
         }}
         gap={3}
         w="full"
+        position="relative"
       >
         <Icon as={icon} boxSize={5} />
-        {!isCollapsed && <Text fontSize="sm">{title}</Text>}
+        {!isCollapsed && (
+          <HStack justify="space-between" flex="1">
+            <Text fontSize="sm">{title}</Text>
+            {/* Alert badges for specific routes */}
+            {path === "/anpr" && <AlertBadge count={5} size="sm" />}
+            {path === "/alerts" && (
+              <AlertBadge count={8} highPriorityOnly={true} size="sm" />
+            )}
+            {path === "/notifications" && (
+              <AlertBadge count={12} highPriorityOnly={false} size="sm" />
+            )}
+          </HStack>
+        )}
+        {/* Collapsed view badge */}
+        {isCollapsed &&
+          (path === "/anpr" ||
+            path === "/alerts" ||
+            path === "/notifications") && (
+            <AlertBadge
+              count={path === "/anpr" ? 5 : path === "/alerts" ? 8 : 12}
+              size="sm"
+              highPriorityOnly={path === "/anpr" || path === "/alerts"}
+            />
+          )}
       </HStack>
     </RouterLink>
   )

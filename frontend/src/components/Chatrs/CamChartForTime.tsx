@@ -23,7 +23,7 @@ interface CamChartForTimeProps {
 }
 
 const CamChartForTime: React.FC<CamChartForTimeProps> = ({
-  timeType,
+  timeType = "last_hour",
   camNumber,
 }) => {
   const queryClient = useQueryClient()
@@ -34,8 +34,8 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
 
   useEffect(() => {
     // Invalidate and refetch when camNumber changes
-    queryClient.invalidateQueries({ 
-      queryKey: ["cameraByCount", camNumber, timeType] 
+    queryClient.invalidateQueries({
+      queryKey: ["cameraByCount", camNumber, timeType],
     })
   }, [queryClient, camNumber, timeType])
 
@@ -55,9 +55,23 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
 
   const labels = getLabels()
 
-  // Prepare chart data - show empty chart if no data
+  // Prepare chart data - always show chart even with no data
   const chartData = cameraByCount?.data || []
   const hasData = chartData.length > 0
+
+  // Mock data generator based on timeType
+  const getMockData = () => {
+    switch (timeType) {
+      case "last_hour":
+        return [12, 15, 8, 20, 18, 25, 14, 10] // 8 data points for last hour
+      case "evening":
+        return [45, 62, 78, 85, 67] // 5 data points for evening rush
+      case "morning":
+        return [52, 68, 74] // 3 data points for morning rush
+      default:
+        return []
+    }
+  }
 
   const options = {
     responsive: true,
@@ -93,26 +107,38 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
 
   if (isLoadingCameraByCount) {
     return (
-      <Box
-        w="100%"
-        h="400px"
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
-      >
-        <Spinner size="xl" />
+      <Box w="100%" h="250px" p={4}>
+        <div style={{ width: "100%", height: "100%", position: "relative" }}>
+          <Box
+            w="100%"
+            h="100%"
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+            bg="gray.50"
+            borderRadius="md"
+          >
+            <Spinner size="xl" />
+          </Box>
+        </div>
       </Box>
     )
   }
-  
+
   const data = {
     labels,
     datasets: [
       {
         label: "Camera Activity",
-        data: hasData ? chartData.map((item) => item.count || 0) : new Array(labels.length).fill(0),
-        backgroundColor: "rgba(53, 162, 235, 0.5)",
-        borderColor: "rgb(53, 162, 235)",
+        data: hasData
+          ? chartData.map((item) => item.count || 0)
+          : getMockData(), // Use mock data instead of zeros
+        backgroundColor: hasData 
+          ? "rgba(53, 162, 235, 0.5)" 
+          : "rgba(255, 159, 64, 0.5)", // Orange color for mock data
+        borderColor: hasData 
+          ? "rgb(53, 162, 235)" 
+          : "rgb(255, 159, 64)", // Orange border for mock data
         borderWidth: 1,
       },
     ],

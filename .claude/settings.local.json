@@ -9,7 +9,8 @@
       "Bash(npm run build:*)",
       "Bash(biome check:*)",
       "Bash(npx biome check:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(npm run lint)"
     ],
     "deny": []
   }

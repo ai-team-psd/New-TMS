@@ -53,6 +53,37 @@ import type {
   AiSurveillanceUpdateAiDetectionResponse,
   AiSurveillanceUpdateAiModelData,
   AiSurveillanceUpdateAiModelResponse,
+  AlertRulesCreateAlertRuleData,
+  AlertRulesCreateAlertRuleResponse,
+  AlertRulesDeleteAlertRuleData,
+  AlertRulesDeleteAlertRuleResponse,
+  AlertRulesGetAlertRuleStatisticsResponse,
+  AlertRulesGetVehicleClassesResponse,
+  AlertRulesReadAlertRuleData,
+  AlertRulesReadAlertRuleResponse,
+  AlertRulesReadAlertRulesData,
+  AlertRulesReadAlertRulesResponse,
+  AlertRulesToggleAlertRuleData,
+  AlertRulesToggleAlertRuleResponse,
+  AlertRulesUpdateAlertRuleData,
+  AlertRulesUpdateAlertRuleResponse,
+  AlertsAcknowledgeAlertData,
+  AlertsAcknowledgeAlertResponse,
+  AlertsBulkAcknowledgeAlertsData,
+  AlertsBulkAcknowledgeAlertsResponse,
+  AlertsDeleteAlertData,
+  AlertsDeleteAlertResponse,
+  AlertsGetAlertStatisticsData,
+  AlertsGetAlertStatisticsResponse,
+  AlertsGetLiveAlertStatusResponse,
+  AlertsPollForNewAlertsData,
+  AlertsPollForNewAlertsResponse,
+  AlertsReadAlertData,
+  AlertsReadAlertResponse,
+  AlertsReadAlertsData,
+  AlertsReadAlertsResponse,
+  AlertsUnacknowledgeAlertData,
+  AlertsUnacknowledgeAlertResponse,
   AnprGetAnprSyncHealthResponse,
   AnprGetMssqlTableInfoEndpointData,
   AnprGetMssqlTableInfoEndpointResponse,
@@ -171,12 +202,22 @@ import type {
   VehiclesDeleteVehicleResponse,
   VehiclesExportVehiclesCsvData,
   VehiclesExportVehiclesCsvResponse,
+  VehiclesGetVehicleByPlateData,
+  VehiclesGetVehicleByPlateResponse,
+  VehiclesGetWantedVehiclesData,
+  VehiclesGetWantedVehiclesResponse,
   VehiclesImportVehiclesCsvData,
   VehiclesImportVehiclesCsvResponse,
   VehiclesReadVehicleData,
   VehiclesReadVehicleResponse,
   VehiclesReadVehiclesData,
   VehiclesReadVehiclesResponse,
+  VehiclesSearchVehiclesData,
+  VehiclesSearchVehiclesResponse,
+  VehiclesSetVehicleWantedStatusData,
+  VehiclesSetVehicleWantedStatusResponse,
+  VehiclesToggleVehicleWantedStatusData,
+  VehiclesToggleVehicleWantedStatusResponse,
   VehiclesUpdateVehicleData,
   VehiclesUpdateVehicleResponse,
   VehiclesUpdateVehiclesCsvData,
@@ -813,6 +854,444 @@ export class AiSurveillanceService {
       errors: {
         422: "Validation Error",
       },
+    })
+  }
+}
+
+export class AlertRulesService {
+  /**
+   * Read Alert Rules
+   * Retrieve alert rules (Admin only).
+   *
+   * Lists all alert rules in the system with pagination.
+   * Only accessible by superusers.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns AlertRulesPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAlertRules(
+    data: AlertRulesReadAlertRulesData = {},
+  ): CancelablePromise<AlertRulesReadAlertRulesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alert-rules/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Create Alert Rule
+   * Create new alert rule (Admin only).
+   *
+   * Creates a new alert rule that will be evaluated against ANPR detections.
+   * The rule defines criteria for generating alerts based on vehicle properties.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns AlertRulePublic Successful Response
+   * @throws ApiError
+   */
+  public static createAlertRule(
+    data: AlertRulesCreateAlertRuleData,
+  ): CancelablePromise<AlertRulesCreateAlertRuleResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/alert-rules/",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Alert Rule
+   * Get specific alert rule by ID (Admin only).
+   *
+   * Returns detailed information about a specific alert rule.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AlertRulePublic Successful Response
+   * @throws ApiError
+   */
+  public static readAlertRule(
+    data: AlertRulesReadAlertRuleData,
+  ): CancelablePromise<AlertRulesReadAlertRuleResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alert-rules/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Update Alert Rule
+   * Update alert rule (Admin only).
+   *
+   * Updates an existing alert rule with new configuration.
+   * Changes will apply to future ANPR detections.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.requestBody
+   * @returns AlertRulePublic Successful Response
+   * @throws ApiError
+   */
+  public static updateAlertRule(
+    data: AlertRulesUpdateAlertRuleData,
+  ): CancelablePromise<AlertRulesUpdateAlertRuleResponse> {
+    return __request(OpenAPI, {
+      method: "PUT",
+      url: "/api/v1/alert-rules/{id}",
+      path: {
+        id: data.id,
+      },
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Alert Rule
+   * Delete alert rule (Admin only).
+   *
+   * Deletes an alert rule. This will not affect existing alerts
+   * that were generated by this rule.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAlertRule(
+    data: AlertRulesDeleteAlertRuleData,
+  ): CancelablePromise<AlertRulesDeleteAlertRuleResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/alert-rules/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Toggle Alert Rule
+   * Enable/disable alert rule (Admin only).
+   *
+   * Toggles the active status of an alert rule.
+   * Inactive rules will not generate new alerts.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns AlertRulePublic Successful Response
+   * @throws ApiError
+   */
+  public static toggleAlertRule(
+    data: AlertRulesToggleAlertRuleData,
+  ): CancelablePromise<AlertRulesToggleAlertRuleResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/alert-rules/{id}/toggle",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Vehicle Classes
+   * Get all unique vehicle classes for rule configuration (Admin only).
+   *
+   * Returns a list of all vehicle classes found in the vehicles database
+   * to help with alert rule configuration.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getVehicleClasses(): CancelablePromise<AlertRulesGetVehicleClassesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alert-rules/vehicle-classes/",
+    })
+  }
+
+  /**
+   * Get Alert Rule Statistics
+   * Get alert rule statistics (Admin only).
+   *
+   * Returns statistics about alert rule usage and effectiveness.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getAlertRuleStatistics(): CancelablePromise<AlertRulesGetAlertRuleStatisticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alert-rules/statistics/",
+    })
+  }
+}
+
+export class AlertsService {
+  /**
+   * Read Alerts
+   * Retrieve ANPR alerts with filtering.
+   *
+   * Filters available:
+   * - priority: Filter by alert priority (low, medium, high, critical)
+   * - is_acknowledged: Filter by acknowledgment status
+   * - camera_number: Filter by specific camera
+   * - hours_back: How many hours back to search (default: 24)
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @param data.priority
+   * @param data.isAcknowledged
+   * @param data.cameraNumber
+   * @param data.hoursBack
+   * @returns ANPRAlertsPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAlerts(
+    data: AlertsReadAlertsData = {},
+  ): CancelablePromise<AlertsReadAlertsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alerts/",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+        priority: data.priority,
+        is_acknowledged: data.isAcknowledged,
+        camera_number: data.cameraNumber,
+        hours_back: data.hoursBack,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Read Alert
+   * Get specific alert by ID.
+   *
+   * Returns detailed information about a specific alert.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns ANPRAlertPublic Successful Response
+   * @throws ApiError
+   */
+  public static readAlert(
+    data: AlertsReadAlertData,
+  ): CancelablePromise<AlertsReadAlertResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alerts/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Delete Alert
+   * Delete alert (Admin only).
+   *
+   * Permanently deletes an alert from the system.
+   * Only superusers can delete alerts.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns Message Successful Response
+   * @throws ApiError
+   */
+  public static deleteAlert(
+    data: AlertsDeleteAlertData,
+  ): CancelablePromise<AlertsDeleteAlertResponse> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/api/v1/alerts/{id}",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Acknowledge Alert
+   * Acknowledge an alert.
+   *
+   * Marks an alert as acknowledged by the current user.
+   * This indicates the alert has been reviewed and handled.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns ANPRAlertPublic Successful Response
+   * @throws ApiError
+   */
+  public static acknowledgeAlert(
+    data: AlertsAcknowledgeAlertData,
+  ): CancelablePromise<AlertsAcknowledgeAlertResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/alerts/{id}/acknowledge",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Unacknowledge Alert
+   * Unacknowledge an alert.
+   *
+   * Marks an alert as unacknowledged, requiring attention again.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns ANPRAlertPublic Successful Response
+   * @throws ApiError
+   */
+  public static unacknowledgeAlert(
+    data: AlertsUnacknowledgeAlertData,
+  ): CancelablePromise<AlertsUnacknowledgeAlertResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/alerts/{id}/unacknowledge",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Bulk Acknowledge Alerts
+   * Acknowledge multiple alerts at once.
+   *
+   * Bulk operation to acknowledge multiple alerts simultaneously.
+   * @param data The data for the request.
+   * @param data.requestBody
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static bulkAcknowledgeAlerts(
+    data: AlertsBulkAcknowledgeAlertsData,
+  ): CancelablePromise<AlertsBulkAcknowledgeAlertsResponse> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/api/v1/alerts/bulk-acknowledge",
+      body: data.requestBody,
+      mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Alert Statistics
+   * Get alert statistics for dashboard.
+   *
+   * Returns statistics about alerts in the specified time period.
+   * @param data The data for the request.
+   * @param data.hoursBack
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getAlertStatistics(
+    data: AlertsGetAlertStatisticsData = {},
+  ): CancelablePromise<AlertsGetAlertStatisticsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alerts/statistics/",
+      query: {
+        hours_back: data.hoursBack,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Poll For New Alerts
+   * Long polling endpoint for real-time alert updates.
+   *
+   * This endpoint implements long polling to provide near real-time updates
+   * of new alerts. The client can specify a 'since' timestamp to get only
+   * new alerts since that time.
+   *
+   * Args:
+   * since: ISO timestamp - only return alerts created after this time
+   * timeout: Polling timeout in seconds (1-60, default: 30)
+   *
+   * Returns:
+   * - new_alerts: List of new alerts
+   * - has_more: Boolean indicating if there are more alerts
+   * - next_since: Timestamp for next polling request
+   * @param data The data for the request.
+   * @param data.since Return alerts created after this timestamp
+   * @param data.timeout Polling timeout in seconds
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static pollForNewAlerts(
+    data: AlertsPollForNewAlertsData = {},
+  ): CancelablePromise<AlertsPollForNewAlertsResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alerts/live/poll",
+      query: {
+        since: data.since,
+        timeout: data.timeout,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Live Alert Status
+   * Get current live alert status for real-time dashboard.
+   *
+   * Returns current count of unacknowledged alerts and recent activity.
+   * Used for real-time dashboard updates.
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getLiveAlertStatus(): CancelablePromise<AlertsGetLiveAlertStatusResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/alerts/live/status",
     })
   }
 }
@@ -2248,6 +2727,138 @@ export class VehiclesService {
       url: "/api/v1/vehicles/",
       body: data.requestBody,
       mediaType: "application/json",
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Search Vehicles
+   * Search vehicles by plate number, vehicle class, or other criteria.
+   * Used for vehicle management in alert dashboard.
+   * @param data The data for the request.
+   * @param data.q Search query for plate number or vehicle class
+   * @param data.skip
+   * @param data.limit
+   * @param data.vehNeed Filter by wanted status
+   * @returns VehiclesPublics Successful Response
+   * @throws ApiError
+   */
+  public static searchVehicles(
+    data: VehiclesSearchVehiclesData,
+  ): CancelablePromise<VehiclesSearchVehiclesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/search",
+      query: {
+        q: data.q,
+        skip: data.skip,
+        limit: data.limit,
+        veh_need: data.vehNeed,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Vehicle By Plate
+   * Get vehicle by plate number (concatenated format: plat_num_extid + plat_num).
+   * Used for quick vehicle lookup in alert management.
+   * @param data The data for the request.
+   * @param data.plateNumber
+   * @returns unknown Successful Response
+   * @throws ApiError
+   */
+  public static getVehicleByPlate(
+    data: VehiclesGetVehicleByPlateData,
+  ): CancelablePromise<VehiclesGetVehicleByPlateResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/by-plate/{plate_number}",
+      path: {
+        plate_number: data.plateNumber,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Toggle Vehicle Wanted Status
+   * Toggle the veh_need (wanted) status of a vehicle.
+   * Used for quick status updates from alert management dashboard.
+   * @param data The data for the request.
+   * @param data.id
+   * @returns VehiclesPublic Successful Response
+   * @throws ApiError
+   */
+  public static toggleVehicleWantedStatus(
+    data: VehiclesToggleVehicleWantedStatusData,
+  ): CancelablePromise<VehiclesToggleVehicleWantedStatusResponse> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: "/api/v1/vehicles/{id}/toggle-wanted",
+      path: {
+        id: data.id,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Set Vehicle Wanted Status
+   * Set the veh_need (wanted) status of a vehicle to a specific value.
+   * Used for precise status control from alert management dashboard.
+   * @param data The data for the request.
+   * @param data.id
+   * @param data.wanted Set wanted status
+   * @returns VehiclesPublic Successful Response
+   * @throws ApiError
+   */
+  public static setVehicleWantedStatus(
+    data: VehiclesSetVehicleWantedStatusData,
+  ): CancelablePromise<VehiclesSetVehicleWantedStatusResponse> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: "/api/v1/vehicles/{id}/set-wanted",
+      path: {
+        id: data.id,
+      },
+      query: {
+        wanted: data.wanted,
+      },
+      errors: {
+        422: "Validation Error",
+      },
+    })
+  }
+
+  /**
+   * Get Wanted Vehicles
+   * Get all vehicles marked as wanted (veh_need = true).
+   * Used for alert management dashboard overview.
+   * @param data The data for the request.
+   * @param data.skip
+   * @param data.limit
+   * @returns VehiclesPublics Successful Response
+   * @throws ApiError
+   */
+  public static getWantedVehicles(
+    data: VehiclesGetWantedVehiclesData = {},
+  ): CancelablePromise<VehiclesGetWantedVehiclesResponse> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/api/v1/vehicles/wanted",
+      query: {
+        skip: data.skip,
+        limit: data.limit,
+      },
       errors: {
         422: "Validation Error",
       },

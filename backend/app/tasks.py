@@ -3,7 +3,7 @@ import asyncio
 from datetime import datetime, timedelta
 
 from pymongo import MongoClient
-from sqlmodel import Session, select
+from sqlmodel import Session, select, and_
 
 # Optional import for pyodbc - gracefully handle missing ODBC driver
 try:
@@ -214,7 +214,6 @@ def update_anpr_data():
             app_logger.debug("MSSQL connection closed")
         if pg_session:
             pg_session.close()
-            app_logger.debug("PostgreSQL session closed")
 
 
 
@@ -351,5 +350,303 @@ def monitor_all_roads_traffic():
     finally:
         if 'session' in locals():
             session.close()
+
+    
+# ================================================================
+# ANPR ALERT PROCESSING BACKGROUND TASKS
+# ================================================================
+
+async def process_new_anpr_detections():
+    """
+    Background task to process new ANPR detections for alert generation.
+    
+    This task:
+    1. Finds unprocessed ANPR data records
+    2. Processes them through the alert system
+    3. Generates alerts based on configured rules
+    4. Runs every 30 seconds for near real-time processing
+    """
+    start_time = datetime.now()
+    app_logger.info("Starting ANPR alert processing for new detections")
+    
+    try:
+        from app.services.alert_processor import alert_processor
+        from app.models.models import ANPRAlert
+        
+        pg_session = Session(engine)
+        
+        # Find ANPR data that hasn't been processed for alerts yet
+        # We check for ANPR records that don't have corresponding alerts
+        processed_anpr_ids = pg_session.exec(
+            select(ANPRAlert.anpr_data_id).distinct()
+        ).all()
+        processed_ids_set = set(processed_anpr_ids) if processed_anpr_ids else set()
+        
+        # Get recent unprocessed ANPR data (last 24 hours to limit scope)
+        cutoff_time = datetime.now() - timedelta(hours=24)
+        unprocessed_query = select(ANPRData).where(
+            and_(
+                ANPRData.created_at >= cutoff_time,
+                ANPRData.id.notin_(processed_ids_set) if processed_ids_set else True
+            )
+        ).order_by(ANPRData.created_at.asc()).limit(100)  # Process in batches
+        
+        unprocessed_detections = pg_session.exec(unprocessed_query).all()
+        
+        if not unprocessed_detections:
+            app_logger.debug("No new ANPR detections to process for alerts")
+            return
+        
+        app_logger.info(f"Found {len(unprocessed_detections)} new ANPR detections to process")
+        
+        total_processed = 0
+        total_alerts_generated = 0
+        
+        # Process each detection
+        for anpr_data in unprocessed_detections:
+            try:
+                # Process the detection through alert system
+                generated_alerts = await alert_processor.process_anpr_detection(anpr_data)
+                
+                total_processed += 1
+                total_alerts_generated += len(generated_alerts)
+                
+                if generated_alerts:
+                    app_logger.info(f"Generated {len(generated_alerts)} alerts for ANPR detection {anpr_data.id}")
+                
+            except Exception as e:
+                app_logger.error(f"Error processing ANPR detection {anpr_data.id}: {str(e)}")
+                continue
+        
+        # Log processing results
+        execution_time = datetime.now() - start_time
+        app_logger.info(f"✅ ANPR alert processing completed!")
+        app_logger.info(f"📊 Processing metrics:")
+        app_logger.info(f"   • Detections processed: {total_processed}")
+        app_logger.info(f"   • Alerts generated: {total_alerts_generated}")
+        app_logger.info(f"   • Execution time: {execution_time.total_seconds():.2f} seconds")
+        
+        if total_processed > 0:
+            app_logger.info(f"   • Alert rate: {total_alerts_generated / total_processed:.2%}")
+        
+    except Exception as e:
+        app_logger.error(f"❌ Error in ANPR alert processing: {str(e)}")
+        if 'pg_session' in locals():
+            pg_session.rollback()
+    finally:
+        if 'pg_session' in locals():
+            pg_session.close()
+
+
+def process_new_anpr_detections_sync():
+    """
+    Synchronous wrapper for the async process_new_anpr_detections function.
+    This wrapper is needed for APScheduler compatibility since it doesn't handle async functions directly.
+    """
+    try:
+        # Run the async function in the event loop
+        asyncio.run(process_new_anpr_detections())
+    except Exception as e:
+        app_logger.error(f"❌ Error in sync wrapper for ANPR alert processing: {str(e)}")
+
+
+def cleanup_old_alerts():
+    """
+    Background task to clean up old alerts and maintain database performance.
+    
+    This task:
+    1. Archives alerts older than 90 days
+    2. Removes processed alerts older than 30 days
+    3. Updates alert statistics
+    4. Runs daily at 2:00 AM
+    """
+    start_time = datetime.now()
+    app_logger.info("Starting alert cleanup and archival process")
+    
+    try:
+        from app.models.models import ANPRAlert
+        
+        pg_session = Session(engine)
+        
+        # Define cleanup periods
+        archive_cutoff = datetime.now() - timedelta(days=90)  # Archive after 90 days
+        delete_cutoff = datetime.now() - timedelta(days=30)   # Delete acknowledged after 30 days
+        
+        # Count alerts before cleanup
+        total_alerts_before = pg_session.exec(
+            select(ANPRAlert).where(True)
+        ).all()
+        total_count_before = len(total_alerts_before)
+        
+        # Archive old unacknowledged alerts (keep but mark as archived)
+        old_unacknowledged = pg_session.exec(
+            select(ANPRAlert).where(
+                and_(
+                    ANPRAlert.created_at < archive_cutoff,
+                    ANPRAlert.is_acknowledged == False
+                )
+            )
+        ).all()
+        
+        archived_count = 0
+        for alert in old_unacknowledged:
+            # Add archived flag to metadata if it doesn't exist
+            if not alert.vehicle_metadata:
+                alert.vehicle_metadata = {}
+            alert.vehicle_metadata['archived'] = True
+            alert.vehicle_metadata['archived_at'] = datetime.now().isoformat()
+            archived_count += 1
+        
+        # Delete old acknowledged alerts to save space
+        old_acknowledged = pg_session.exec(
+            select(ANPRAlert).where(
+                and_(
+                    ANPRAlert.created_at < delete_cutoff,
+                    ANPRAlert.is_acknowledged == True
+                )
+            )
+        ).all()
+        
+        deleted_count = 0
+        for alert in old_acknowledged:
+            pg_session.delete(alert)
+            deleted_count += 1
+        
+        # Commit changes
+        pg_session.commit()
+        
+        # Log cleanup results
+        execution_time = datetime.now() - start_time
+        app_logger.info(f"✅ Alert cleanup completed!")
+        app_logger.info(f"📊 Cleanup metrics:")
+        app_logger.info(f"   • Total alerts before: {total_count_before}")
+        app_logger.info(f"   • Alerts archived: {archived_count}")
+        app_logger.info(f"   • Alerts deleted: {deleted_count}")
+        app_logger.info(f"   • Execution time: {execution_time.total_seconds():.2f} seconds")
+        
+    except Exception as e:
+        app_logger.error(f"❌ Error in alert cleanup: {str(e)}")
+        if 'pg_session' in locals():
+            pg_session.rollback()
+    finally:
+        if 'pg_session' in locals():
+            pg_session.close()
+
+
+def generate_alert_statistics():
+    """
+    Background task to generate and cache alert statistics for dashboard.
+    
+    This task:
+    1. Calculates daily/weekly/monthly alert statistics
+    2. Updates performance metrics
+    3. Generates trend analysis
+    4. Runs every hour during business hours
+    """
+    start_time = datetime.now()
+    app_logger.info("Starting alert statistics generation")
+    
+    try:
+        from app.models.models import ANPRAlert, AlertRule, Vehicles
+        
+        pg_session = Session(engine)
+        
+        # Define time periods for statistics
+        now = datetime.now()
+        today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        week_start = today_start - timedelta(days=7)
+        month_start = today_start - timedelta(days=30)
+        
+        # Calculate basic alert statistics
+        stats = {}
+        
+        # Today's alerts
+        today_alerts = pg_session.exec(
+            select(ANPRAlert).where(ANPRAlert.created_at >= today_start)
+        ).all()
+        stats['total_alerts_today'] = len(today_alerts)
+        
+        # Unacknowledged alerts
+        unacknowledged = pg_session.exec(
+            select(ANPRAlert).where(ANPRAlert.is_acknowledged == False)
+        ).all()
+        stats['unacknowledged_alerts'] = len(unacknowledged)
+        
+        # Critical alerts
+        critical_alerts = pg_session.exec(
+            select(ANPRAlert).where(
+                and_(
+                    ANPRAlert.alert_priority == "critical",
+                    ANPRAlert.is_acknowledged == False
+                )
+            )
+        ).all()
+        stats['critical_alerts'] = len(critical_alerts)
+        
+        # Alerts by priority (last 7 days)
+        week_alerts = pg_session.exec(
+            select(ANPRAlert).where(ANPRAlert.created_at >= week_start)
+        ).all()
+        
+        priority_counts = {}
+        for alert in week_alerts:
+            priority = alert.alert_priority.value if alert.alert_priority else 'unknown'
+            priority_counts[priority] = priority_counts.get(priority, 0) + 1
+        stats['alerts_by_priority'] = priority_counts
+        
+        # Alerts by camera (last 7 days)
+        camera_counts = {}
+        for alert in week_alerts:
+            camera = alert.camera_number
+            camera_counts[camera] = camera_counts.get(camera, 0) + 1
+        stats['alerts_by_camera'] = camera_counts
+        
+        # Response time calculation (for acknowledged alerts)
+        acknowledged_alerts = [a for a in week_alerts if a.is_acknowledged and a.acknowledged_at]
+        if acknowledged_alerts:
+            response_times = []
+            for alert in acknowledged_alerts:
+                if alert.acknowledged_at and alert.created_at:
+                    response_time = (alert.acknowledged_at - alert.created_at).total_seconds() / 60  # minutes
+                    response_times.append(response_time)
+            
+            stats['response_time_avg'] = sum(response_times) / len(response_times) if response_times else 0
+            stats['acknowledgment_rate'] = len(acknowledged_alerts) / len(week_alerts) if week_alerts else 0
+        else:
+            stats['response_time_avg'] = 0
+            stats['acknowledgment_rate'] = 0
+        
+        # Alerts in the last hour
+        hour_ago = now - timedelta(hours=1)
+        recent_alerts = pg_session.exec(
+            select(ANPRAlert).where(ANPRAlert.created_at >= hour_ago)
+        ).all()
+        stats['alerts_last_hour'] = len(recent_alerts)
+        
+        # Top cameras by alert volume
+        top_cameras = sorted(camera_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+        stats['top_cameras'] = [{'camera_number': cam, 'alert_count': count} for cam, count in top_cameras]
+        
+        # Store statistics in a cache file or database table
+        # For now, just log the statistics
+        app_logger.info(f"📊 Generated alert statistics:")
+        app_logger.info(f"   • Today's alerts: {stats['total_alerts_today']}")
+        app_logger.info(f"   • Unacknowledged: {stats['unacknowledged_alerts']}")
+        app_logger.info(f"   • Critical alerts: {stats['critical_alerts']}")
+        app_logger.info(f"   • Last hour: {stats['alerts_last_hour']}")
+        app_logger.info(f"   • Avg response time: {stats['response_time_avg']:.1f} minutes")
+        app_logger.info(f"   • Acknowledgment rate: {stats['acknowledgment_rate']:.1%}")
+        
+        execution_time = datetime.now() - start_time
+        app_logger.info(f"✅ Alert statistics generated in {execution_time.total_seconds():.2f} seconds")
+        
+        return stats
+        
+    except Exception as e:
+        app_logger.error(f"❌ Error generating alert statistics: {str(e)}")
+        return {}
+    finally:
+        if 'pg_session' in locals():
+            pg_session.close()
 
     

@@ -14,8 +14,8 @@ export const system = createSystem(defaultConfig, {
       fontSize: "0.875rem",
       margin: 0,
       padding: 0,
-      backgroundColor: "gray.900",
       color: "gray.100",
+      bg: "gray.800",
       direction: "rtl",
       textAlign: "right",
     },
@@ -133,11 +133,27 @@ export const system = createSystem(defaultConfig, {
       Card: {
         base: {
           borderRadius: "xl",
-          backgroundColor: "gray.800",
+          backgroundColor: "gray.700", // Changed from gray.800 to gray.700
           borderColor: "gray.700",
           borderWidth: "1px",
           overflow: "hidden",
           direction: "rtl",
+        },
+        variants: {
+          background: {
+            dark: {
+              backgroundColor: "gray.900",
+            },
+            light: {
+              backgroundColor: "gray.600",
+            },
+            brand: {
+              backgroundColor: "brand.800",
+            },
+            subtle: {
+              backgroundColor: "bg.subtle",
+            },
+          },
         },
       },
       Input: {

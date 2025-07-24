@@ -14,6 +14,8 @@ from app.api.routes import (
     vehicles,
     history_roads,
     accidents,
+    alert_rules,
+    alerts,
 )
 from app.core.config import settings
 
@@ -30,5 +32,10 @@ api_router.include_router(road_status.router)
 api_router.include_router(history_roads.router)
 api_router.include_router(accidents.router)
 api_router.include_router(ai_surveillance.router)
+
+# ANPR Alert System Routes
+api_router.include_router(alert_rules.router, prefix="/alert-rules", tags=["alert-rules"])
+api_router.include_router(alerts.router, prefix="/alerts", tags=["alerts"])
+
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)

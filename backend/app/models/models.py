@@ -260,7 +260,7 @@ class VehiclesBase(SQLModel):
     eng_capcity: int = Field()
     fuel_type: str = Field(max_length=4000)
     veh_city: str = Field(max_length=4000)
-    veh_need: bool = Field(default=False, nullable=True)
+    veh_need: bool | None = Field(default=False, nullable=True)
 
 class Vehicles(VehiclesBase, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -1007,3 +1007,224 @@ class ANPRDataUpdate(ANPRDataBase):
     read_id: int | None = Field(default=None)
     created_at: datetime | None = Field(default=None)
     updated_at: datetime | None = Field(default=None)
+
+
+# ================================================================
+# ANPR ALERT SYSTEM MODELS
+# ================================================================
+
+class AlertPriority(str, Enum):
+    """Priority levels for ANPR alerts."""
+    low = "low"
+    medium = "medium"
+    high = "high"
+    critical = "critical"
+
+
+class AlertType(str, Enum):
+    """Types of ANPR alerts."""
+    veh_need = "veh_need"
+    veh_class = "veh_class"
+    both = "both"
+
+
+class NotificationChannel(str, Enum):
+    """Notification channels for alerts."""
+    dashboard = "dashboard"
+    email = "email"
+    sms = "sms"
+    push = "push"
+
+
+# ================================================================
+# PHASE 1.1: Alert Configuration Models
+# ================================================================
+
+class AlertRuleBase(SQLModel):
+    """Base model for alert configuration rules."""
+    rule_name: str = Field(max_length=255, index=True)
+    description: str | None = Field(default=None, max_length=1000)
+    is_active: bool = Field(default=True, index=True)
+    alert_priority: AlertPriority = Field(default=AlertPriority.medium)
+    vehicle_classes: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    check_veh_need: bool = Field(default=True)
+    alert_message_template: str = Field(max_length=1000)
+    notification_channels: list[NotificationChannel] = Field(default_factory=list, sa_column=Column(JSON))
+
+
+class AlertRule(AlertRuleBase, table=True):
+    """Database model for alert configuration rules."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_by: uuid.UUID = Field(foreign_key="user.id", nullable=False)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+    updated_at: datetime = Field(default_factory=datetime.now, index=True)
+    
+    # Relationships
+    alerts: list["ANPRAlert"] = Relationship(back_populates="alert_rule")
+
+
+class AlertRulePublic(AlertRuleBase):
+    """Public response model for alert rules."""
+    id: uuid.UUID
+    created_by: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class AlertRulesPublic(SQLModel):
+    """Collection response model for alert rules."""
+    data: list[AlertRulePublic]
+    count: int
+
+
+class AlertRuleCreate(AlertRuleBase):
+    """Create request model for alert rules."""
+    pass
+
+
+class AlertRuleUpdate(AlertRuleBase):
+    """Update request model for alert rules."""
+    rule_name: str | None = Field(default=None, max_length=255)
+    description: str | None = Field(default=None, max_length=1000)
+    is_active: bool | None = Field(default=None)
+    alert_priority: AlertPriority | None = Field(default=None)
+    vehicle_classes: list[str] | None = Field(default=None)
+    check_veh_need: bool | None = Field(default=None)
+    alert_message_template: str | None = Field(default=None, max_length=1000)
+    notification_channels: list[NotificationChannel] | None = Field(default=None)
+
+
+# ================================================================
+# PHASE 1.2: Alert Instance Models
+# ================================================================
+
+class ANPRAlertBase(SQLModel):
+    """Base model for generated ANPR alerts."""
+    alert_rule_id: uuid.UUID = Field(foreign_key="alertrule.id", index=True)
+    anpr_data_id: uuid.UUID = Field(foreign_key="anprdata.id", index=True)
+    vehicle_id: uuid.UUID | None = Field(foreign_key="vehicles.id", index=True, default=None)
+    camera_number: int = Field(index=True)
+    plate_number: str = Field(max_length=50, index=True)
+    alert_type: AlertType
+    alert_priority: AlertPriority
+    alert_message: str = Field(max_length=1000)
+    is_acknowledged: bool = Field(default=False, index=True)
+    acknowledged_by: uuid.UUID | None = Field(foreign_key="user.id", default=None)
+    acknowledged_at: datetime | None = Field(default=None)
+    detection_timestamp: datetime = Field(index=True)
+    location_data: dict | None = Field(default=None, sa_column=Column(JSON))
+    vehicle_metadata: dict | None = Field(default=None, sa_column=Column(JSON))
+
+
+class ANPRAlert(ANPRAlertBase, table=True):
+    """Database model for ANPR alerts."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+    updated_at: datetime = Field(default_factory=datetime.now, index=True)
+    
+    # Relationships
+    alert_rule: AlertRule | None = Relationship(back_populates="alerts")
+    anpr_data: ANPRData | None = Relationship()
+    vehicle: Vehicles | None = Relationship()
+    acknowledged_user: User | None = Relationship()
+
+
+class ANPRAlertPublic(ANPRAlertBase):
+    """Public response model for ANPR alerts."""
+    id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+
+
+class ANPRAlertsPublic(SQLModel):
+    """Collection response model for ANPR alerts."""
+    data: list[ANPRAlertPublic]
+    count: int
+
+
+class ANPRAlertCreate(ANPRAlertBase):
+    """Create request model for ANPR alerts."""
+    pass
+
+
+class ANPRAlertUpdate(ANPRAlertBase):
+    """Update request model for ANPR alerts."""
+    alert_message: str | None = Field(default=None, max_length=1000)
+    is_acknowledged: bool | None = Field(default=None)
+    acknowledged_by: uuid.UUID | None = Field(default=None)
+    acknowledged_at: datetime | None = Field(default=None)
+    location_data: dict | None = Field(default=None)
+    vehicle_metadata: dict | None = Field(default=None)
+
+
+# ================================================================
+# PHASE 1.3: Alert Statistics Models
+# ================================================================
+
+class AlertStatistics(SQLModel):
+    """Model for alert analytics and statistics."""
+    total_alerts_today: int
+    alerts_by_priority: dict
+    alerts_by_camera: dict
+    alerts_by_vehicle_class: dict
+    response_time_avg: float
+    acknowledgment_rate: float
+    unacknowledged_alerts: int
+    critical_alerts: int
+    alerts_last_hour: int
+    top_cameras: list[dict]
+    recent_alerts: list[ANPRAlertPublic]
+
+
+class CountReceiversBase(SQLModel):
+    """Base model for alert receivers."""
+    track_id: str | None = Field(default=None)
+    vehicle_type: uuid.UUID | None = Field(default=None, index=True)
+    timestamp: str | None = Field(default=None)
+    line_id: str | None = Field(default=None)
+    direction: str | None = Field(default=None)
+
+class CountReceivers(CountReceiversBase, table=True):
+    """Database model for alert Count receivers."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+
+class CountReceiversPublic(CountReceiversBase):
+    """Public response model for alert receivers."""
+    id: uuid.UUID
+    created_at: datetime
+
+class CountReceiversPublics(SQLModel):
+    """Collection response model for alert receivers."""
+    data: list[CountReceiversPublic]
+    count: int
+
+class CountReceiversCreate(CountReceiversBase):
+    pass
+
+# For Alert speed Slow_speed and Reduced_speed
+
+class AlertSpeedReceiversBase(SQLModel):
+    """Base model for alert receivers."""
+    vehicle_id: str | None = Field(default=None)
+    speed: str | None = Field(default=None, index=True)
+    timestamp: str | None = Field(default=None)
+    alert_type: str | None = Field(default=None)
+
+class AlertSpeedReceivers(AlertSpeedReceiversBase, table=True):
+    """Database model for alert receivers."""
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    created_at: datetime = Field(default_factory=datetime.now, index=True)
+
+class AlertSpeedReceiversPublic(AlertSpeedReceiversBase):
+    """Public response model for alert receivers."""
+    id: uuid.UUID
+    created_at: datetime
+
+class AlertSpeedReceiversPublics(SQLModel):
+    """Collection response model for alert receivers."""
+    data: list[AlertSpeedReceiversPublic]
+    count: int
+
+class AlertSpeedReceiversCreate(AlertSpeedReceiversBase):
+    pass

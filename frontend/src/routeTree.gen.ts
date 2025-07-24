@@ -22,6 +22,8 @@ import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutRoadStatusImport } from './routes/_layout/road-status'
 import { Route as LayoutMaintenanceImport } from './routes/_layout/maintenance'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
+import { Route as LayoutEnvironmentalMonitoringNewImport } from './routes/_layout/environmental-monitoring-new'
+import { Route as LayoutEnvironmentalMonitoringImport } from './routes/_layout/environmental-monitoring'
 import { Route as LayoutAnprImport } from './routes/_layout/anpr'
 import { Route as LayoutAiCctvImport } from './routes/_layout/ai-cctv'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
@@ -84,6 +86,18 @@ const LayoutItemsRoute = LayoutItemsImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutEnvironmentalMonitoringNewRoute =
+  LayoutEnvironmentalMonitoringNewImport.update({
+    path: '/environmental-monitoring-new',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+
+const LayoutEnvironmentalMonitoringRoute =
+  LayoutEnvironmentalMonitoringImport.update({
+    path: '/environmental-monitoring',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+
 const LayoutAnprRoute = LayoutAnprImport.update({
   path: '/anpr',
   getParentRoute: () => LayoutRoute,
@@ -144,6 +158,14 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAnprImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/environmental-monitoring': {
+      preLoaderRoute: typeof LayoutEnvironmentalMonitoringImport
+      parentRoute: typeof LayoutImport
+    }
+    '/_layout/environmental-monitoring-new': {
+      preLoaderRoute: typeof LayoutEnvironmentalMonitoringNewImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
@@ -179,6 +201,8 @@ export const routeTree = rootRoute.addChildren([
     LayoutAdminRoute,
     LayoutAiCctvRoute,
     LayoutAnprRoute,
+    LayoutEnvironmentalMonitoringRoute,
+    LayoutEnvironmentalMonitoringNewRoute,
     LayoutItemsRoute,
     LayoutMaintenanceRoute,
     LayoutRoadStatusRoute,

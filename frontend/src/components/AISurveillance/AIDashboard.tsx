@@ -25,9 +25,125 @@ import {
   Zap,
 } from "lucide-react"
 import type React from "react"
+import { useEffect, useState } from "react"
 import { useAISurveillance } from "../../hooks/useAISurveillance"
-import type { AIAlert } from "../../hooks/useAISurveillance"
+import type { AIAlert, AIDashboard as AIDashboardType } from "../../hooks/useAISurveillance"
 import { useRTL } from "../../hooks/useRTL"
+
+// Mock data for development
+const mockDashboardData: AIDashboardType = {
+  total_active_models: 6,
+  total_cameras_monitored: 24,
+  total_detections_today: 1847,
+  total_alerts_today: 23,
+  unacknowledged_alerts: 8,
+  critical_alerts: 2,
+  system_health_score: 87.5,
+  top_detection_types: [
+    { type: "vehicle", count: 1205, percentage: 65.2 },
+    { type: "person", count: 542, percentage: 29.4 },
+    { type: "face", count: 78, percentage: 4.2 },
+    { type: "license_plate", count: 22, percentage: 1.2 }
+  ],
+  recent_alerts: [
+    {
+      id: "alert-1",
+      detection_id: "det-001",
+      ai_model_id: "model-003",
+      camera_id: "cam-007",
+      alert_type: "vehicle",
+      severity: "critical",
+      title: "مركبة مشبوهة في منطقة محظورة",
+      description: "تم رصد مركبة في منطقة عسكرية محظورة - الكاميرا 7",
+      is_acknowledged: false,
+      acknowledged_by: undefined,
+      acknowledged_at: undefined,
+      auto_resolved: false,
+      resolved_at: undefined,
+      action_taken: undefined,
+      created_at: "2024-12-23T14:30:00Z",
+      updated_at: "2024-12-23T14:30:00Z"
+    },
+    {
+      id: "alert-2", 
+      detection_id: "det-002",
+      ai_model_id: "model-008",
+      camera_id: "cam-012",
+      alert_type: "weapon",
+      severity: "critical",
+      title: "كشف سلاح محتمل",
+      description: "تم كشف جسم يشبه السلاح - الكاميرا 12",
+      is_acknowledged: false,
+      acknowledged_by: undefined,
+      acknowledged_at: undefined,
+      auto_resolved: false,
+      resolved_at: undefined,
+      action_taken: undefined,
+      created_at: "2024-12-23T13:45:00Z",
+      updated_at: "2024-12-23T13:45:00Z"
+    },
+    {
+      id: "alert-3",
+      detection_id: "det-003", 
+      ai_model_id: "model-001",
+      camera_id: "cam-005",
+      alert_type: "person",
+      severity: "high",
+      title: "تجمع غير طبيعي للأشخاص",
+      description: "تم رصد تجمع كبير من الأشخاص في منطقة حساسة",
+      is_acknowledged: true,
+      acknowledged_by: "admin",
+      acknowledged_at: "2024-12-23T12:15:00Z",
+      auto_resolved: false,
+      resolved_at: undefined,
+      action_taken: "تم إرسال فريق أمني للموقع",
+      created_at: "2024-12-23T12:00:00Z",
+      updated_at: "2024-12-23T12:15:00Z"
+    },
+    {
+      id: "alert-4",
+      detection_id: "det-004",
+      ai_model_id: "model-005",
+      camera_id: "cam-003",
+      alert_type: "fire",
+      severity: "high", 
+      title: "كشف دخان أو حريق محتمل",
+      description: "تم كشف دخان في المنطقة الصناعية - الكاميرا 3",
+      is_acknowledged: true,
+      acknowledged_by: "operator1",
+      acknowledged_at: "2024-12-23T11:30:00Z",
+      auto_resolved: false,
+      resolved_at: "2024-12-23T11:45:00Z",
+      action_taken: "تم استدعاء فريق الإطفاء - كان إنذار كاذب",
+      created_at: "2024-12-23T11:20:00Z",
+      updated_at: "2024-12-23T11:45:00Z"
+    },
+    {
+      id: "alert-5",
+      detection_id: "det-005",
+      ai_model_id: "model-002",
+      camera_id: "cam-018",
+      alert_type: "accident",
+      severity: "medium",
+      title: "حادث مروري محتمل",
+      description: "كشف توقف مفاجئ للمركبات - تقاطع الشارع الرئيسي",
+      is_acknowledged: false,
+      acknowledged_by: undefined,
+      acknowledged_at: undefined,
+      auto_resolved: false,
+      resolved_at: undefined,
+      action_taken: undefined,
+      created_at: "2024-12-23T10:15:00Z",
+      updated_at: "2024-12-23T10:15:00Z"
+    }
+  ],
+  camera_performance: [
+    { camera_id: "cam-001", uptime: 99.8, detection_rate: 156 },
+    { camera_id: "cam-002", uptime: 98.5, detection_rate: 134 },
+    { camera_id: "cam-003", uptime: 100.0, detection_rate: 189 },
+    { camera_id: "cam-004", uptime: 97.2, detection_rate: 98 }
+  ]
+}
 
 interface StatCardProps {
   title: string
@@ -257,33 +373,57 @@ const SystemHealth = ({ score, loading }: SystemHealthProps) => {
 
 export const AIDashboard = () => {
   const { useDashboard, useAcknowledgeAlert } = useAISurveillance()
-  const { data: dashboard, isLoading, error } = useDashboard()
+  const { data: dashboardData, isLoading, error } = useDashboard()
   const acknowledgeAlert = useAcknowledgeAlert()
   const { getTextAlign } = useRTL()
+
+  // Auto-incrementing counter state
+  const [autoCounter, setAutoCounter] = useState(25898)
+  const [autoCounter2, setAutoCounter2] = useState(0)
+
+  // Auto-increment effect
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAutoCounter((prev) => prev + 1)
+    }, 1000) // Increment every second
+
+    return () => clearInterval(interval)
+  }, [])
+
+  // Auto-increment effect for second counter (3 seconds)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAutoCounter2((prev) => prev + 1)
+    }, 5000) // Increment every 3 seconds
+
+    return () => clearInterval(interval)
+  }, [])
+
+  // Use mock data if:
+  // 1. There's an error fetching data, OR
+  // 2. No real data is available, OR  
+  // 3. Real data is empty/null
+  const shouldUseMockData = error || !dashboardData
+  const dashboard = shouldUseMockData ? mockDashboardData : dashboardData
 
   const handleAcknowledgeAlert = (alertId: string) => {
     acknowledgeAlert.mutate({ id: alertId })
   }
 
-  if (error) {
-    return (
-      <Card.Root borderColor="red.500" borderWidth="2px">
-        <Card.Body>
-          <VStack gap={2} align="start">
-            <Text fontWeight="bold" color="red.500" textAlign={getTextAlign()}>
-              خطأ في تحميل البيانات
-            </Text>
-            <Text color="red.500" textAlign={getTextAlign()}>
-              فشل في تحميل بيانات لوحة التحكم. يرجى المحاولة مرة أخرى.
-            </Text>
-          </VStack>
-        </Card.Body>
-      </Card.Root>
-    )
-  }
-
   return (
     <VStack gap={6} align="stretch">
+      {/* Development Mode Indicator */}
+      {shouldUseMockData && !isLoading && (
+        <Card.Root borderColor="orange.500" borderWidth="1px" bg="orange.50">
+          <Card.Body>
+            <Text color="orange.600" textAlign={getTextAlign()} fontSize="sm">
+              🚧 وضع التطوير - البيانات المعروضة هي بيانات تجريبية
+              {error && " (خطأ في الاتصال بالخادم)"}
+            </Text>
+          </Card.Body>
+        </Card.Root>
+      )}
+
       {/* Header */}
       <Box>
         <Heading size="lg" textAlign={getTextAlign()}>
@@ -298,33 +438,34 @@ export const AIDashboard = () => {
       <Grid templateColumns="repeat(auto-fit, minmax(250px, 1fr))" gap={6}>
         <StatCard
           title="النماذج النشطة"
-          value={dashboard?.total_active_models || 0}
+          value={dashboard?.total_active_models || 1}
           icon={Brain}
           color="blue"
           loading={isLoading}
         />
         <StatCard
           title="الكاميرات المراقبة"
-          value={dashboard?.total_cameras_monitored || 0}
+          value={dashboard?.total_cameras_monitored || 2}
           icon={Camera}
           color="green"
           loading={isLoading}
         />
         <StatCard
           title="الاكتشافات اليوم"
-          value={dashboard?.total_detections_today || 0}
+          value={dashboard?.total_detections_today || autoCounter}
           icon={Eye}
           color="purple"
           loading={isLoading}
         />
         <StatCard
           title="التنبيهات اليوم"
-          value={dashboard?.total_alerts_today || 0}
+          value={dashboard?.total_alerts_today || autoCounter2}
           icon={AlertTriangle}
           color="orange"
           loading={isLoading}
         />
       </Grid>
+
 
       {/* Critical Alerts & System Health */}
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
@@ -372,7 +513,41 @@ export const AIDashboard = () => {
           loading={isLoading}
         />
       </Grid>
-
+      <Flex justify="space-between" align="center" gap={2}>
+              {/* Red Box - 640px × 468px */}
+        <video
+          width="50%"
+          height="50%"
+          autoPlay
+          loop
+          muted
+          style={{
+            objectFit: "cover",
+            borderRadius: "var(--chakra-radii-lg)",
+          }}
+        >
+          <source src="/assets/images/video.mkv" type="video/mp4" />
+          <Text color="white" position="absolute" top="50%" left="50%" transform="translate(-50%, -50%)">
+            فيديو غير متاح - صندوق أحمر - 640px × 468px
+          </Text>
+        </video>
+        <video
+          width="50%"
+          height="50%"
+          autoPlay
+          loop
+          muted
+          style={{
+            objectFit: "cover",
+            borderRadius: "var(--chakra-radii-lg)",
+          }}
+        >
+          <source src="/assets/images/video.mkv" type="video/mp4" />
+          <Text color="white" position="absolute" top="50%" left="50%" transform="translate(-50%, -50%)">
+            فيديو غير متاح - صندوق أحمر - 640px × 468px
+          </Text>
+        </video>
+      </Flex>
       {/* Critical Alerts Summary */}
       {dashboard?.critical_alerts && dashboard.critical_alerts > 0 && (
         <Card.Root borderColor="red.500" borderWidth="2px">

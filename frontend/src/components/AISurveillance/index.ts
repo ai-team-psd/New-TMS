@@ -10,7 +10,6 @@ export type {
   AIModel,
   AIDetection,
   AIAlert,
-  AIAnalytics,
   AIDashboard as AIDashboardData,
   AIModelPerformance,
 } from "../../hooks/useAISurveillance"

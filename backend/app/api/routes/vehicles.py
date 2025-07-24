@@ -4,9 +4,9 @@ import io
 import pandas as pd
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Response
+from fastapi import APIRouter, HTTPException, UploadFile, File, Response, Query
 from fastapi.responses import StreamingResponse
-from sqlmodel import func, select
+from sqlmodel import func, select, or_
 
 from app.api.deps import CurrentUser, SessionDep
 from app.models.models import (
@@ -31,6 +31,179 @@ def read_vehicles(
     count_statement = select(func.count()).select_from(Vehicles)
     count = session.exec(count_statement).one()
     statement = select(Vehicles).offset(skip).limit(limit)
+    vehicles = session.exec(statement).all()
+
+    return VehiclesPublics(data=vehicles, count=count)
+
+
+@router.get("/search", response_model=VehiclesPublics)
+def search_vehicles(
+    session: SessionDep,
+    current_user: CurrentUser,
+    q: str = Query(..., description="Search query for plate number or vehicle class"),
+    skip: int = 0,
+    limit: int = 100,
+    veh_need: bool | None = Query(None, description="Filter by wanted status")
+) -> Any:
+    """
+    Search vehicles by plate number, vehicle class, or other criteria.
+    Used for vehicle management in alert dashboard.
+    """
+    # Build search conditions
+    search_conditions = []
+    
+    if q:
+        # Search in plate numbers (both plat_num_extid and plat_num)
+        search_conditions.append(
+            or_(
+                Vehicles.plat_num_extid.ilike(f"%{q}%"),
+                Vehicles.plat_num.ilike(f"%{q}%"),
+                Vehicles.veh_class.ilike(f"%{q}%"),
+                Vehicles.veh_city.ilike(f"%{q}%")
+            )
+        )
+    
+    # Build base query
+    base_query = select(Vehicles)
+    if search_conditions:
+        base_query = base_query.where(or_(*search_conditions))
+    
+    # Add veh_need filter if specified
+    if veh_need is not None:
+        base_query = base_query.where(Vehicles.veh_need == veh_need)
+    
+    # Get count
+    count_statement = select(func.count()).select_from(base_query.subquery())
+    count = session.exec(count_statement).one()
+    
+    # Get results with pagination
+    vehicles_query = base_query.offset(skip).limit(limit).order_by(Vehicles.updated_at.desc())
+    vehicles = session.exec(vehicles_query).all()
+
+    return VehiclesPublics(data=vehicles, count=count)
+
+
+@router.get("/by-plate/{plate_number}", response_model=VehiclesPublic | None)
+def get_vehicle_by_plate(
+    session: SessionDep,
+    current_user: CurrentUser,
+    plate_number: str
+) -> Any:
+    """
+    Get vehicle by plate number (concatenated format: plat_num_extid + plat_num).
+    Used for quick vehicle lookup in alert management.
+    """
+    # Try to split the plate number into parts
+    # Assuming format like "3922814" -> plat_num_extid="39", plat_num="22814"
+    try:
+        if len(plate_number) >= 3:
+            # Try different split strategies
+            for split_pos in [2, 3]:  # Try splitting at position 2 or 3
+                if split_pos < len(plate_number):
+                    extid_part = plate_number[:split_pos]
+                    num_part = plate_number[split_pos:]
+                    
+                    vehicle = session.exec(
+                        select(Vehicles).where(
+                            Vehicles.plat_num_extid == int(extid_part),
+                            Vehicles.plat_num == int(num_part)
+                        )
+                    ).first()
+                    
+                    if vehicle:
+                        return vehicle
+        
+        # If exact match fails, try searching in either field
+        vehicle = session.exec(
+            select(Vehicles).where(
+                or_(
+                    Vehicles.plat_num_extid == int(plate_number),
+                    Vehicles.plat_num == int(plate_number)
+                )
+            )
+        ).first()
+        
+        return vehicle
+        
+    except ValueError:
+        # If conversion to int fails, search as string in class or city
+        vehicle = session.exec(
+            select(Vehicles).where(
+                or_(
+                    Vehicles.veh_class.ilike(f"%{plate_number}%"),
+                    Vehicles.veh_city.ilike(f"%{plate_number}%")
+                )
+            )
+        ).first()
+        
+        return vehicle
+
+
+@router.patch("/{id}/toggle-wanted", response_model=VehiclesPublic)
+def toggle_vehicle_wanted_status(
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID
+) -> Any:
+    """
+    Toggle the veh_need (wanted) status of a vehicle.
+    Used for quick status updates from alert management dashboard.
+    """
+    vehicle = session.get(Vehicles, id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    
+    # Toggle the veh_need status
+    vehicle.veh_need = not (vehicle.veh_need or False)
+    vehicle.updated_at = datetime.now()
+    
+    session.add(vehicle)
+    session.commit()
+    session.refresh(vehicle)
+    
+    return vehicle
+
+
+@router.patch("/{id}/set-wanted", response_model=VehiclesPublic)
+def set_vehicle_wanted_status(
+    session: SessionDep,
+    current_user: CurrentUser,
+    id: uuid.UUID,
+    wanted: bool = Query(..., description="Set wanted status")
+) -> Any:
+    """
+    Set the veh_need (wanted) status of a vehicle to a specific value.
+    Used for precise status control from alert management dashboard.
+    """
+    vehicle = session.get(Vehicles, id)
+    if not vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    
+    vehicle.veh_need = wanted
+    vehicle.updated_at = datetime.now()
+    
+    session.add(vehicle)
+    session.commit()
+    session.refresh(vehicle)
+    
+    return vehicle
+
+
+@router.get("/wanted", response_model=VehiclesPublics)
+def get_wanted_vehicles(
+    session: SessionDep,
+    current_user: CurrentUser,
+    skip: int = 0,
+    limit: int = 100
+) -> Any:
+    """
+    Get all vehicles marked as wanted (veh_need = true).
+    Used for alert management dashboard overview.
+    """
+    count_statement = select(func.count()).select_from(Vehicles).where(Vehicles.veh_need == True)
+    count = session.exec(count_statement).one()
+    
+    statement = select(Vehicles).where(Vehicles.veh_need == True).offset(skip).limit(limit).order_by(Vehicles.updated_at.desc())
     vehicles = session.exec(statement).all()
 
     return VehiclesPublics(data=vehicles, count=count)
@@ -127,6 +300,7 @@ async def export_vehicles_csv(
                 "eng_capcity": vehicle.eng_capcity,
                 "fuel_type": vehicle.fuel_type,
                 "veh_city": vehicle.veh_city,
+                "veh_need": vehicle.veh_need,
                 "created_at": vehicle.created_at.isoformat() if vehicle.created_at else None,
                 "updated_at": vehicle.updated_at.isoformat() if vehicle.updated_at else None,
             })

@@ -368,6 +368,105 @@ export type AISurveillanceDashboard = {
   }>
 }
 
+/**
+ * Priority levels for ANPR alerts.
+ */
+export type AlertPriority = "low" | "medium" | "high" | "critical"
+
+/**
+ * Create request model for alert rules.
+ */
+export type AlertRuleCreate = {
+  rule_name: string
+  description?: string | null
+  is_active?: boolean
+  alert_priority?: AlertPriority
+  vehicle_classes?: Array<string>
+  check_veh_need?: boolean
+  alert_message_template: string
+  notification_channels?: Array<NotificationChannel>
+}
+
+/**
+ * Public response model for alert rules.
+ */
+export type AlertRulePublic = {
+  rule_name: string
+  description?: string | null
+  is_active?: boolean
+  alert_priority?: AlertPriority
+  vehicle_classes?: Array<string>
+  check_veh_need?: boolean
+  alert_message_template: string
+  notification_channels?: Array<NotificationChannel>
+  id: string
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for alert rules.
+ */
+export type AlertRulesPublic = {
+  data: Array<AlertRulePublic>
+  count: number
+}
+
+/**
+ * Update request model for alert rules.
+ */
+export type AlertRuleUpdate = {
+  rule_name?: string | null
+  description?: string | null
+  is_active?: boolean | null
+  alert_priority?: AlertPriority | null
+  vehicle_classes?: Array<string> | null
+  check_veh_need?: boolean | null
+  alert_message_template?: string | null
+  notification_channels?: Array<NotificationChannel> | null
+}
+
+/**
+ * Types of ANPR alerts.
+ */
+export type AlertType = "veh_need" | "veh_class" | "both"
+
+/**
+ * Public response model for ANPR alerts.
+ */
+export type ANPRAlertPublic = {
+  alert_rule_id: string
+  anpr_data_id: string
+  vehicle_id?: string | null
+  camera_number: number
+  plate_number: string
+  alert_type: AlertType
+  alert_priority: AlertPriority
+  alert_message: string
+  is_acknowledged?: boolean
+  acknowledged_by?: string | null
+  acknowledged_at?: string | null
+  detection_timestamp: string
+  location_data?: {
+    [key: string]: unknown
+  } | null
+  vehicle_metadata?: {
+    [key: string]: unknown
+  } | null
+  id: string
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Collection response model for ANPR alerts.
+ */
+export type ANPRAlertsPublic = {
+  data: Array<ANPRAlertPublic>
+  count: number
+}
+
 export type ANPRDailyPublic = {
   cam_number: number
   count: number
@@ -673,6 +772,11 @@ export type NewPassword = {
   token: string
   new_password: string
 }
+
+/**
+ * Notification channels for alerts.
+ */
+export type NotificationChannel = "dashboard" | "email" | "sms" | "push"
 
 export type PrivateUserCreate = {
   email: string
@@ -1018,6 +1122,7 @@ export type VehiclesCreate = {
   eng_capcity: number
   fuel_type: string
   veh_city: string
+  veh_need?: boolean | null
 }
 
 export type VehiclesPublic = {
@@ -1027,6 +1132,7 @@ export type VehiclesPublic = {
   eng_capcity: number
   fuel_type: string
   veh_city: string
+  veh_need?: boolean | null
   id: string
   created_at: string
   updated_at: string
@@ -1044,6 +1150,7 @@ export type VehiclesUpdate = {
   eng_capcity: number
   fuel_type: string
   veh_city: string
+  veh_need?: boolean | null
 }
 
 export type AccidentsReadAccidentsData = {
@@ -1223,6 +1330,116 @@ export type AiSurveillanceGetAiModelPerformanceData = {
 }
 
 export type AiSurveillanceGetAiModelPerformanceResponse = AIModelPerformance
+
+export type AlertRulesReadAlertRulesData = {
+  limit?: number
+  skip?: number
+}
+
+export type AlertRulesReadAlertRulesResponse = AlertRulesPublic
+
+export type AlertRulesCreateAlertRuleData = {
+  requestBody: AlertRuleCreate
+}
+
+export type AlertRulesCreateAlertRuleResponse = AlertRulePublic
+
+export type AlertRulesReadAlertRuleData = {
+  id: string
+}
+
+export type AlertRulesReadAlertRuleResponse = AlertRulePublic
+
+export type AlertRulesUpdateAlertRuleData = {
+  id: string
+  requestBody: AlertRuleUpdate
+}
+
+export type AlertRulesUpdateAlertRuleResponse = AlertRulePublic
+
+export type AlertRulesDeleteAlertRuleData = {
+  id: string
+}
+
+export type AlertRulesDeleteAlertRuleResponse = Message
+
+export type AlertRulesToggleAlertRuleData = {
+  id: string
+}
+
+export type AlertRulesToggleAlertRuleResponse = AlertRulePublic
+
+export type AlertRulesGetVehicleClassesResponse = unknown
+
+export type AlertRulesGetAlertRuleStatisticsResponse = unknown
+
+export type AlertsReadAlertsData = {
+  cameraNumber?: number | null
+  hoursBack?: number | null
+  isAcknowledged?: boolean | null
+  limit?: number
+  priority?: AlertPriority | null
+  skip?: number
+}
+
+export type AlertsReadAlertsResponse = ANPRAlertsPublic
+
+export type AlertsReadAlertData = {
+  id: string
+}
+
+export type AlertsReadAlertResponse = ANPRAlertPublic
+
+export type AlertsDeleteAlertData = {
+  id: string
+}
+
+export type AlertsDeleteAlertResponse = Message
+
+export type AlertsAcknowledgeAlertData = {
+  id: string
+}
+
+export type AlertsAcknowledgeAlertResponse = ANPRAlertPublic
+
+export type AlertsUnacknowledgeAlertData = {
+  id: string
+}
+
+export type AlertsUnacknowledgeAlertResponse = ANPRAlertPublic
+
+export type AlertsBulkAcknowledgeAlertsData = {
+  requestBody: Array<string>
+}
+
+export type AlertsBulkAcknowledgeAlertsResponse = unknown
+
+export type AlertsGetAlertStatisticsData = {
+  hoursBack?: number | null
+}
+
+export type AlertsGetAlertStatisticsResponse = {
+  [key: string]: unknown
+}
+
+export type AlertsPollForNewAlertsData = {
+  /**
+   * Return alerts created after this timestamp
+   */
+  since?: string | null
+  /**
+   * Polling timeout in seconds
+   */
+  timeout?: number | null
+}
+
+export type AlertsPollForNewAlertsResponse = {
+  [key: string]: unknown
+}
+
+export type AlertsGetLiveAlertStatusResponse = {
+  [key: string]: unknown
+}
 
 export type AnprReadAnprMinutelyData = {
   limit?: number
@@ -1618,6 +1835,50 @@ export type VehiclesCreateVehicleData = {
 }
 
 export type VehiclesCreateVehicleResponse = VehiclesPublic
+
+export type VehiclesSearchVehiclesData = {
+  limit?: number
+  /**
+   * Search query for plate number or vehicle class
+   */
+  q: string
+  skip?: number
+  /**
+   * Filter by wanted status
+   */
+  vehNeed?: boolean | null
+}
+
+export type VehiclesSearchVehiclesResponse = VehiclesPublics
+
+export type VehiclesGetVehicleByPlateData = {
+  plateNumber: string
+}
+
+export type VehiclesGetVehicleByPlateResponse = VehiclesPublic | null
+
+export type VehiclesToggleVehicleWantedStatusData = {
+  id: string
+}
+
+export type VehiclesToggleVehicleWantedStatusResponse = VehiclesPublic
+
+export type VehiclesSetVehicleWantedStatusData = {
+  id: string
+  /**
+   * Set wanted status
+   */
+  wanted: boolean
+}
+
+export type VehiclesSetVehicleWantedStatusResponse = VehiclesPublic
+
+export type VehiclesGetWantedVehiclesData = {
+  limit?: number
+  skip?: number
+}
+
+export type VehiclesGetWantedVehiclesResponse = VehiclesPublics
 
 export type VehiclesReadVehicleData = {
   id: string

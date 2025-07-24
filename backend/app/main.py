@@ -10,7 +10,10 @@ from app.core.config import settings
 from app.core.logger import app_logger
 from app.tasks import (
     # monitor_all_roads_traffic,
-    update_anpr_data_best_available, 
+    update_anpr_data_best_available,
+    process_new_anpr_detections_sync,
+    cleanup_old_alerts,
+    generate_alert_statistics,
 )
 
 
@@ -37,19 +40,51 @@ scheduler = BackgroundScheduler()
 # )
 
 # 🔄 DATA SYNC TASKS
-# Update ANPR data from external sources - every 60 seconds (optimized to prevent overlapping runs)
-
+# Update ANPR data from external sources - every 30 seconds (optimized to prevent overlapping runs)
 if settings.ANPR_DATA_COLLECTION:
     scheduler.add_job(
         update_anpr_data_best_available, 
         'interval', 
-        seconds=30,  # Increased from 30s to 60s to prevent overlapping runs
+        seconds=30,  # Every 30 seconds for data collection
         max_instances=1,  # Prevent overlapping runs
         id='update_anpr_data',
         name='Update ANPR Data from External Sources'
     )
 else:
     app_logger.info("ANPR DATA COLLECTION is disabled")
+
+# 🚨 ANPR ALERT PROCESSING TASKS
+# Process new ANPR detections for alert generation - every 60 seconds (after data collection)
+scheduler.add_job(
+    process_new_anpr_detections_sync,
+    'interval',
+    seconds=60,  # Every 60 seconds to allow data collection to complete first
+    max_instances=1,  # Prevent overlapping runs
+    id='process_anpr_alerts',
+    name='Process ANPR Detections for Alert Generation'
+)
+
+# Clean up old alerts - daily at 2:00 AM
+scheduler.add_job(
+    cleanup_old_alerts,
+    'cron',
+    hour=2,  # 2:00 AM
+    minute=0,
+    max_instances=1,
+    id='cleanup_old_alerts',
+    name='Cleanup Old Alerts and Archive Data'
+)
+
+# Generate alert statistics - every hour during business hours (7 AM - 9 PM)
+scheduler.add_job(
+    generate_alert_statistics,
+    'cron',
+    minute=0,  # At the top of every hour
+    hour='7-21',  # 7:00 AM to 9:00 PM
+    max_instances=1,
+    id='generate_alert_statistics',
+    name='Generate Alert Statistics for Dashboard'
+)
 
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
@@ -60,8 +95,11 @@ async def lifespan(app: FastAPI):
     # Start scheduler on startup
     app_logger.info("🚀 Starting application scheduler")
     app_logger.info("📋 Scheduled Tasks:")
-    app_logger.info("   • Traffic Monitoring (All Roads): Every 15 minutes (7 AM - 9 PM)")
+    app_logger.info("   • Traffic Monitoring (All Roads): Every 15 minutes (7 AM - 9 PM) [DISABLED]")
     app_logger.info("   • ANPR Data Sync: Every 30 seconds from MSSQL to PostgreSQL")
+    app_logger.info("   • ANPR Alert Processing: Every 60 seconds for real-time alerts")
+    app_logger.info("   • Alert Cleanup: Daily at 2:00 AM for data maintenance")
+    app_logger.info("   • Alert Statistics: Every hour (7 AM - 9 PM) for dashboard")
     
     scheduler.start()
     

@@ -385,6 +385,122 @@ const AIModelCard = ({
   )
 }
 
+// Mock data for development
+const mockAIModels: AIModel[] = [
+  {
+    id: "1",
+    name: "YOLOv8 Vehicle Detection",
+    ai_type: "vehicle",
+    version: "1.2.0",
+    description: "نموذج متقدم للكشف عن المركبات باستخدام تقنية YOLO الجيل الثامن",
+    accuracy: 0.94,
+    confidence_threshold: 0.7,
+    is_enabled: true,
+    status: "active",
+    config: { input_size: 640, batch_size: 4 },
+    created_at: "2024-01-15T10:00:00Z",
+    updated_at: "2024-12-20T14:30:00Z"
+  },
+  {
+    id: "2",
+    name: "Face Recognition Model",
+    ai_type: "face",
+    version: "2.1.0",
+    description: "نموذج التعرف على الوجوه للأمان والمراقبة",
+    accuracy: 0.89,
+    confidence_threshold: 0.8,
+    is_enabled: true,
+    status: "active",
+    config: { embedding_size: 512, threshold: 0.5 },
+    created_at: "2024-02-10T09:15:00Z",
+    updated_at: "2024-12-18T16:45:00Z"
+  },
+  {
+    id: "3",
+    name: "License Plate Recognition",
+    ai_type: "license_plate",
+    version: "1.5.1",
+    description: "نموذج التعرف على اللوحات المرورية العربية والإنجليزية",
+    accuracy: 0.91,
+    confidence_threshold: 0.75,
+    is_enabled: false,
+    status: "maintenance",
+    config: { languages: ["ar", "en"], max_length: 8 },
+    created_at: "2024-01-20T11:30:00Z",
+    updated_at: "2024-12-22T10:15:00Z"
+  },
+  {
+    id: "4",
+    name: "Person Detection & Tracking",
+    ai_type: "person",
+    version: "3.0.0",
+    description: "نموذج كشف وتتبع الأشخاص في الوقت الفعلي",
+    accuracy: 0.87,
+    confidence_threshold: 0.6,
+    is_enabled: true,
+    status: "active",
+    config: { tracking_enabled: true, max_age: 30 },
+    created_at: "2024-03-05T13:20:00Z",
+    updated_at: "2024-12-21T12:00:00Z"
+  },
+  {
+    id: "5",
+    name: "Anomaly Detection System",
+    ai_type: "anomaly",
+    version: "1.0.3",
+    description: "نظام كشف الحالات الشاذة والسلوك غير الطبيعي",
+    accuracy: 0.82,
+    confidence_threshold: 0.85,
+    is_enabled: true,
+    status: "training",
+    config: { sensitivity: "high", window_size: 300 },
+    created_at: "2024-04-12T08:45:00Z",
+    updated_at: "2024-12-23T09:30:00Z"
+  },
+  {
+    id: "6",
+    name: "Crowd Analysis Model",
+    ai_type: "crowd",
+    version: "2.2.0",
+    description: "تحليل الحشود وكشف التجمعات الكبيرة",
+    accuracy: 0.88,
+    confidence_threshold: 0.65,
+    is_enabled: false,
+    status: "inactive",
+    config: { density_threshold: 50, area_analysis: true },
+    created_at: "2024-02-28T15:10:00Z",
+    updated_at: "2024-12-19T17:25:00Z"
+  },
+  {
+    id: "7",
+    name: "Fire Detection Alert",
+    ai_type: "fire",
+    version: "1.1.2",
+    description: "كشف الحرائق والدخان للإنذار المبكر",
+    accuracy: 0.96,
+    confidence_threshold: 0.9,
+    is_enabled: true,
+    status: "active",
+    config: { smoke_detection: true, flame_detection: true },
+    created_at: "2024-05-08T14:00:00Z",
+    updated_at: "2024-12-20T11:40:00Z"
+  },
+  {
+    id: "8",
+    name: "Weapon Detection System",
+    ai_type: "weapon",
+    version: "1.0.0",
+    description: "نظام كشف الأسلحة والمواد الخطيرة",
+    accuracy: 0.78,
+    confidence_threshold: 0.95,
+    is_enabled: false,
+    status: "error",
+    config: { weapon_types: ["gun", "knife", "explosive"], strict_mode: true },
+    created_at: "2024-06-15T16:30:00Z",
+    updated_at: "2024-12-22T13:15:00Z"
+  }
+]
+
 export const AIModels = () => {
   const { useModels, useCreateModel, useUpdateModel, useDeleteModel } =
     useAISurveillance()
@@ -396,6 +512,9 @@ export const AIModels = () => {
 
   const [isOpen, setIsOpen] = useState(false)
   const [editingModel, setEditingModel] = useState<AIModel | undefined>()
+
+  // Use mock data if no real data is available (development mode)
+  const displayModels = modelsData?.data?.length ? modelsData.data : mockAIModels
 
   const handleCreateModel = (data: Partial<AIModel>) => {
     createModel.mutate(data, {
@@ -455,6 +574,17 @@ export const AIModels = () => {
 
   return (
     <VStack gap={6} align="stretch">
+      {/* Development Mode Indicator */}
+      {!modelsData?.data?.length && !isLoading && !error && (
+        <Card.Root borderColor="orange.500" borderWidth="1px" bg="orange.50">
+          <Card.Body>
+            <Text color="orange.600" textAlign={getTextAlign()} fontSize="sm">
+              🚧 وضع التطوير - البيانات المعروضة هي بيانات تجريبية
+            </Text>
+          </Card.Body>
+        </Card.Root>
+      )}
+
       {/* Header */}
       <Flex justify="space-between" align="center">
         <Box>
@@ -476,9 +606,9 @@ export const AIModels = () => {
         <Flex justify="center" p={8}>
           <Spinner size="lg" />
         </Flex>
-      ) : modelsData?.data?.length ? (
+      ) : displayModels?.length ? (
         <Grid templateColumns="repeat(auto-fill, minmax(400px, 1fr))" gap={6}>
-          {modelsData.data.map((model: any) => (
+          {displayModels.map((model: any) => (
             <AIModelCard
               key={model.id}
               model={model}
