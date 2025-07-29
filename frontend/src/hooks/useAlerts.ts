@@ -6,18 +6,9 @@
  */
 
 import { AlertsService } from "@/client"
-import type {
-  ANPRAlertPublic,
-  AlertPriority,
-  AlertsAcknowledgeAlertData,
-  AlertsBulkAcknowledgeAlertsData,
-  AlertsGetAlertStatisticsData,
-  AlertsPollForNewAlertsData,
-  AlertsReadAlertsData,
-  AlertsUnacknowledgeAlertData,
-} from "@/client"
+import type { AlertPriority } from "@/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import React from "react"
+import { useEffect, useState } from "react"
 
 // Types
 interface AlertsFilters {
@@ -93,7 +84,7 @@ export const useAcknowledgeAlert = () => {
       AlertsService.acknowledgeAlert({
         id: alertId,
       }),
-    onSuccess: (data, alertId) => {
+    onSuccess: (_, alertId) => {
       // Update the alert in the cache
       queryClient.setQueryData(["alert", alertId], (oldData: any) => ({
         ...oldData,
@@ -117,7 +108,7 @@ export const useUnacknowledgeAlert = () => {
       AlertsService.unacknowledgeAlert({
         id: alertId,
       }),
-    onSuccess: (data, alertId) => {
+    onSuccess: (_, alertId) => {
       // Update the alert in the cache
       queryClient.setQueryData(["alert", alertId], (oldData: any) => ({
         ...oldData,
@@ -184,7 +175,7 @@ export const useAlertPolling = (options?: {
   pollInterval?: number
   timeout?: number
 }) => {
-  const [lastPollTimestamp, setLastPollTimestamp] = React.useState<string>(
+  const [lastPollTimestamp, setLastPollTimestamp] = useState<string>(
     new Date().toISOString(),
   )
 
@@ -206,7 +197,7 @@ export const useAlertPolling = (options?: {
   })
 
   // Handle poll data updates
-  React.useEffect(() => {
+  useEffect(() => {
     if (pollData && typeof pollData === "object" && "next_since" in pollData) {
       setLastPollTimestamp(pollData.next_since as string)
     }

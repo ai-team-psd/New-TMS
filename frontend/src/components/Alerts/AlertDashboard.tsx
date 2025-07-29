@@ -25,7 +25,6 @@ import {
   Input,
   NativeSelect,
   Portal,
-  Progress,
   Separator,
   Spinner,
   Stack,

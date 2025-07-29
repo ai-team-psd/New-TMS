@@ -6,14 +6,8 @@
  */
 
 import { AlertRulesService } from "@/client"
-import type {
-  AlertRuleCreate,
-  AlertRulePublic,
-  AlertRuleUpdate,
-  AlertRulesReadAlertRulesData,
-} from "@/client"
+import type { AlertRuleCreate, AlertRuleUpdate } from "@/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import React from "react"
 
 // Types for hook options
 interface UseAlertRulesOptions {

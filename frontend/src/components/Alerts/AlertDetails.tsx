@@ -37,7 +37,7 @@ import {
   MapPin,
   XCircle,
 } from "lucide-react"
-import React, { useState } from "react"
+import { useState } from "react"
 import { useAcknowledgeAlert, useAlert } from "../../hooks/useAlerts"
 
 interface AlertDetailsProps {

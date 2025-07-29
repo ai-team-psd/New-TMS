@@ -7,7 +7,6 @@ import {
   Activity,
   AlertTriangle,
   BarChart2,
-  Bell,
   Camera,
   Car,
   FileText,

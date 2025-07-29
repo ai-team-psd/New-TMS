@@ -78,6 +78,45 @@ export const system = createSystem(defaultConfig, {
     "th, td": {
       textAlign: "right",
     },
+    // Table hover fixes
+    "tbody tr:hover": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    "tbody tr:hover td": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    ".chakra-table tbody tr:hover": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    ".chakra-table tbody tr:hover td": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    // Chakra UI v3 table hover fixes
+    '[data-scope="table"] tbody tr:hover': {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    '[data-scope="table"] tbody tr:hover td': {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    // Generic table row hover for any table in the app
+    "tr:hover": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    "tr:hover td": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
+    "tr:hover th": {
+      backgroundColor: "gray.600 !important",
+      color: "gray.100 !important",
+    },
     // Form elements RTL alignment
     ".chakra-form__label": {
       textAlign: "right",
@@ -87,6 +126,92 @@ export const system = createSystem(defaultConfig, {
     },
     ".chakra-form__helper-text": {
       textAlign: "right",
+    },
+    // Fix dropdown and select components styling
+    ".chakra-select": {
+      backgroundColor: "gray.700",
+      color: "gray.100",
+      borderColor: "gray.600",
+      direction: "rtl",
+    },
+    ".chakra-select:hover": {
+      borderColor: "gray.500",
+      backgroundColor: "gray.600",
+    },
+    ".chakra-select:focus": {
+      borderColor: "brand.500",
+      backgroundColor: "gray.600",
+      boxShadow: "0 0 0 1px var(--chakra-colors-brand-500)",
+    },
+    ".chakra-select option": {
+      backgroundColor: "gray.700",
+      color: "gray.100",
+    },
+    ".chakra-menu__list, .chakra-menu__content": {
+      backgroundColor: "gray.700",
+      borderColor: "gray.600",
+      color: "gray.100",
+      direction: "rtl",
+    },
+    ".chakra-menu__item": {
+      backgroundColor: "transparent",
+      color: "gray.100",
+      direction: "rtl",
+      textAlign: "right",
+    },
+    ".chakra-menu__item:hover, .chakra-menu__item:focus": {
+      backgroundColor: "gray.600",
+      color: "white",
+    },
+    // NativeSelect specific fixes
+    select: {
+      backgroundColor: "gray.700 !important",
+      color: "gray.100 !important",
+      borderColor: "gray.600 !important",
+      direction: "rtl !important",
+      textAlign: "right !important",
+    },
+    "select:hover": {
+      backgroundColor: "gray.600 !important",
+      borderColor: "gray.500 !important",
+    },
+    "select:focus": {
+      backgroundColor: "gray.600 !important",
+      borderColor: "#336DFF !important", // brand.600 color
+      boxShadow: "0 0 0 1px #336DFF !important",
+    },
+    "select option": {
+      backgroundColor: "gray.700 !important",
+      color: "gray.100 !important",
+    },
+    // Chakra UI v3 specific selectors
+    '[data-scope="select"][data-part="content"]': {
+      backgroundColor: "gray.700",
+      borderColor: "gray.600",
+      color: "gray.100",
+    },
+    '[data-scope="select"][data-part="item"]': {
+      backgroundColor: "transparent",
+      color: "gray.100",
+      direction: "rtl",
+    },
+    '[data-scope="select"][data-part="item"]:hover': {
+      backgroundColor: "gray.600",
+      color: "white",
+    },
+    '[data-scope="menu"][data-part="content"]': {
+      backgroundColor: "gray.700",
+      borderColor: "gray.600",
+      color: "gray.100",
+    },
+    '[data-scope="menu"][data-part="item"]': {
+      backgroundColor: "transparent",
+      color: "gray.100",
+      direction: "rtl",
+    },
+    '[data-scope="menu"][data-part="item"]:hover': {
+      backgroundColor: "gray.600",
+      color: "white",
     },
   },
   theme: {
@@ -148,7 +273,7 @@ export const system = createSystem(defaultConfig, {
               backgroundColor: "gray.600",
             },
             brand: {
-              backgroundColor: "brand.800",
+              backgroundColor: "gray.800",
             },
             subtle: {
               backgroundColor: "bg.subtle",

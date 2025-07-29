@@ -7,12 +7,7 @@
  * NOTE: Some methods require regenerating the frontend client SDK after backend changes.
  */
 
-import type {
-  VehiclesCreate,
-  VehiclesPublic,
-  VehiclesPublics,
-  VehiclesUpdate,
-} from "@/client"
+import type { VehiclesCreate, VehiclesUpdate } from "@/client"
 import { VehiclesService } from "@/client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 

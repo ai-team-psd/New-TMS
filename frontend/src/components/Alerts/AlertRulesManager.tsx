@@ -28,12 +28,10 @@ import {
 } from "@chakra-ui/react"
 import {
   AlertTriangle,
-  BarChart3,
   Car,
   CheckCircle,
   Edit,
   Pause,
-  Play,
   Plus,
   Settings,
   TestTube,
@@ -577,7 +575,7 @@ export const AlertRulesManager = ({
                         <Flex align="center" gap={2}>
                           <Switch.Root
                             checked={rule.is_active}
-                            onCheckedChange={(details: { checked: boolean }) =>
+                            onCheckedChange={(_: { checked: boolean }) =>
                               handleToggleRule(rule.id)
                             }
                             disabled={isToggling}

@@ -1,21 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AiSurveillanceService } from "@/client"
 import type {
-  AiSurveillanceReadAiModelsData,
-  AiSurveillanceReadAiDetectionsData,
-  AiSurveillanceReadAiAlertsData,
-  AIModelsPublic,
-  AIModelsCreate,
-  AIDetectionsPublic,
   AIAlertsPublic,
+  AIDetectionsPublic,
+  AIModelsCreate,
+  AIModelsPublic,
   AISurveillanceDashboard,
-  AIModelPerformance
+  AiSurveillanceReadAiAlertsData,
+  AiSurveillanceReadAiDetectionsData,
+  AiSurveillanceReadAiModelsData,
 } from "@/client"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import useCustomToast from "./useCustomToast"
 
 // Export types for convenience
 export type AIModel = AIModelsPublic
-export type AIDetection = AIDetectionsPublic  
+export type AIDetection = AIDetectionsPublic
 export type AIAlert = AIAlertsPublic
 export type AIDashboard = AISurveillanceDashboard
 export type { AIModelPerformance } from "@/client"
@@ -85,8 +84,7 @@ export const useAISurveillance = () => {
 
   const useDeleteModel = () => {
     return useMutation({
-      mutationFn: (id: string) =>
-        AiSurveillanceService.deleteAiModel({ id }),
+      mutationFn: (id: string) => AiSurveillanceService.deleteAiModel({ id }),
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: ["ai-surveillance", "models"],

@@ -32,7 +32,7 @@ test.describe("ANPR Alerts Dashboard", () => {
 
     // Verify statistics have numeric values
     const totalAlerts = page.locator('[data-testid="total-alerts-count"]')
-    const unacknowledged = page.locator('[data-testid="unacknowledged-count"]')
+    // const unacknowledged = page.locator('[data-testid="unacknowledged-count"]')
 
     if (await totalAlerts.isVisible()) {
       const totalText = await totalAlerts.textContent()

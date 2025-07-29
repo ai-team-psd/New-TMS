@@ -80,7 +80,7 @@ export const VehicleManagement: React.FC<VehicleManagementProps> = ({
   )
 
   const handleToggleWanted = useCallback(
-    (vehicleId: string, currentStatus: boolean) => {
+    (vehicleId: string, _: boolean) => {
       toggleWanted(vehicleId, {
         onSuccess: () => {
           refetchWanted()

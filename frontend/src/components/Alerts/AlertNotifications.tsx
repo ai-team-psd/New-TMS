@@ -17,7 +17,7 @@ import {
   Flex,
   HStack,
   IconButton,
-  Select,
+  NativeSelect,
   Separator,
   Slider,
   Switch,
@@ -28,15 +28,13 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
-  CheckCircle,
   Info,
   Settings,
   Volume2,
-  VolumeX,
   X,
   Zap,
 } from "lucide-react"
-import React, { useEffect, useState, useRef } from "react"
+import { useEffect, useState } from "react"
 import { useAlerts } from "../../hooks/useAlerts"
 
 interface AlertNotificationsProps {
@@ -80,7 +78,6 @@ export const AlertNotifications = ({
   const [desktopPermission, setDesktopPermission] =
     useState<NotificationPermission>("default")
 
-  const audioRef = useRef<HTMLAudioElement | null>(null)
   const { alerts } = useAlerts()
 
   // Initialize desktop notification permission
@@ -417,8 +414,8 @@ export const AlertNotifications = ({
                     </VStack>
                     <Switch.Root
                       checked={settings.soundEnabled}
-                      onCheckedChange={(checked) =>
-                        updateSetting("soundEnabled", checked)
+                      onCheckedChange={(details) =>
+                        updateSetting("soundEnabled", details.checked)
                       }
                     >
                       <Switch.Thumb />
@@ -433,8 +430,8 @@ export const AlertNotifications = ({
                         </Text>
                         <Slider.Root
                           value={[settings.volume]}
-                          onValueChange={([value]) =>
-                            updateSetting("volume", value)
+                          onValueChange={(details) =>
+                            updateSetting("volume", details.value[0])
                           }
                           min={0}
                           max={100}
@@ -443,7 +440,7 @@ export const AlertNotifications = ({
                           <Slider.Track>
                             <Slider.Range />
                           </Slider.Track>
-                          <Slider.Thumb />
+                          <Slider.Thumb index={0} />
                         </Slider.Root>
                         <Text fontSize="xs" color="gray.500" textAlign="center">
                           {settings.volume}%
@@ -454,22 +451,24 @@ export const AlertNotifications = ({
                         <Text fontSize="sm" fontWeight="medium">
                           نوع الصوت
                         </Text>
-                        <Select.Root
-                          value={settings.soundType}
-                          onValueChange={(value) =>
-                            updateSetting("soundType", value)
-                          }
-                        >
-                          <Select.Trigger>
-                            <Select.ValueText placeholder="اختر نوع الصوت" />
-                          </Select.Trigger>
-                          <Select.Content>
-                            <Select.Item value="beep">نغمة قصيرة</Select.Item>
-                            <Select.Item value="alert">تنبيه عادي</Select.Item>
-                            <Select.Item value="warning">تحذير</Select.Item>
-                            <Select.Item value="critical">طوارئ</Select.Item>
-                          </Select.Content>
-                        </Select.Root>
+                        <Box>
+                          <Text fontSize="sm" fontWeight="medium" mb={2}>
+                            نوع الصوت
+                          </Text>
+                          <NativeSelect.Root>
+                            <NativeSelect.Field
+                              value={settings.soundType}
+                              onChange={(
+                                e: React.ChangeEvent<HTMLSelectElement>,
+                              ) => updateSetting("soundType", e.target.value)}
+                            >
+                              <option value="beep">نغمة قصيرة</option>
+                              <option value="alert">تنبيه عادي</option>
+                              <option value="warning">تحذير</option>
+                              <option value="critical">طوارئ</option>
+                            </NativeSelect.Field>
+                          </NativeSelect.Root>
+                        </Box>
                       </VStack>
                     </>
                   )}
@@ -489,8 +488,8 @@ export const AlertNotifications = ({
                     {desktopPermission === "granted" ? (
                       <Switch.Root
                         checked={settings.desktopEnabled}
-                        onCheckedChange={(checked) =>
-                          updateSetting("desktopEnabled", checked)
+                        onCheckedChange={(details) =>
+                          updateSetting("desktopEnabled", details.checked)
                         }
                       >
                         <Switch.Thumb />
@@ -530,8 +529,8 @@ export const AlertNotifications = ({
                     </VStack>
                     <Switch.Root
                       checked={settings.showOnlyHighPriority}
-                      onCheckedChange={(checked) =>
-                        updateSetting("showOnlyHighPriority", checked)
+                      onCheckedChange={(details) =>
+                        updateSetting("showOnlyHighPriority", details.checked)
                       }
                     >
                       <Switch.Thumb />
@@ -544,8 +543,8 @@ export const AlertNotifications = ({
                     </Text>
                     <Slider.Root
                       value={[settings.autoHideDelay / 1000]}
-                      onValueChange={([value]) =>
-                        updateSetting("autoHideDelay", value * 1000)
+                      onValueChange={(details) =>
+                        updateSetting("autoHideDelay", details.value[0] * 1000)
                       }
                       min={3}
                       max={30}
@@ -554,7 +553,7 @@ export const AlertNotifications = ({
                       <Slider.Track>
                         <Slider.Range />
                       </Slider.Track>
-                      <Slider.Thumb />
+                      <Slider.Thumb index={0} />
                     </Slider.Root>
                     <Text fontSize="xs" color="gray.500" textAlign="center">
                       {settings.autoHideDelay / 1000} ثانية

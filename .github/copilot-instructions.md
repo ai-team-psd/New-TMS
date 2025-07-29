@@ -116,7 +116,7 @@ def read_accidents(
 
 ## Development Gotchas
 
-- **Always regenerate API client** after backend model changes: `npm run generate-client`
+- **Always regenerate API client** after backend model changes: `source backend/.venv/bin/activate && ./scripts/generate-client.sh`
 - **RTL layout issues**: Use `useRTL()` helpers, never hardcode left/right values
 - **Chakra UI v3 breaking changes**: Use compositional components, avoid deprecated ones
 - **Database migrations**: Always create via `alembic revision --autogenerate` 

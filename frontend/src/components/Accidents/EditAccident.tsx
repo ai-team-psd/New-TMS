@@ -34,9 +34,11 @@ import { Field } from "../ui/field"
 
 interface EditAccidentProps {
   accident: AccidentPublic
+  onClose?: () => void
+  onSuccess?: () => void
 }
 
-const EditAccident = ({ accident }: EditAccidentProps) => {
+const EditAccident = ({ accident, onClose, onSuccess }: EditAccidentProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
@@ -55,9 +57,14 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
     mutationFn: (data: AccidentUpdate) =>
       AccidentsService.updateAccident({ id: accident.id, requestBody: data }),
     onSuccess: () => {
-      showSuccessToast("Accident updated successfully.")
+      showSuccessToast("تم تحديث الحادث بنجاح")
       reset()
-      setIsOpen(false)
+      if (onClose) {
+        onClose()
+      } else {
+        setIsOpen(false)
+      }
+      onSuccess?.()
     },
     onError: (err: ApiError) => {
       handleError(err)
@@ -76,35 +83,44 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
       size={{ base: "xs", md: "md" }}
       placement="center"
       open={isOpen}
-      onOpenChange={({ open }) => setIsOpen(open)}
+      onOpenChange={({ open }) => {
+        if (onClose && !open) {
+          onClose()
+        } else {
+          setIsOpen(open)
+        }
+      }}
     >
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm">
           <FaExchangeAlt fontSize="16px" />
-          Edit Accident
+          تعديل الحادث
         </Button>
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Edit Accident</DialogTitle>
+            <DialogTitle>تعديل الحادث</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <Text mb={4}>Update the accident details below.</Text>
+            <Text mb={4} textAlign="right">
+              قم بتحديث تفاصيل الحادث أدناه.
+            </Text>
             <VStack gap={4}>
               <Field
                 required
                 invalid={!!errors.city}
                 errorText={errors.city?.message}
-                label="City"
+                label="المدينة"
               >
                 <Input
                   id="city"
                   {...register("city", {
-                    required: "City is required",
+                    required: "المدينة مطلوبة",
                   })}
-                  placeholder="City"
+                  placeholder="المدينة"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
@@ -256,8 +272,18 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
                 errorText={errors.status?.message}
                 label="Status"
               >
-                <NativeSelect.Root>
-                  <NativeSelect.Field id="status" {...register("status")}>
+                <NativeSelect.Root size="md">
+                  <NativeSelect.Field
+                    id="status"
+                    {...register("status")}
+                    style={{
+                      backgroundColor: "#374151",
+                      color: "#f3f4f6",
+                      borderColor: "#4b5563",
+                      direction: "rtl",
+                      textAlign: "right",
+                    }}
+                  >
                     <option value="pending">Pending</option>
                     <option value="resolved">Resolved</option>
                     <option value="completed">Completed</option>
@@ -304,11 +330,11 @@ const EditAccident = ({ accident }: EditAccidentProps) => {
                 colorPalette="gray"
                 disabled={isSubmitting}
               >
-                Cancel
+                إلغاء
               </Button>
             </DialogActionTrigger>
             <Button variant="solid" type="submit" loading={isSubmitting}>
-              Save
+              حفظ
             </Button>
           </DialogFooter>
           <DialogCloseTrigger />

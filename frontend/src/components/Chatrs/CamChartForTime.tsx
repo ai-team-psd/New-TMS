@@ -1,4 +1,4 @@
-import { Box, Spinner, Text } from "@chakra-ui/react"
+import { Box, Spinner } from "@chakra-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   BarElement,
@@ -133,12 +133,10 @@ const CamChartForTime: React.FC<CamChartForTimeProps> = ({
         data: hasData
           ? chartData.map((item) => item.count || 0)
           : getMockData(), // Use mock data instead of zeros
-        backgroundColor: hasData 
-          ? "rgba(53, 162, 235, 0.5)" 
+        backgroundColor: hasData
+          ? "rgba(53, 162, 235, 0.5)"
           : "rgba(255, 159, 64, 0.5)", // Orange color for mock data
-        borderColor: hasData 
-          ? "rgb(53, 162, 235)" 
-          : "rgb(255, 159, 64)", // Orange border for mock data
+        borderColor: hasData ? "rgb(53, 162, 235)" : "rgb(255, 159, 64)", // Orange border for mock data
         borderWidth: 1,
       },
     ],

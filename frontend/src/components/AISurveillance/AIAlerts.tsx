@@ -60,7 +60,12 @@ export const AIAlerts = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [acknowledgmentNote, setAcknowledgmentNote] = useState("")
 
-  const { data: alertsData, isLoading, error, refetch } = useAlerts(filters)
+  const {
+    data: alertsData,
+    isLoading,
+    error,
+    refetch,
+  } = useAlerts(filters as any)
   const acknowledgeAlertMutation = useAcknowledgeAlert()
 
   const handleFilterChange = (
@@ -326,7 +331,7 @@ export const AIAlerts = () => {
               مسح المرشحات
             </Button>
             <Text fontSize="sm" color="gray.600">
-              {alertsData?.total || 0} تنبيه
+              {(alertsData as any)?.total || 0} تنبيه
             </Text>
             <Text fontSize="sm" color="red.500">
               {alertsData?.data?.filter((alert: any) => !alert.acknowledged_at)
@@ -342,7 +347,7 @@ export const AIAlerts = () => {
         <Flex justify="center" p={8}>
           <Spinner size="lg" />
         </Flex>
-      ) : alertsData?.data?.length > 0 ? (
+      ) : alertsData?.data && alertsData.data.length > 0 ? (
         <VStack gap={4} align="stretch">
           {alertsData.data.map((alert: any) => (
             <Card.Root

@@ -234,6 +234,120 @@ html[dir="rtl"] body {
   right: auto;
 }
 
+/* Fix for dropdown background and text color issues */
+[dir="rtl"] select,
+[dir="rtl"] .chakra-select,
+[dir="rtl"] .chakra-native-select {
+  background-color: #374151 !important; /* gray.700 */
+  color: #f3f4f6 !important; /* gray.100 */
+  border-color: #4b5563 !important; /* gray.600 */
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+[dir="rtl"] select:hover,
+[dir="rtl"] .chakra-select:hover,
+[dir="rtl"] .chakra-native-select:hover {
+  background-color: #4b5563 !important; /* gray.600 */
+  border-color: #6b7280 !important; /* gray.500 */
+}
+
+[dir="rtl"] select:focus,
+[dir="rtl"] .chakra-select:focus,
+[dir="rtl"] .chakra-native-select:focus {
+  background-color: #4b5563 !important; /* gray.600 */
+  border-color: #336DFF !important; /* brand.600 */
+  box-shadow: 0 0 0 1px #336DFF !important;
+}
+
+[dir="rtl"] select option,
+[dir="rtl"] .chakra-select option,
+[dir="rtl"] .chakra-native-select option {
+  background-color: #374151 !important; /* gray.700 */
+  color: #f3f4f6 !important; /* gray.100 */
+}
+
+/* Menu dropdown fixes */
+[dir="rtl"] .chakra-menu__list,
+[dir="rtl"] .chakra-menu__content {
+  background-color: #374151 !important; /* gray.700 */
+  border-color: #4b5563 !important; /* gray.600 */
+  color: #f3f4f6 !important; /* gray.100 */
+  direction: rtl !important;
+}
+
+[dir="rtl"] .chakra-menu__item {
+  background-color: transparent !important;
+  color: #f3f4f6 !important; /* gray.100 */
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+[dir="rtl"] .chakra-menu__item:hover,
+[dir="rtl"] .chakra-menu__item:focus {
+  background-color: #4b5563 !important; /* gray.600 */
+  color: white !important;
+}
+
+/* Chakra UI v3 data attribute selectors for dropdowns */
+[dir="rtl"] [data-scope="select"][data-part="content"],
+[dir="rtl"] [data-scope="select"][data-part="positioner"] {
+  background-color: #374151 !important; /* gray.700 */
+  border-color: #4b5563 !important; /* gray.600 */
+  color: #f3f4f6 !important; /* gray.100 */
+}
+
+[dir="rtl"] [data-scope="select"][data-part="item"] {
+  background-color: transparent !important;
+  color: #f3f4f6 !important; /* gray.100 */
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+[dir="rtl"] [data-scope="select"][data-part="item"]:hover,
+[dir="rtl"] [data-scope="select"][data-part="item"][data-highlighted] {
+  background-color: #4b5563 !important; /* gray.600 */
+  color: white !important;
+}
+
+[dir="rtl"] [data-scope="menu"][data-part="content"],
+[dir="rtl"] [data-scope="menu"][data-part="positioner"] {
+  background-color: #374151 !important; /* gray.700 */
+  border-color: #4b5563 !important; /* gray.600 */
+  color: #f3f4f6 !important; /* gray.100 */
+}
+
+[dir="rtl"] [data-scope="menu"][data-part="item"] {
+  background-color: transparent !important;
+  color: #f3f4f6 !important; /* gray.100 */
+  direction: rtl !important;
+  text-align: right !important;
+}
+
+[dir="rtl"] [data-scope="menu"][data-part="item"]:hover,
+[dir="rtl"] [data-scope="menu"][data-part="item"][data-highlighted] {
+  background-color: #4b5563 !important; /* gray.600 */
+  color: white !important;
+}
+
+/* NativeSelect specific fixes */
+[dir="rtl"] [data-scope="native-select"] select {
+  background-color: #374151 !important; /* gray.700 */
+  color: #f3f4f6 !important; /* gray.100 */
+  border-color: #4b5563 !important; /* gray.600 */
+}
+
+[dir="rtl"] [data-scope="native-select"] select:hover {
+  background-color: #4b5563 !important; /* gray.600 */
+  border-color: #6b7280 !important; /* gray.500 */
+}
+
+[dir="rtl"] [data-scope="native-select"] select:focus {
+  background-color: #4b5563 !important; /* gray.600 */
+  border-color: #336DFF !important; /* brand.600 */
+  box-shadow: 0 0 0 1px #336DFF !important;
+}
+
 /* Toast and notification RTL fixes */
 [dir="rtl"] .chakra-toast {
   direction: rtl;

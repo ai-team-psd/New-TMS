@@ -27,7 +27,10 @@ import {
 import type React from "react"
 import { useEffect, useState } from "react"
 import { useAISurveillance } from "../../hooks/useAISurveillance"
-import type { AIAlert, AIDashboard as AIDashboardType } from "../../hooks/useAISurveillance"
+import type {
+  AIAlert,
+  AIDashboard as AIDashboardType,
+} from "../../hooks/useAISurveillance"
 import { useRTL } from "../../hooks/useRTL"
 
 // Mock data for development
@@ -43,7 +46,7 @@ const mockDashboardData: AIDashboardType = {
     { type: "vehicle", count: 1205, percentage: 65.2 },
     { type: "person", count: 542, percentage: 29.4 },
     { type: "face", count: 78, percentage: 4.2 },
-    { type: "license_plate", count: 22, percentage: 1.2 }
+    { type: "license_plate", count: 22, percentage: 1.2 },
   ],
   recent_alerts: [
     {
@@ -62,10 +65,10 @@ const mockDashboardData: AIDashboardType = {
       resolved_at: undefined,
       action_taken: undefined,
       created_at: "2024-12-23T14:30:00Z",
-      updated_at: "2024-12-23T14:30:00Z"
+      updated_at: "2024-12-23T14:30:00Z",
     },
     {
-      id: "alert-2", 
+      id: "alert-2",
       detection_id: "det-002",
       ai_model_id: "model-008",
       camera_id: "cam-012",
@@ -80,11 +83,11 @@ const mockDashboardData: AIDashboardType = {
       resolved_at: undefined,
       action_taken: undefined,
       created_at: "2024-12-23T13:45:00Z",
-      updated_at: "2024-12-23T13:45:00Z"
+      updated_at: "2024-12-23T13:45:00Z",
     },
     {
       id: "alert-3",
-      detection_id: "det-003", 
+      detection_id: "det-003",
       ai_model_id: "model-001",
       camera_id: "cam-005",
       alert_type: "person",
@@ -98,7 +101,7 @@ const mockDashboardData: AIDashboardType = {
       resolved_at: undefined,
       action_taken: "تم إرسال فريق أمني للموقع",
       created_at: "2024-12-23T12:00:00Z",
-      updated_at: "2024-12-23T12:15:00Z"
+      updated_at: "2024-12-23T12:15:00Z",
     },
     {
       id: "alert-4",
@@ -106,7 +109,7 @@ const mockDashboardData: AIDashboardType = {
       ai_model_id: "model-005",
       camera_id: "cam-003",
       alert_type: "fire",
-      severity: "high", 
+      severity: "high",
       title: "كشف دخان أو حريق محتمل",
       description: "تم كشف دخان في المنطقة الصناعية - الكاميرا 3",
       is_acknowledged: true,
@@ -116,7 +119,7 @@ const mockDashboardData: AIDashboardType = {
       resolved_at: "2024-12-23T11:45:00Z",
       action_taken: "تم استدعاء فريق الإطفاء - كان إنذار كاذب",
       created_at: "2024-12-23T11:20:00Z",
-      updated_at: "2024-12-23T11:45:00Z"
+      updated_at: "2024-12-23T11:45:00Z",
     },
     {
       id: "alert-5",
@@ -134,15 +137,15 @@ const mockDashboardData: AIDashboardType = {
       resolved_at: undefined,
       action_taken: undefined,
       created_at: "2024-12-23T10:15:00Z",
-      updated_at: "2024-12-23T10:15:00Z"
-    }
+      updated_at: "2024-12-23T10:15:00Z",
+    },
   ],
   camera_performance: [
     { camera_id: "cam-001", uptime: 99.8, detection_rate: 156 },
     { camera_id: "cam-002", uptime: 98.5, detection_rate: 134 },
     { camera_id: "cam-003", uptime: 100.0, detection_rate: 189 },
-    { camera_id: "cam-004", uptime: 97.2, detection_rate: 98 }
-  ]
+    { camera_id: "cam-004", uptime: 97.2, detection_rate: 98 },
+  ],
 }
 
 interface StatCardProps {
@@ -401,7 +404,7 @@ export const AIDashboard = () => {
 
   // Use mock data if:
   // 1. There's an error fetching data, OR
-  // 2. No real data is available, OR  
+  // 2. No real data is available, OR
   // 3. Real data is empty/null
   const shouldUseMockData = error || !dashboardData
   const dashboard = shouldUseMockData ? mockDashboardData : dashboardData
@@ -466,7 +469,31 @@ export const AIDashboard = () => {
         />
       </Grid>
 
-
+      <Flex justify="space-between" align="center" gap={2} alignSelf={"center"}>
+        {/* Red Box - 640px × 468px */}
+        <video
+          width="100%"
+          height="100%"
+          autoPlay
+          loop
+          muted
+          style={{
+            objectFit: "cover",
+            borderRadius: "var(--chakra-radii-lg)",
+          }}
+        >
+          <source src="/assets/images/video.mkv" type="video/mp4" />
+          <Text
+            color="white"
+            position="absolute"
+            top="50%"
+            left="50%"
+            transform="translate(-50%, -50%)"
+          >
+            فيديو غير متاح - صندوق أحمر - 640px × 468px
+          </Text>
+        </video>
+      </Flex>
       {/* Critical Alerts & System Health */}
       <Grid templateColumns={{ base: "1fr", lg: "2fr 1fr" }} gap={6}>
         {/* Recent Alerts */}
@@ -513,41 +540,6 @@ export const AIDashboard = () => {
           loading={isLoading}
         />
       </Grid>
-      <Flex justify="space-between" align="center" gap={2}>
-              {/* Red Box - 640px × 468px */}
-        <video
-          width="50%"
-          height="50%"
-          autoPlay
-          loop
-          muted
-          style={{
-            objectFit: "cover",
-            borderRadius: "var(--chakra-radii-lg)",
-          }}
-        >
-          <source src="/assets/images/video.mkv" type="video/mp4" />
-          <Text color="white" position="absolute" top="50%" left="50%" transform="translate(-50%, -50%)">
-            فيديو غير متاح - صندوق أحمر - 640px × 468px
-          </Text>
-        </video>
-        <video
-          width="50%"
-          height="50%"
-          autoPlay
-          loop
-          muted
-          style={{
-            objectFit: "cover",
-            borderRadius: "var(--chakra-radii-lg)",
-          }}
-        >
-          <source src="/assets/images/video.mkv" type="video/mp4" />
-          <Text color="white" position="absolute" top="50%" left="50%" transform="translate(-50%, -50%)">
-            فيديو غير متاح - صندوق أحمر - 640px × 468px
-          </Text>
-        </video>
-      </Flex>
       {/* Critical Alerts Summary */}
       {dashboard?.critical_alerts && dashboard.critical_alerts > 0 && (
         <Card.Root borderColor="red.500" borderWidth="2px">

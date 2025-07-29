@@ -17,7 +17,12 @@ import {
 } from "@/components/ui/dialog"
 import useCustomToast from "@/hooks/useCustomToast"
 
-const DeleteAccident = ({ id }: { id: string }) => {
+interface DeleteAccidentProps {
+  id: string
+  onSuccess?: () => void
+}
+
+const DeleteAccident = ({ id, onSuccess }: DeleteAccidentProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -33,11 +38,12 @@ const DeleteAccident = ({ id }: { id: string }) => {
   const mutation = useMutation({
     mutationFn: deleteAccident,
     onSuccess: () => {
-      showSuccessToast("The accident was deleted successfully")
+      showSuccessToast("تم حذف الحادث بنجاح")
       setIsOpen(false)
+      onSuccess?.()
     },
     onError: () => {
-      showErrorToast("An error occurred while deleting the accident")
+      showErrorToast("حدث خطأ أثناء حذف الحادث")
     },
     onSettled: () => {
       queryClient.invalidateQueries()
@@ -59,19 +65,19 @@ const DeleteAccident = ({ id }: { id: string }) => {
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" colorPalette="red">
           <FiTrash2 fontSize="16px" />
-          Delete Accident
+          حذف الحادث
         </Button>
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Delete Accident</DialogTitle>
+            <DialogTitle>حذف الحادث</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <Text mb={4}>
-              All items associated with this accident will also be{" "}
-              <strong>permanently deleted.</strong> Are you sure? You will not
-              be able to undo this action.
+            <Text mb={4} textAlign="right">
+              ستتم إزالة جميع العناصر المرتبطة بهذا الحادث أيضًا{" "}
+              <strong>نهائياً.</strong> هل أنت متأكد؟ لن تتمكن من التراجع عن هذا
+              الإجراء.
             </Text>
           </DialogBody>
 
@@ -82,7 +88,7 @@ const DeleteAccident = ({ id }: { id: string }) => {
                 colorPalette="gray"
                 disabled={isSubmitting}
               >
-                Cancel
+                إلغاء
               </Button>
             </DialogActionTrigger>
             <Button
@@ -91,7 +97,7 @@ const DeleteAccident = ({ id }: { id: string }) => {
               type="submit"
               loading={isSubmitting}
             >
-              Delete
+              حذف
             </Button>
           </DialogFooter>
           <DialogCloseTrigger />

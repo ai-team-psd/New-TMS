@@ -1,47 +1,42 @@
+import { useColorModeValue } from "@/components/ui/color-mode"
 import {
+  Badge,
   Box,
   Container,
   Flex,
   Grid,
   HStack,
   Heading,
-  SimpleGrid,
-  Text,
-  Badge,
-  Spinner,
-  VStack,
   Icon,
+  SimpleGrid,
+  Spinner,
+  Text,
+  VStack,
 } from "@chakra-ui/react"
 import { createFileRoute } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
 import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-} from "react-leaflet"
+  CategoryScale,
+  Chart as ChartJS,
+  Legend,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Title,
+  Tooltip,
+} from "chart.js"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 import {
-  Thermometer,
-  Droplets,
-  Volume2,
   Activity,
+  Droplets,
   MapPin,
   RefreshCw,
+  Thermometer,
+  Volume2,
 } from "lucide-react"
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js"
+import { useEffect, useState } from "react"
 import { Line } from "react-chartjs-2"
-import { useColorModeValue } from "@/components/ui/color-mode"
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet"
 
 // Register Chart.js components
 ChartJS.register(
@@ -51,7 +46,7 @@ ChartJS.register(
   LineElement,
   Title,
   Tooltip,
-  Legend
+  Legend,
 )
 
 export const Route = createFileRoute("/_layout/environmental-monitoring")({
@@ -75,12 +70,36 @@ interface SensorData {
 // Mock data for demonstration
 const generateMockData = (): SensorData[] => {
   const sensorLocations = [
-    { name: "وسط عمان", location: "شارع الملك حسين", coordinates: [31.9566, 35.9457] as [number, number] },
-    { name: "الزرقاء", location: "شارع الملك عبدالله", coordinates: [32.0728, 36.0882] as [number, number] },
-    { name: "إربد", location: "جامعة اليرموك", coordinates: [32.5556, 35.8517] as [number, number] },
-    { name: "العقبة", location: "الكورنيش", coordinates: [29.5267, 35.0067] as [number, number] },
-    { name: "السلط", location: "وسط المدينة", coordinates: [32.0392, 35.7273] as [number, number] },
-    { name: "مادبا", location: "الشارع الرئيسي", coordinates: [31.7167, 35.7925] as [number, number] },
+    {
+      name: "وسط عمان",
+      location: "شارع الملك حسين",
+      coordinates: [31.9566, 35.9457] as [number, number],
+    },
+    {
+      name: "الزرقاء",
+      location: "شارع الملك عبدالله",
+      coordinates: [32.0728, 36.0882] as [number, number],
+    },
+    {
+      name: "إربد",
+      location: "جامعة اليرموك",
+      coordinates: [32.5556, 35.8517] as [number, number],
+    },
+    {
+      name: "العقبة",
+      location: "الكورنيش",
+      coordinates: [29.5267, 35.0067] as [number, number],
+    },
+    {
+      name: "السلط",
+      location: "وسط المدينة",
+      coordinates: [32.0392, 35.7273] as [number, number],
+    },
+    {
+      name: "مادبا",
+      location: "الشارع الرئيسي",
+      coordinates: [31.7167, 35.7925] as [number, number],
+    },
   ]
 
   return sensorLocations.map((location, index) => ({
@@ -92,7 +111,12 @@ const generateMockData = (): SensorData[] => {
     temperature: Math.floor(Math.random() * 25) + 15,
     humidity: Math.floor(Math.random() * 50) + 30,
     noiseLevel: Math.floor(Math.random() * 30) + 40,
-    status: Math.random() > 0.1 ? "active" : Math.random() > 0.5 ? "maintenance" : "inactive",
+    status:
+      Math.random() > 0.1
+        ? "active"
+        : Math.random() > 0.5
+          ? "maintenance"
+          : "inactive",
     lastUpdated: new Date().toISOString(),
   }))
 }
@@ -154,7 +178,13 @@ const AQIStatus = ({ aqi }: { aqi: number }) => {
 }
 
 // Gauge component using simple progress bar
-const Gauge = ({ value, max, label, unit, color }: {
+const Gauge = ({
+  value,
+  max,
+  label,
+  unit,
+  color,
+}: {
   value: number
   max: number
   label: string
@@ -219,7 +249,10 @@ const Gauge = ({ value, max, label, unit, color }: {
 }
 
 // Sensor card component
-const SensorCard = ({ sensor, onClick }: {
+const SensorCard = ({
+  sensor,
+  onClick,
+}: {
   sensor: SensorData
   onClick: () => void
 }) => {
@@ -227,13 +260,17 @@ const SensorCard = ({ sensor, onClick }: {
   const borderColor = useColorModeValue("gray.200", "gray.600")
   const textColor = useColorModeValue("gray.600", "gray.300")
   const secondaryTextColor = useColorModeValue("gray.500", "gray.400")
-  
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "active": return "green"
-      case "maintenance": return "yellow"
-      case "inactive": return "red"
-      default: return "gray"
+      case "active":
+        return "green"
+      case "maintenance":
+        return "yellow"
+      case "inactive":
+        return "red"
+      default:
+        return "gray"
     }
   }
 
@@ -260,8 +297,11 @@ const SensorCard = ({ sensor, onClick }: {
             </Text>
           </VStack>
           <Badge colorScheme={getStatusColor(sensor.status)}>
-            {sensor.status === "active" ? "نشط" : 
-             sensor.status === "maintenance" ? "صيانة" : "غير نشط"}
+            {sensor.status === "active"
+              ? "نشط"
+              : sensor.status === "maintenance"
+                ? "صيانة"
+                : "غير نشط"}
           </Badge>
         </HStack>
 
@@ -326,20 +366,36 @@ const StatsOverview = ({ sensors }: { sensors: SensorData[] }) => {
   const redBg = useColorModeValue("red.50", "red.900")
   const blueBg = useColorModeValue("blue.50", "blue.900")
   const orangeBg = useColorModeValue("orange.50", "orange.900")
-  
-  const activeSensors = sensors.filter(s => s.status === "active")
-  const avgAQI = activeSensors.length > 0 
-    ? Math.round(activeSensors.reduce((sum, s) => sum + s.aqi, 0) / activeSensors.length)
-    : 0
-  const avgTemp = activeSensors.length > 0 
-    ? Math.round(activeSensors.reduce((sum, s) => sum + s.temperature, 0) / activeSensors.length)
-    : 0
-  const avgHumidity = activeSensors.length > 0 
-    ? Math.round(activeSensors.reduce((sum, s) => sum + s.humidity, 0) / activeSensors.length)
-    : 0
-  const avgNoise = activeSensors.length > 0 
-    ? Math.round(activeSensors.reduce((sum, s) => sum + s.noiseLevel, 0) / activeSensors.length)
-    : 0
+
+  const activeSensors = sensors.filter((s) => s.status === "active")
+  const avgAQI =
+    activeSensors.length > 0
+      ? Math.round(
+          activeSensors.reduce((sum, s) => sum + s.aqi, 0) /
+            activeSensors.length,
+        )
+      : 0
+  const avgTemp =
+    activeSensors.length > 0
+      ? Math.round(
+          activeSensors.reduce((sum, s) => sum + s.temperature, 0) /
+            activeSensors.length,
+        )
+      : 0
+  const avgHumidity =
+    activeSensors.length > 0
+      ? Math.round(
+          activeSensors.reduce((sum, s) => sum + s.humidity, 0) /
+            activeSensors.length,
+        )
+      : 0
+  const avgNoise =
+    activeSensors.length > 0
+      ? Math.round(
+          activeSensors.reduce((sum, s) => sum + s.noiseLevel, 0) /
+            activeSensors.length,
+        )
+      : 0
 
   return (
     <SimpleGrid columns={{ base: 2, md: 4 }} gap={6}>
@@ -395,17 +451,21 @@ const StatsOverview = ({ sensors }: { sensors: SensorData[] }) => {
 }
 
 // Historical data chart
-const HistoricalChart = ({ sensors }: { sensors: SensorData[] }) => {
+const HistoricalChart = () => {
   const [chartData, setChartData] = useState<any>(null)
-  const gridColor = useColorModeValue("rgba(0,0,0,0.1)", "rgba(255,255,255,0.1)")
+  const gridColor = useColorModeValue(
+    "rgba(0,0,0,0.1)",
+    "rgba(255,255,255,0.1)",
+  )
   const textColor = useColorModeValue("#374151", "#D1D5DB")
 
   useEffect(() => {
     // Generate mock historical data
-    const hours = Array.from({ length: 24 }, (_, i) => 
-      `${i.toString().padStart(2, '0')}:00`
+    const hours = Array.from(
+      { length: 24 },
+      (_, i) => `${i.toString().padStart(2, "0")}:00`,
     )
-    
+
     const data = {
       labels: hours,
       datasets: [
@@ -433,7 +493,7 @@ const HistoricalChart = ({ sensors }: { sensors: SensorData[] }) => {
       ],
     }
     setChartData(data)
-  }, [sensors])
+  }, [])
 
   const options = {
     responsive: true,
@@ -510,10 +570,13 @@ function EnvironmentalMonitoring() {
 
   // Auto-refresh every 5 minutes
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSensors(generateMockData())
-      setLastRefresh(new Date())
-    }, 5 * 60 * 1000) // 5 minutes
+    const interval = setInterval(
+      () => {
+        setSensors(generateMockData())
+        setLastRefresh(new Date())
+      },
+      5 * 60 * 1000,
+    ) // 5 minutes
 
     return () => clearInterval(interval)
   }, [])
@@ -549,7 +612,7 @@ function EnvironmentalMonitoring() {
               نظام مراقبة البيانات البيئية في الوقت الفعلي
             </Text>
           </VStack>
-          
+
           <HStack gap={4}>
             <VStack gap={1}>
               <Text fontSize="sm" color={secondaryTextColor}>
@@ -574,7 +637,13 @@ function EnvironmentalMonitoring() {
         </Flex>
 
         {/* Statistics Overview */}
-        <Box p={6} bg={bgColor} borderRadius="md" borderWidth="1px" borderColor={borderColor}>
+        <Box
+          p={6}
+          bg={bgColor}
+          borderRadius="md"
+          borderWidth="1px"
+          borderColor={borderColor}
+        >
           <VStack gap={6}>
             <Heading size="md" textAlign="center">
               الإحصائيات العامة
@@ -586,17 +655,21 @@ function EnvironmentalMonitoring() {
         {/* Map and Sensor Details */}
         <Grid templateColumns={{ base: "1fr", lg: "1fr 1fr" }} gap={8}>
           {/* Map */}
-          <Box p={4} bg={bgColor} borderRadius="md" borderWidth="1px" borderColor={borderColor}>
+          <Box
+            p={4}
+            bg={bgColor}
+            borderRadius="md"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
             <VStack gap={4} align="stretch">
               <HStack justify="space-between">
-                <Heading size="md">
-                  خريطة المستشعرات
-                </Heading>
+                <Heading size="md">خريطة المستشعرات</Heading>
                 <Badge colorScheme="purple">
-                  {sensors.filter(s => s.status === "active").length} نشط
+                  {sensors.filter((s) => s.status === "active").length} نشط
                 </Badge>
               </HStack>
-              
+
               <Box height="400px" borderRadius="md" overflow="hidden">
                 <MapContainer
                   center={[31.9566, 35.9457]}
@@ -607,7 +680,7 @@ function EnvironmentalMonitoring() {
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                     url={useColorModeValue(
                       "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-                      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                      "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
                     )}
                   />
                   {sensors.map((sensor) => (
@@ -626,10 +699,18 @@ function EnvironmentalMonitoring() {
                             {sensor.location}
                           </Text>
                           <SimpleGrid columns={2} gap={2} w="full">
-                            <Text fontSize="sm">AQI: <strong>{sensor.aqi}</strong></Text>
-                            <Text fontSize="sm">الحرارة: <strong>{sensor.temperature}°C</strong></Text>
-                            <Text fontSize="sm">الرطوبة: <strong>{sensor.humidity}%</strong></Text>
-                            <Text fontSize="sm">الضوضاء: <strong>{sensor.noiseLevel} dB</strong></Text>
+                            <Text fontSize="sm">
+                              AQI: <strong>{sensor.aqi}</strong>
+                            </Text>
+                            <Text fontSize="sm">
+                              الحرارة: <strong>{sensor.temperature}°C</strong>
+                            </Text>
+                            <Text fontSize="sm">
+                              الرطوبة: <strong>{sensor.humidity}%</strong>
+                            </Text>
+                            <Text fontSize="sm">
+                              الضوضاء: <strong>{sensor.noiseLevel} dB</strong>
+                            </Text>
                           </SimpleGrid>
                         </VStack>
                       </Popup>
@@ -641,12 +722,16 @@ function EnvironmentalMonitoring() {
           </Box>
 
           {/* Selected Sensor Details */}
-          <Box p={4} bg={bgColor} borderRadius="md" borderWidth="1px" borderColor={borderColor}>
+          <Box
+            p={4}
+            bg={bgColor}
+            borderRadius="md"
+            borderWidth="1px"
+            borderColor={borderColor}
+          >
             <VStack gap={4} align="stretch">
-              <Heading size="md">
-                تفاصيل المستشعر
-              </Heading>
-              
+              <Heading size="md">تفاصيل المستشعر</Heading>
+
               {selectedSensor ? (
                 <VStack gap={6} align="stretch">
                   <VStack align="start" gap={2}>
@@ -657,12 +742,20 @@ function EnvironmentalMonitoring() {
                       <Icon as={MapPin} color={secondaryTextColor} />
                       <Text color={textColor}>{selectedSensor.location}</Text>
                     </HStack>
-                    <Badge colorScheme={
-                      selectedSensor.status === "active" ? "green" : 
-                      selectedSensor.status === "maintenance" ? "yellow" : "red"
-                    }>
-                      {selectedSensor.status === "active" ? "نشط" : 
-                       selectedSensor.status === "maintenance" ? "صيانة" : "غير نشط"}
+                    <Badge
+                      colorScheme={
+                        selectedSensor.status === "active"
+                          ? "green"
+                          : selectedSensor.status === "maintenance"
+                            ? "yellow"
+                            : "red"
+                      }
+                    >
+                      {selectedSensor.status === "active"
+                        ? "نشط"
+                        : selectedSensor.status === "maintenance"
+                          ? "صيانة"
+                          : "غير نشط"}
                     </Badge>
                   </VStack>
 
@@ -697,8 +790,15 @@ function EnvironmentalMonitoring() {
                     />
                   </SimpleGrid>
 
-                  <Text fontSize="sm" color={secondaryTextColor} textAlign="center">
-                    آخر تحديث: {new Date(selectedSensor.lastUpdated).toLocaleString("ar-JO")}
+                  <Text
+                    fontSize="sm"
+                    color={secondaryTextColor}
+                    textAlign="center"
+                  >
+                    آخر تحديث:{" "}
+                    {new Date(selectedSensor.lastUpdated).toLocaleString(
+                      "ar-JO",
+                    )}
                   </Text>
                 </VStack>
               ) : (
@@ -714,11 +814,15 @@ function EnvironmentalMonitoring() {
         </Grid>
 
         {/* Sensor Cards Grid */}
-        <Box p={6} bg={bgColor} borderRadius="md" borderWidth="1px" borderColor={borderColor}>
+        <Box
+          p={6}
+          bg={bgColor}
+          borderRadius="md"
+          borderWidth="1px"
+          borderColor={borderColor}
+        >
           <VStack gap={6} align="stretch">
-            <Heading size="md">
-              جميع المستشعرات
-            </Heading>
+            <Heading size="md">جميع المستشعرات</Heading>
             <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
               {sensors.map((sensor) => (
                 <SensorCard
@@ -732,13 +836,17 @@ function EnvironmentalMonitoring() {
         </Box>
 
         {/* Historical Data Chart */}
-        <Box p={6} bg={bgColor} borderRadius="md" borderWidth="1px" borderColor={borderColor}>
+        <Box
+          p={6}
+          bg={bgColor}
+          borderRadius="md"
+          borderWidth="1px"
+          borderColor={borderColor}
+        >
           <VStack gap={6} align="stretch">
-            <Heading size="md">
-              الرسم البياني التاريخي
-            </Heading>
+            <Heading size="md">الرسم البياني التاريخي</Heading>
             <Box height="400px">
-              <HistoricalChart sensors={sensors} />
+              <HistoricalChart />
             </Box>
           </VStack>
         </Box>

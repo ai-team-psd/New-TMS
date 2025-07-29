@@ -114,7 +114,10 @@ const AIModelForm = ({
                   <NativeSelect.Field
                     value={formData.ai_type}
                     onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                      setFormData({ ...formData, ai_type: e.target.value })
+                      setFormData({
+                        ...formData,
+                        ai_type: e.target.value as any,
+                      })
                     }
                   >
                     {detectionTypes.map((type) => (
@@ -372,7 +375,7 @@ const AIModelCard = ({
                 عتبة الثقة
               </Text>
               <Text fontWeight="medium" textAlign={getTextAlign()}>
-                {(model.confidence_threshold * 100).toFixed(0)}%
+                {((model.confidence_threshold || 0) * 100).toFixed(0)}%
               </Text>
             </VStack>
           </Grid>
@@ -392,14 +395,15 @@ const mockAIModels: AIModel[] = [
     name: "YOLOv8 Vehicle Detection",
     ai_type: "vehicle",
     version: "1.2.0",
-    description: "نموذج متقدم للكشف عن المركبات باستخدام تقنية YOLO الجيل الثامن",
+    description:
+      "نموذج متقدم للكشف عن المركبات باستخدام تقنية YOLO الجيل الثامن",
     accuracy: 0.94,
     confidence_threshold: 0.7,
     is_enabled: true,
     status: "active",
     config: { input_size: 640, batch_size: 4 },
     created_at: "2024-01-15T10:00:00Z",
-    updated_at: "2024-12-20T14:30:00Z"
+    updated_at: "2024-12-20T14:30:00Z",
   },
   {
     id: "2",
@@ -413,7 +417,7 @@ const mockAIModels: AIModel[] = [
     status: "active",
     config: { embedding_size: 512, threshold: 0.5 },
     created_at: "2024-02-10T09:15:00Z",
-    updated_at: "2024-12-18T16:45:00Z"
+    updated_at: "2024-12-18T16:45:00Z",
   },
   {
     id: "3",
@@ -427,7 +431,7 @@ const mockAIModels: AIModel[] = [
     status: "maintenance",
     config: { languages: ["ar", "en"], max_length: 8 },
     created_at: "2024-01-20T11:30:00Z",
-    updated_at: "2024-12-22T10:15:00Z"
+    updated_at: "2024-12-22T10:15:00Z",
   },
   {
     id: "4",
@@ -441,7 +445,7 @@ const mockAIModels: AIModel[] = [
     status: "active",
     config: { tracking_enabled: true, max_age: 30 },
     created_at: "2024-03-05T13:20:00Z",
-    updated_at: "2024-12-21T12:00:00Z"
+    updated_at: "2024-12-21T12:00:00Z",
   },
   {
     id: "5",
@@ -455,7 +459,7 @@ const mockAIModels: AIModel[] = [
     status: "training",
     config: { sensitivity: "high", window_size: 300 },
     created_at: "2024-04-12T08:45:00Z",
-    updated_at: "2024-12-23T09:30:00Z"
+    updated_at: "2024-12-23T09:30:00Z",
   },
   {
     id: "6",
@@ -469,7 +473,7 @@ const mockAIModels: AIModel[] = [
     status: "inactive",
     config: { density_threshold: 50, area_analysis: true },
     created_at: "2024-02-28T15:10:00Z",
-    updated_at: "2024-12-19T17:25:00Z"
+    updated_at: "2024-12-19T17:25:00Z",
   },
   {
     id: "7",
@@ -483,7 +487,7 @@ const mockAIModels: AIModel[] = [
     status: "active",
     config: { smoke_detection: true, flame_detection: true },
     created_at: "2024-05-08T14:00:00Z",
-    updated_at: "2024-12-20T11:40:00Z"
+    updated_at: "2024-12-20T11:40:00Z",
   },
   {
     id: "8",
@@ -497,8 +501,8 @@ const mockAIModels: AIModel[] = [
     status: "error",
     config: { weapon_types: ["gun", "knife", "explosive"], strict_mode: true },
     created_at: "2024-06-15T16:30:00Z",
-    updated_at: "2024-12-22T13:15:00Z"
-  }
+    updated_at: "2024-12-22T13:15:00Z",
+  },
 ]
 
 export const AIModels = () => {
@@ -514,10 +518,12 @@ export const AIModels = () => {
   const [editingModel, setEditingModel] = useState<AIModel | undefined>()
 
   // Use mock data if no real data is available (development mode)
-  const displayModels = modelsData?.data?.length ? modelsData.data : mockAIModels
+  const displayModels = modelsData?.data?.length
+    ? modelsData.data
+    : mockAIModels
 
   const handleCreateModel = (data: Partial<AIModel>) => {
-    createModel.mutate(data, {
+    createModel.mutate(data as any, {
       onSuccess: () => {
         setIsOpen(false)
         setEditingModel(undefined)
@@ -528,7 +534,7 @@ export const AIModels = () => {
   const handleUpdateModel = (data: Partial<AIModel>) => {
     if (editingModel) {
       updateModel.mutate(
-        { id: editingModel.id, data },
+        { id: editingModel.id, data: data as any },
         {
           onSuccess: () => {
             setIsOpen(false)
@@ -551,7 +557,7 @@ export const AIModels = () => {
   }
 
   const handleToggleStatus = (id: string, enabled: boolean) => {
-    updateModel.mutate({ id, data: { is_enabled: enabled } })
+    updateModel.mutate({ id, data: { is_enabled: enabled } as any })
   }
 
   const handleAddNew = () => {

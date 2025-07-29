@@ -48,7 +48,11 @@ export const AIDetections = () => {
   const [isOpen, setIsOpen] = useState(false)
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid")
 
-  const { data: detectionsData, isLoading, error } = useDetections(filters)
+  const {
+    data: detectionsData,
+    isLoading,
+    error,
+  } = useDetections(filters as any)
 
   const handleFilterChange = (
     key: keyof DetectionFilters,
@@ -234,7 +238,7 @@ export const AIDetections = () => {
               مسح المرشحات
             </Button>
             <Text fontSize="sm" color="gray.600">
-              {detectionsData?.total || 0} اكتشاف
+              {(detectionsData as any)?.total || 0} اكتشاف
             </Text>
           </HStack>
         </Card.Body>
@@ -245,7 +249,7 @@ export const AIDetections = () => {
         <Flex justify="center" p={8}>
           <Spinner size="lg" />
         </Flex>
-      ) : detectionsData?.data?.length > 0 ? (
+      ) : detectionsData?.data && detectionsData.data.length > 0 ? (
         viewMode === "grid" ? (
           <Grid templateColumns="repeat(auto-fill, minmax(350px, 1fr))" gap={6}>
             {detectionsData.data.map((detection: any) => (
@@ -399,7 +403,7 @@ export const AIDetections = () => {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                  {detectionsData.data.map((detection: any) => (
+                  {detectionsData.data?.map((detection: any) => (
                     <Table.Row key={detection.id}>
                       <Table.Cell>
                         <HStack gap={2}>

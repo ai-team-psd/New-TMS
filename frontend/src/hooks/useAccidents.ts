@@ -10,6 +10,7 @@ export const useAccidents = (options?: UseAccidentsOptions) => {
     data: accidents,
     isLoading: isLoadingAccidents,
     error: AccidentsError,
+    refetch,
   } = useQuery({
     queryKey: ["accidents"],
     queryFn: () => AccidentsService.readAccidents(),
@@ -20,5 +21,6 @@ export const useAccidents = (options?: UseAccidentsOptions) => {
     accidents,
     isLoadingAccidents,
     AccidentsError,
+    refetch,
   }
 }

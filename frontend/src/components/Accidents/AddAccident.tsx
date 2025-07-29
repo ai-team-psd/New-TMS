@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 
 import { type AccidentCreate, AccidentsService } from "@/client"
@@ -6,6 +7,7 @@ import type { ApiError } from "@/client/core/ApiError"
 import useCustomToast from "@/hooks/useCustomToast"
 import { handleError } from "@/utils"
 import {
+  Box,
   Button,
   DialogActionTrigger,
   DialogTitle,
@@ -13,7 +15,6 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react"
-import { useState } from "react"
 import { FaPlus } from "react-icons/fa"
 import {
   DialogBody,
@@ -43,16 +44,34 @@ interface AccidentCreateForm extends AccidentCreate {
 }
 interface AddAccidentProps {
   selectedPosition: { lat: number; lng: number }
+  isOpen?: boolean
+  onClose?: () => void
 }
 
-const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
-  const [isOpen, setIsOpen] = useState(false)
+const AddAccident = ({
+  selectedPosition,
+  isOpen: externalIsOpen,
+  onClose: externalOnClose,
+}: AddAccidentProps) => {
+  const [internalIsOpen, setInternalIsOpen] = useState(false)
+  const isControlled = externalIsOpen !== undefined
+  const isOpen = isControlled ? externalIsOpen : internalIsOpen
+
+  const handleClose = () => {
+    if (isControlled && externalOnClose) {
+      externalOnClose()
+    } else {
+      setInternalIsOpen(false)
+    }
+  }
+
   const queryClient = useQueryClient()
   const { showSuccessToast } = useCustomToast()
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<AccidentCreateForm>({
     mode: "onBlur",
@@ -74,13 +93,19 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
     }, // Remove spread of type
   })
 
+  // Update coordinates when selectedPosition changes
+  useEffect(() => {
+    setValue("latitude", selectedPosition.lat)
+    setValue("longitude", selectedPosition.lng)
+  }, [selectedPosition, setValue])
+
   const mutation = useMutation({
     mutationFn: (data: AccidentCreate) =>
       AccidentsService.createAccident({ requestBody: data }),
     onSuccess: () => {
-      showSuccessToast("Accident created successfully.")
+      showSuccessToast("تم إنشاء الحادث بنجاح")
       reset()
-      setIsOpen(false)
+      handleClose()
     },
     onError: (err: ApiError) => {
       handleError(err)
@@ -91,10 +116,9 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
   })
 
   const onSubmit: SubmitHandler<AccidentCreateForm> = (data) => {
-    if (data) {
-      data.latitude = selectedPosition.lat
-      data.longitude = selectedPosition.lng
-    }
+    // Ensure the latest coordinates are included
+    data.latitude = selectedPosition.lat
+    data.longitude = selectedPosition.lng
     mutation.mutate(data)
   }
 
@@ -103,72 +127,83 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
       size={{ base: "xs", md: "md" }}
       placement="center"
       open={isOpen}
-      onOpenChange={({ open }) => setIsOpen(open)}
+      onOpenChange={({ open }) => {
+        if (!open) {
+          handleClose()
+        } else if (!isControlled) {
+          setInternalIsOpen(true)
+        }
+      }}
     >
-      <DialogTrigger asChild>
-        <Button value="add-user" my={4}>
-          <FaPlus fontSize="16px" />
-          Add Accident
-        </Button>
-      </DialogTrigger>
+      {!isControlled && (
+        <DialogTrigger asChild>
+          <Button value="add-user" my={4}>
+            <FaPlus fontSize="16px" />
+            إضافة حادث جديد
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent>
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
-            <DialogTitle>Add Accident</DialogTitle>
+            <DialogTitle>إضافة حادث جديد</DialogTitle>
           </DialogHeader>
           <DialogBody>
-            <Text mb={4}>
-              Fill in the form below to add a new accident to the system.
+            <Text mb={4} textAlign="right">
+              املأ النموذج أدناه لإضافة حادث جديد للنظام
             </Text>
             <VStack gap={4}>
               <Field
                 invalid={!!errors.city}
                 errorText={errors.city?.message}
-                label="City"
+                label="المدينة"
               >
                 <Input
                   id="city"
                   {...register("city")}
-                  placeholder="City"
+                  placeholder="المدينة"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.name_calle}
                 errorText={errors.name_calle?.message}
-                label="Name of the Calle"
+                label="اسم الشارع"
               >
                 <Input
                   id="name_calle"
                   {...register("name_calle")}
-                  placeholder="Name of the Calle"
+                  placeholder="اسم الشارع"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.phone_caller}
                 errorText={errors.phone_caller?.message}
-                label="Phone of the Caller"
+                label="هاتف المبلغ"
               >
                 <Input
                   id="phone_caller"
                   {...register("phone_caller")}
-                  placeholder="Phone of the Caller"
+                  placeholder="هاتف المبلغ"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.number_vehicles}
                 errorText={errors.number_vehicles?.message}
-                label="Number of Vehicles"
+                label="عدد المركبات"
               >
                 <Input
                   id="number_vehicles"
                   {...register("number_vehicles")}
-                  placeholder="Number of Vehicles"
+                  placeholder="عدد المركبات"
                   type="number"
                 />
               </Field>
@@ -176,12 +211,12 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
               <Field
                 invalid={!!errors.number_injury}
                 errorText={errors.number_injury?.message}
-                label="Number of Injury"
+                label="عدد الإصابات"
               >
                 <Input
                   id="number_injury"
                   {...register("number_injury")}
-                  placeholder="Number of Injury"
+                  placeholder="عدد الإصابات"
                   type="number"
                 />
               </Field>
@@ -189,12 +224,12 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
               <Field
                 invalid={!!errors.number_death}
                 errorText={errors.number_death?.message}
-                label="Number of Death"
+                label="عدد الوفيات"
               >
                 <Input
                   id="number_death"
                   {...register("number_death")}
-                  placeholder="Number of Death"
+                  placeholder="عدد الوفيات"
                   type="number"
                 />
               </Field>
@@ -202,67 +237,89 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
               <Field
                 invalid={!!errors.road_name}
                 errorText={errors.road_name?.message}
-                label="Road Name"
+                label="اسم الطريق"
               >
                 <Input
                   id="road_name"
                   {...register("road_name")}
-                  placeholder="Road Name"
+                  placeholder="اسم الطريق"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.description}
                 errorText={errors.description?.message}
-                label="Description"
+                label="الوصف"
               >
                 <Input
                   id="description"
                   {...register("description")}
-                  placeholder="Description"
+                  placeholder="الوصف"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.responser_name}
                 errorText={errors.responser_name?.message}
-                label="Responser Name"
+                label="اسم المستجيب"
               >
                 <Input
                   id="responser_name"
                   {...register("responser_name")}
-                  placeholder="Responser Name"
+                  placeholder="اسم المستجيب"
                   type="text"
+                  dir="rtl"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.responser_phone}
                 errorText={errors.responser_phone?.message}
-                label="Responser Phone"
+                label="هاتف المستجيب"
               >
                 <Input
                   id="responser_phone"
                   {...register("responser_phone")}
-                  placeholder="Responser Phone"
-                  type="number"
+                  placeholder="هاتف المستجيب"
+                  type="text"
                 />
               </Field>
 
               <Field
                 invalid={!!errors.cad_number}
                 errorText={errors.cad_number?.message}
-                label="Cad Number"
+                label="رقم CAD"
               >
                 <Input
                   id="cad_number"
                   {...register("cad_number")}
-                  placeholder="Cad Number"
-                  type="number"
+                  placeholder="رقم CAD"
+                  type="text"
                 />
               </Field>
+
+              {/* Location Display */}
+              <Box
+                w="100%"
+                p={3}
+                bg="gray.100"
+                _dark={{ bg: "gray.700" }}
+                borderRadius="md"
+              >
+                <Text fontSize="sm" fontWeight="bold" mb={2} textAlign="right">
+                  الموقع المحدد:
+                </Text>
+                <Text fontSize="sm" dir="ltr">
+                  خط العرض: {selectedPosition.lat.toFixed(6)}
+                </Text>
+                <Text fontSize="sm" dir="ltr">
+                  خط الطول: {selectedPosition.lng.toFixed(6)}
+                </Text>
+              </Box>
             </VStack>
           </DialogBody>
 
@@ -273,11 +330,11 @@ const AddAccident = ({ selectedPosition }: AddAccidentProps) => {
                 colorPalette="gray"
                 disabled={isSubmitting}
               >
-                Cancel
+                إلغاء
               </Button>
             </DialogActionTrigger>
             <Button variant="solid" type="submit" loading={isSubmitting}>
-              Save
+              حفظ
             </Button>
           </DialogFooter>
           <DialogCloseTrigger />
