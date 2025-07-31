@@ -186,6 +186,7 @@ services:
       context: ./frontend
       args:
         - VITE_API_URL=http://api.${DOMAIN?Variable not set}
+        - VITE_MAP_URL=http://${DOMAIN?Variable not set}:88
         - NODE_ENV=production
     labels:
       - traefik.enable=true

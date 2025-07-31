@@ -1,4 +1,5 @@
-import type { AccidentsPublic } from "@/client"
+import type { AccidentsPublic } from "../../client"
+import { mapUrl } from "../../config/environment"
 import { Box } from "@chakra-ui/react"
 import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet"
 import { accidentIcon } from "./AccidentMarker"
@@ -42,7 +43,7 @@ const AddByMap = ({
           position={[selectedPosition.lat, selectedPosition.lng]}
           icon={accidentIcon}
         />
-        <TileLayer url="http://localhost:88/tile/{z}/{x}/{y}.png" />
+        <TileLayer url={`${mapUrl}/tile/{z}/{x}/{y}.png`} />
         {accidents &&
           accidents.data.length > 0 &&
           accidents.data.map((accident) => (

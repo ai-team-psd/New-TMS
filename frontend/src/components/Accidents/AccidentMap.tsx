@@ -17,6 +17,7 @@ import {
 } from "react-leaflet"
 
 import type { AccidentPublic, AccidentsPublic } from "../../client"
+import { mapUrl } from "../../config/environment"
 import { useRTL } from "../../hooks/useRTL"
 import {
   accidentIcon,
@@ -230,7 +231,7 @@ const AccidentMap = ({
               </Marker>
 
               {/* Tile Layer */}
-              <TileLayer url="http://localhost:88/tile/{z}/{x}/{y}.png" />
+              <TileLayer url={`${mapUrl}/tile/{z}/{x}/{y}.png`} />
 
               {/* Accident Markers */}
               {accidents?.data?.map((accident) => (

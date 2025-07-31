@@ -2,6 +2,7 @@ import { useAccidents } from "@/hooks/useAccidents"
 import { useCameras } from "@/hooks/useCamers"
 import { useHistoryRoads } from "@/hooks/useHistoryRoads"
 import { decodePolyline, getTrafficLevel } from "@/utils"
+import { mapUrl } from "../../config/environment"
 
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
@@ -1129,7 +1130,7 @@ const MapComponent = ({
             })
           })()}
 
-        <TileLayer url="http://localhost:88/tile/{z}/{x}/{y}.png" />
+        <TileLayer url={`${mapUrl}/tile/{z}/{x}/{y}.png`} />
         <ChangeMapCenter center={position} zoom={zoom} />
       </MapContainer>
 

@@ -1,6 +1,7 @@
 import { Box } from "@chakra-ui/react"
 import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet"
 import type { RoadMaintenancePublic } from "../../client"
+import { mapUrl } from "../../config/environment"
 import { maintenanceIcon } from "./MaintenanceMarker"
 
 interface MaintenanceByMapProps {
@@ -43,7 +44,7 @@ export const MaintenanceByMap = ({
           position={[selectedPosition.lat, selectedPosition.lng]}
           icon={maintenanceIcon}
         />
-        <TileLayer url="http://localhost:88/tile/{z}/{x}/{y}.png" />
+        <TileLayer url={`${mapUrl}/tile/{z}/{x}/{y}.png`} />
         {maintenance &&
           maintenance.length > 0 &&
           maintenance.map((item) => {
