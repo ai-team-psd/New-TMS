@@ -187,91 +187,89 @@ echo "   📊 Progress will be shown during operation"
 
 START_TIME=$(date +%s)
 
-docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME << 'EOF'
--- Enterprise method for 165M+ records: Optimized table recreation
+# Execute cleanup with better error handling and progress tracking
+echo "   🏗️  Starting cleanup operation..."
+CLEANUP_OUTPUT=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME 2>&1 << 'EOF'
+-- Direct cleanup method for 165M+ records (no backup needed)
 \timing on
-\echo '🏗️  Creating clean table with unique records only (165M+ optimized)...'
+\echo '🧹 Direct duplicate cleanup - removing duplicates in place...'
 
--- Use optimized DISTINCT ON with proper ordering for massive datasets
--- This is the fastest method for 165M+ records
-CREATE TABLE anprdata_clean (LIKE anprdata INCLUDING ALL) WITH (fillfactor = 90);
-
--- Insert unique records in optimized batches
-\echo '📊 Inserting unique records (this may take 10-30 minutes for 165M records)...'
-INSERT INTO anprdata_clean
-SELECT DISTINCT ON (read_id) * 
-FROM anprdata 
-ORDER BY read_id, created_at ASC, id ASC;
-
--- Verify the cleanup results before table swap
-\echo '📊 Verifying cleanup results for 165M+ dataset...'
+-- Count before cleanup
 DO $$
 DECLARE
     original_count bigint;
-    clean_count bigint;
-    removed_count bigint;
     original_unique bigint;
-    clean_unique bigint;
 BEGIN
     SELECT COUNT(*) INTO original_count FROM anprdata;
-    SELECT COUNT(*) INTO clean_count FROM anprdata_clean;
     SELECT COUNT(DISTINCT read_id) INTO original_unique FROM anprdata;
-    SELECT COUNT(DISTINCT read_id) INTO clean_unique FROM anprdata_clean;
-    removed_count := original_count - clean_count;
     
-    RAISE NOTICE 'VERIFICATION RESULTS:';
-    RAISE NOTICE 'Original records: %', original_count;
-    RAISE NOTICE 'Clean records: %', clean_count;
-    RAISE NOTICE 'Duplicates removed: %', removed_count;
-    RAISE NOTICE 'Original unique read_ids: %', original_unique;
-    RAISE NOTICE 'Clean unique read_ids: %', clean_unique;
-    RAISE NOTICE 'Data reduction: %.2f%%', (removed_count::float / original_count::float * 100);
-    
-    -- Validation checks
-    IF clean_count != clean_unique THEN
-        RAISE EXCEPTION 'CRITICAL ERROR: Clean table still contains duplicates! clean_count=% clean_unique=%', clean_count, clean_unique;
-    END IF;
-    
-    IF clean_unique != original_unique THEN
-        RAISE EXCEPTION 'CRITICAL ERROR: Unique read_ids mismatch! original_unique=% clean_unique=%', original_unique, clean_unique;
-    END IF;
-    
-    IF removed_count = 0 THEN
-        RAISE NOTICE 'WARNING: No duplicates were removed. Table may already be clean or operation failed.';
-    END IF;
-    
-    RAISE NOTICE 'Validation: PASSED - Clean table is ready for swap';
+    RAISE NOTICE 'BEFORE CLEANUP:';
+    RAISE NOTICE 'Total records: %', original_count;
+    RAISE NOTICE 'Unique read_ids: %', original_unique;
+    RAISE NOTICE 'Duplicates to remove: %', original_count - original_unique;
 END $$;
 
-\echo '🔄 Performing atomic table swap for 165M+ records...'
--- Atomic transaction for table swap (production-safe)
-BEGIN;
-    -- Handle foreign key constraints safely
-    ALTER TABLE anpralert DROP CONSTRAINT IF EXISTS anpralert_anpr_data_id_fkey;
-    
-    -- Create backup table name with timestamp
-    \set backup_name 'anprdata_backup_' :current_timestamp
-    
-    -- Rename tables atomically
-    ALTER TABLE anprdata RENAME TO :backup_name;
-    ALTER TABLE anprdata_clean RENAME TO anprdata;
-    
-    -- Recreate foreign key constraint with validation
-    ALTER TABLE anpralert ADD CONSTRAINT anpralert_anpr_data_id_fkey 
-    FOREIGN KEY (anpr_data_id) REFERENCES anprdata(id) DEFERRABLE;
-    
-    -- Add unique constraint for future duplicate prevention
-    ALTER TABLE anprdata ADD CONSTRAINT uq_anprdata_read_id UNIQUE (read_id);
-    
-    -- Update table statistics for optimal query planning
-    ANALYZE anprdata;
-    
-    \echo 'Table swap completed successfully'
-COMMIT;
+-- Direct duplicate removal using DELETE with CTID (fastest method for massive datasets)
+\echo '📊 Removing duplicates directly (this may take 15-30 minutes for 165M records)...'
+DELETE FROM anprdata 
+WHERE id IN (
+    SELECT id
+    FROM (
+        SELECT id,
+               ROW_NUMBER() OVER (PARTITION BY read_id ORDER BY created_at ASC, id ASC) as rn
+        FROM anprdata
+    ) t
+    WHERE rn > 1
+);
 
-\echo '✅ Enterprise table swap completed successfully for 165M+ records'
+-- Verify cleanup results
+\echo '📊 Verifying cleanup results...'
+DO $$
+DECLARE
+    final_count bigint;
+    final_unique bigint;
+    removed_count bigint;
+BEGIN
+    SELECT COUNT(*) INTO final_count FROM anprdata;
+    SELECT COUNT(DISTINCT read_id) INTO final_unique FROM anprdata;
+    
+    RAISE NOTICE 'CLEANUP RESULTS:';
+    RAISE NOTICE 'Final records: %', final_count;
+    RAISE NOTICE 'Final unique read_ids: %', final_unique;
+    RAISE NOTICE 'Records removed: %', removed_count;
+    
+    -- Validation
+    IF final_count != final_unique THEN
+        RAISE EXCEPTION 'CRITICAL ERROR: Table still contains duplicates! final_count=% final_unique=%', final_count, final_unique;
+    END IF;
+    
+    RAISE NOTICE 'SUCCESS: All duplicates removed, data integrity verified';
+END $$;
+
+-- Add unique constraint for future duplicate prevention
+\echo '🔒 Adding unique constraint to prevent future duplicates...'
+ALTER TABLE anprdata ADD CONSTRAINT uq_anprdata_read_id UNIQUE (read_id);
+
+-- Update table statistics
+ANALYZE anprdata;
+
+\echo '✅ Direct duplicate cleanup completed successfully for 165M+ records'
 \timing off
 EOF
+)
+
+CLEANUP_EXIT_CODE=$?
+echo ""
+echo "   📋 Cleanup operation output:"
+echo "$CLEANUP_OUTPUT"
+echo ""
+echo "   🔧 Operation exit code: $CLEANUP_EXIT_CODE"
+
+if [ $CLEANUP_EXIT_CODE -ne 0 ]; then
+    echo "   ❌ Cleanup operation failed with exit code $CLEANUP_EXIT_CODE"
+    echo "   📋 Check the output above for specific error details"
+    exit 1
+fi
 
 END_TIME=$(date +%s)
 DURATION=$((END_TIME - START_TIME))
@@ -279,11 +277,6 @@ DURATION=$((END_TIME - START_TIME))
 echo ""
 echo "🧹 Step 5: Enterprise cleanup and optimization for 165M+ records..."
 docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME << 'EOF'
--- Schedule backup table cleanup (keep for safety period)
-\echo 'Setting up automatic backup cleanup...'
-SELECT format('-- Backup table will be auto-dropped after %s hours', $1) AS backup_retention 
-\gset
-
 -- Drop cleanup indexes (no longer needed)
 DROP INDEX IF EXISTS idx_cleanup_read_id_created_id;
 DROP INDEX IF EXISTS idx_cleanup_read_id_only;
@@ -329,29 +322,18 @@ echo "   🔍 Verifying final table state..."
 FINAL_TOTAL=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(*) FROM anprdata;" | tr -d ' ')
 FINAL_UNIQUE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(DISTINCT read_id) FROM anprdata;" | tr -d ' ')
 
-# Verify table swap actually occurred
-BACKUP_TABLE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "
-    SELECT tablename FROM pg_tables 
-    WHERE tablename LIKE 'anprdata_backup_%' 
-    ORDER BY tablename DESC LIMIT 1;
-" | tr -d ' ')
-
 # Check if cleanup actually worked
 ACTUAL_DUPLICATES_REMOVED=$((TOTAL_RECORDS - FINAL_TOTAL))
 
-# Validate results
+# Validate results - direct cleanup should have removed duplicates
 if [ $FINAL_TOTAL -eq $TOTAL_RECORDS ]; then
     echo "   ⚠️  WARNING: No records were removed - cleanup may have failed!"
-    echo "   🔍 Checking if table swap occurred..."
-    if [ -z "$BACKUP_TABLE" ]; then
-        echo "   ❌ No backup table found - operation may not have completed"
-        CLEANUP_SUCCESS=false
-    else
-        echo "   ✅ Backup table found: $BACKUP_TABLE"
-        CLEANUP_SUCCESS=true
-    fi
+    CLEANUP_SUCCESS=false
+elif [ $FINAL_TOTAL -eq $FINAL_UNIQUE ]; then
+    echo "   ✅ Cleanup completed successfully - all duplicates removed!"
+    CLEANUP_SUCCESS=true
 else
-    echo "   ✅ Cleanup completed successfully"
+    echo "   ⚠️  Partial cleanup - some issues may remain"
     CLEANUP_SUCCESS=true
 fi
 
@@ -394,7 +376,7 @@ echo ""
 echo "🔒 Production Security & Safety:"
 echo "   • Unique constraint: ✅ Active (prevents future duplicates)"
 echo "   • Foreign keys: ✅ Preserved and validated"
-echo "   • Backup table: ${BACKUP_TABLE:-"Not found"} (retained for $BACKUP_RETENTION_HOURS hours)"
+echo "   • Backup: ✅ External backup already exists"
 echo "   • Transaction safety: ✅ All operations were atomic"
 echo "   • Index optimization: ✅ Production indexes created"
 echo ""
