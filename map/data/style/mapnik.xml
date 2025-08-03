@@ -869,6 +869,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -5947,6 +5949,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -6081,6 +6085,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -6102,6 +6108,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -6285,6 +6293,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -6345,6 +6355,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -7500,6 +7512,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -7722,6 +7736,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -7814,6 +7830,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -7833,6 +7851,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -8773,6 +8793,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -8898,6 +8920,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -8926,6 +8950,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -9074,6 +9100,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -9098,6 +9126,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -9189,6 +9219,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -9379,6 +9411,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -9487,6 +9521,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -9508,6 +9544,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -9689,6 +9727,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -15994,6 +16034,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -16207,6 +16249,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -16267,6 +16311,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -16514,6 +16560,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -16655,6 +16703,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -16683,6 +16733,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -17031,6 +17083,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -17097,6 +17151,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -17880,6 +17936,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -18020,6 +18078,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -23389,6 +23449,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -23744,6 +23806,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -26620,6 +26684,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -26812,6 +26878,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -27922,6 +27990,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -34137,6 +34207,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -34246,6 +34318,8 @@
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -34661,6 +34735,8 @@
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -34865,6 +34941,8 @@ AS entrances]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -34891,6 +34969,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -34981,6 +35061,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -35143,6 +35225,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -35635,6 +35719,8 @@ AS entrances]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -35902,6 +35988,8 @@ AS entrances]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -35937,6 +36025,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -36036,6 +36126,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -36255,6 +36347,8 @@ AS entrances]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -36345,6 +36439,8 @@ AS entrances]]></Parameter>
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -36495,6 +36591,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -36783,6 +36881,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -36843,6 +36943,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -37329,6 +37431,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -37567,6 +37671,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -37734,6 +37840,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -38045,6 +38153,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -38164,6 +38274,8 @@ UNION ALL
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -38217,6 +38329,8 @@ UNION ALL
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -41239,6 +41353,8 @@ UNION ALL
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -41575,6 +41691,8 @@ UNION ALL
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -41681,6 +41799,8 @@ UNION ALL
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -41728,6 +41848,8 @@ ORDER BY
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -41988,6 +42110,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -42051,6 +42175,8 @@ ORDER BY
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -43168,6 +43294,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -43653,6 +43781,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -43907,6 +44037,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -43993,6 +44125,8 @@ ORDER BY
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -44529,6 +44663,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -44803,6 +44939,8 @@ ORDER BY
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -49619,6 +49757,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -49902,6 +50042,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -49930,6 +50072,8 @@ ORDER BY
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -50281,6 +50425,8 @@ ORDER BY
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -50566,6 +50712,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -50602,6 +50750,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -50788,6 +50938,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -50823,6 +50975,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
@@ -51133,6 +51287,8 @@ SELECT
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="key_field"><![CDATA[]]></Parameter>
       <Parameter name="geometry_field"><![CDATA[way]]></Parameter>
       <Parameter name="extent"><![CDATA[-20037508,-20037508,20037508,20037508]]></Parameter>
@@ -51219,6 +51375,8 @@ SELECT
     <Datasource>
       <Parameter name="type"><![CDATA[postgis]]></Parameter>
       <Parameter name="dbname"><![CDATA[gis]]></Parameter>
+      <Parameter name="user"><![CDATA[renderer]]></Parameter>
+      <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
       <Parameter name="password"><![CDATA[renderer]]></Parameter>
       <Parameter name="user"><![CDATA[renderer]]></Parameter>
