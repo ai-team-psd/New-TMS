@@ -9,4 +9,3 @@ logs/
 *.csv
 DVLD.json
 .cursor
-.env
