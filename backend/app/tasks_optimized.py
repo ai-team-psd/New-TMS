@@ -137,25 +137,50 @@ def update_anpr_data_optimized():
                     existing_read_ids = set()
                     
                     if read_ids:
+                        # Use DISTINCT to get unique read_ids that already exist
                         existing_records = session.exec(
-                            select(ANPRData.read_id).where(ANPRData.read_id.in_(read_ids))
+                            select(ANPRData.read_id).where(ANPRData.read_id.in_(read_ids)).distinct()
                         ).all()
                         existing_read_ids = set(existing_records)
                     
-                    # Filter out duplicates
-                    new_records = [
-                        record for record in anpr_records 
-                        if record.read_id not in existing_read_ids
-                    ]
+                    # Filter out duplicates - only keep records with read_ids not in database
+                    new_records = []
+                    seen_in_batch = set()  # Track duplicates within the current batch
+                    
+                    for record in anpr_records:
+                        # Skip if already exists in database or already processed in this batch
+                        if record.read_id not in existing_read_ids and record.read_id not in seen_in_batch:
+                            new_records.append(record)
+                            seen_in_batch.add(record.read_id)
+                    
                     skipped_count = len(anpr_records) - len(new_records)
                     
                     if new_records:
                         # Bulk insert using add_all for efficiency
-                        session.add_all(new_records)
-                        session.commit()
-                        inserted_count = len(new_records)
-                        
-                        app_logger.debug(f"Thread {thread_id}: Successfully inserted {inserted_count} records, skipped {skipped_count} duplicates")
+                        try:
+                            session.add_all(new_records)
+                            session.commit()
+                            inserted_count = len(new_records)
+                            
+                            app_logger.debug(f"Thread {thread_id}: Successfully inserted {inserted_count} records, skipped {skipped_count} duplicates")
+                        except Exception as insert_error:
+                            # Handle unique constraint violations gracefully
+                            session.rollback()
+                            app_logger.warning(f"Thread {thread_id}: Bulk insert failed, trying individual inserts: {insert_error}")
+                            
+                            # Try inserting records one by one to handle any remaining duplicates
+                            for record in new_records:
+                                try:
+                                    session.add(record)
+                                    session.commit()
+                                    inserted_count += 1
+                                except Exception as single_error:
+                                    session.rollback()
+                                    if "duplicate" in str(single_error).lower() or "unique" in str(single_error).lower():
+                                        skipped_count += 1
+                                        app_logger.debug(f"Thread {thread_id}: Skipped duplicate read_id {record.read_id}")
+                                    else:
+                                        app_logger.error(f"Thread {thread_id}: Error inserting record {record.read_id}: {single_error}")
                     else:
                         app_logger.debug(f"Thread {thread_id}: No new records to insert (all {skipped_count} were duplicates)")
                         

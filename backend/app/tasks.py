@@ -136,19 +136,23 @@ def update_anpr_data():
             existing_read_ids = set()
             if batch_read_ids:
                 existing_records = pg_session.exec(
-                    select(ANPRData.read_id).where(ANPRData.read_id.in_(batch_read_ids))
+                    select(ANPRData.read_id).where(ANPRData.read_id.in_(batch_read_ids)).distinct()
                 ).all()
                 existing_read_ids = set(existing_records)
             
             # Process rows and filter out duplicates
             new_records = []
+            seen_in_batch = set()  # Track duplicates within the current batch
+            
             for row in rows:
                 reading_id, plate, date_part, time_part, camera_id = row
                 
-                # Skip if already exists (bulk check result)
-                if reading_id in existing_read_ids:
+                # Skip if already exists in database or already processed in this batch
+                if reading_id in existing_read_ids or reading_id in seen_in_batch:
                     total_skipped += 1
                     continue
+                
+                seen_in_batch.add(reading_id)
                 
                 # Combine date and time into datetime if both are available
                 created_at = datetime.now()  # Default fallback
@@ -174,18 +178,63 @@ def update_anpr_data():
                 
                 # Insert in smaller batches to balance memory and performance
                 if len(new_records) >= insert_batch_size:
-                    pg_session.add_all(new_records)
-                    pg_session.commit()
-                    total_inserted += len(new_records)
-                    app_logger.info(f"Inserted batch of {len(new_records)} records (total: {total_inserted})")
+                    try:
+                        pg_session.add_all(new_records)
+                        pg_session.commit()
+                        total_inserted += len(new_records)
+                        app_logger.info(f"Inserted batch of {len(new_records)} records (total: {total_inserted})")
+                    except Exception as insert_error:
+                        pg_session.rollback()
+                        app_logger.warning(f"Bulk insert failed, trying individual inserts: {insert_error}")
+                        
+                        # Try inserting records one by one to handle any remaining duplicates
+                        individual_inserted = 0
+                        for record in new_records:
+                            try:
+                                pg_session.add(record)
+                                pg_session.commit()
+                                individual_inserted += 1
+                            except Exception as single_error:
+                                pg_session.rollback()
+                                if "duplicate" in str(single_error).lower() or "unique" in str(single_error).lower():
+                                    total_skipped += 1
+                                    app_logger.debug(f"Skipped duplicate read_id {record.read_id}")
+                                else:
+                                    app_logger.error(f"Error inserting record {record.read_id}: {single_error}")
+                        
+                        total_inserted += individual_inserted
+                        app_logger.info(f"Inserted {individual_inserted} records individually (total: {total_inserted})")
+                    
                     new_records = []
             
             # Insert remaining records from this fetch batch
             if new_records:
-                pg_session.add_all(new_records)
-                pg_session.commit()
-                total_inserted += len(new_records)
-                app_logger.info(f"Inserted final batch of {len(new_records)} records (total: {total_inserted})")
+                try:
+                    pg_session.add_all(new_records)
+                    pg_session.commit()
+                    total_inserted += len(new_records)
+                    app_logger.info(f"Inserted final batch of {len(new_records)} records (total: {total_inserted})")
+                except Exception as insert_error:
+                    pg_session.rollback()
+                    app_logger.warning(f"Final bulk insert failed, trying individual inserts: {insert_error}")
+                    
+                    # Try inserting records one by one to handle any remaining duplicates
+                    individual_inserted = 0
+                    for record in new_records:
+                        try:
+                            pg_session.add(record)
+                            pg_session.commit()
+                            individual_inserted += 1
+                        except Exception as single_error:
+                            pg_session.rollback()
+                            if "duplicate" in str(single_error).lower() or "unique" in str(single_error).lower():
+                                total_skipped += 1
+                                app_logger.debug(f"Skipped duplicate read_id {record.read_id}")
+                            else:
+                                app_logger.error(f"Error inserting record {record.read_id}: {single_error}")
+                    
+                    total_inserted += individual_inserted
+                    app_logger.info(f"Inserted {individual_inserted} records individually (total: {total_inserted})")
         
         # Calculate execution time and log performance metrics
         execution_time = datetime.now() - start_time
@@ -375,6 +424,16 @@ async def process_new_anpr_detections():
         
         pg_session = Session(engine)
         
+        # Check if ANPRAlert table exists by trying a simple query
+        try:
+            pg_session.exec(select(ANPRAlert).limit(1)).first()
+        except Exception as table_error:
+            if "does not exist" in str(table_error):
+                app_logger.warning("❌ ANPRAlert table does not exist. Please run 'alembic upgrade head' to create it.")
+                return
+            else:
+                raise table_error
+        
         # Find ANPR data that hasn't been processed for alerts yet
         # We check for ANPR records that don't have corresponding alerts
         processed_anpr_ids = pg_session.exec(
@@ -468,6 +527,16 @@ def cleanup_old_alerts():
         
         pg_session = Session(engine)
         
+        # Check if ANPRAlert table exists by trying a simple query
+        try:
+            pg_session.exec(select(ANPRAlert).limit(1)).first()
+        except Exception as table_error:
+            if "does not exist" in str(table_error):
+                app_logger.warning("❌ ANPRAlert table does not exist. Please run 'alembic upgrade head' to create it.")
+                return
+            else:
+                raise table_error
+        
         # Define cleanup periods
         archive_cutoff = datetime.now() - timedelta(days=90)  # Archive after 90 days
         delete_cutoff = datetime.now() - timedelta(days=30)   # Delete acknowledged after 30 days
@@ -550,6 +619,16 @@ def generate_alert_statistics():
         from app.models.models import ANPRAlert, AlertRule, Vehicles
         
         pg_session = Session(engine)
+        
+        # Check if ANPRAlert table exists by trying a simple query
+        try:
+            pg_session.exec(select(ANPRAlert).limit(1)).first()
+        except Exception as table_error:
+            if "does not exist" in str(table_error):
+                app_logger.warning("❌ ANPRAlert table does not exist. Please run 'alembic upgrade head' to create it.")
+                return {}
+            else:
+                raise table_error
         
         # Define time periods for statistics
         now = datetime.now()
