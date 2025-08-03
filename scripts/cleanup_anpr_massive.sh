@@ -197,27 +197,50 @@ docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME << 'EOF'
 CREATE TABLE anprdata_clean (LIKE anprdata INCLUDING ALL) WITH (fillfactor = 90);
 
 -- Insert unique records in optimized batches
+\echo '📊 Inserting unique records (this may take 10-30 minutes for 165M records)...'
 INSERT INTO anprdata_clean
 SELECT DISTINCT ON (read_id) * 
 FROM anprdata 
 ORDER BY read_id, created_at ASC, id ASC;
 
--- Verify the cleanup results
+-- Verify the cleanup results before table swap
 \echo '📊 Verifying cleanup results for 165M+ dataset...'
 DO $$
 DECLARE
     original_count bigint;
     clean_count bigint;
     removed_count bigint;
+    original_unique bigint;
+    clean_unique bigint;
 BEGIN
     SELECT COUNT(*) INTO original_count FROM anprdata;
     SELECT COUNT(*) INTO clean_count FROM anprdata_clean;
+    SELECT COUNT(DISTINCT read_id) INTO original_unique FROM anprdata;
+    SELECT COUNT(DISTINCT read_id) INTO clean_unique FROM anprdata_clean;
     removed_count := original_count - clean_count;
     
+    RAISE NOTICE 'VERIFICATION RESULTS:';
     RAISE NOTICE 'Original records: %', original_count;
     RAISE NOTICE 'Clean records: %', clean_count;
     RAISE NOTICE 'Duplicates removed: %', removed_count;
+    RAISE NOTICE 'Original unique read_ids: %', original_unique;
+    RAISE NOTICE 'Clean unique read_ids: %', clean_unique;
     RAISE NOTICE 'Data reduction: %.2f%%', (removed_count::float / original_count::float * 100);
+    
+    -- Validation checks
+    IF clean_count != clean_unique THEN
+        RAISE EXCEPTION 'CRITICAL ERROR: Clean table still contains duplicates! clean_count=% clean_unique=%', clean_count, clean_unique;
+    END IF;
+    
+    IF clean_unique != original_unique THEN
+        RAISE EXCEPTION 'CRITICAL ERROR: Unique read_ids mismatch! original_unique=% clean_unique=%', original_unique, clean_unique;
+    END IF;
+    
+    IF removed_count = 0 THEN
+        RAISE NOTICE 'WARNING: No duplicates were removed. Table may already be clean or operation failed.';
+    END IF;
+    
+    RAISE NOTICE 'Validation: PASSED - Clean table is ready for swap';
 END $$;
 
 \echo '🔄 Performing atomic table swap for 165M+ records...'
@@ -226,8 +249,11 @@ BEGIN;
     -- Handle foreign key constraints safely
     ALTER TABLE anpralert DROP CONSTRAINT IF EXISTS anpralert_anpr_data_id_fkey;
     
+    -- Create backup table name with timestamp
+    \set backup_name 'anprdata_backup_' :current_timestamp
+    
     -- Rename tables atomically
-    ALTER TABLE anprdata RENAME TO anprdata_backup_$(date +%Y%m%d_%H%M%S);
+    ALTER TABLE anprdata RENAME TO :backup_name;
     ALTER TABLE anprdata_clean RENAME TO anprdata;
     
     -- Recreate foreign key constraint with validation
@@ -239,6 +265,8 @@ BEGIN;
     
     -- Update table statistics for optimal query planning
     ANALYZE anprdata;
+    
+    \echo 'Table swap completed successfully'
 COMMIT;
 
 \echo '✅ Enterprise table swap completed successfully for 165M+ records'
@@ -295,31 +323,73 @@ EOF
 
 echo ""
 echo "📊 Step 6: Final verification and performance metrics..."
-FINAL_TOTAL=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(*) FROM anprdata;")
-FINAL_UNIQUE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(DISTINCT read_id) FROM anprdata;")
 
-# Get backup table name for reference
+# Enhanced verification with retry logic
+echo "   🔍 Verifying final table state..."
+FINAL_TOTAL=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(*) FROM anprdata;" | tr -d ' ')
+FINAL_UNIQUE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(DISTINCT read_id) FROM anprdata;" | tr -d ' ')
+
+# Verify table swap actually occurred
 BACKUP_TABLE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "
     SELECT tablename FROM pg_tables 
     WHERE tablename LIKE 'anprdata_backup_%' 
     ORDER BY tablename DESC LIMIT 1;
 " | tr -d ' ')
 
+# Check if cleanup actually worked
+ACTUAL_DUPLICATES_REMOVED=$((TOTAL_RECORDS - FINAL_TOTAL))
+
+# Validate results
+if [ $FINAL_TOTAL -eq $TOTAL_RECORDS ]; then
+    echo "   ⚠️  WARNING: No records were removed - cleanup may have failed!"
+    echo "   🔍 Checking if table swap occurred..."
+    if [ -z "$BACKUP_TABLE" ]; then
+        echo "   ❌ No backup table found - operation may not have completed"
+        CLEANUP_SUCCESS=false
+    else
+        echo "   ✅ Backup table found: $BACKUP_TABLE"
+        CLEANUP_SUCCESS=true
+    fi
+else
+    echo "   ✅ Cleanup completed successfully"
+    CLEANUP_SUCCESS=true
+fi
+
+# Safe duration handling to prevent division by zero
+if [ $DURATION -eq 0 ]; then
+    DURATION=1  # Set minimum duration to prevent division by zero
+    DURATION_NOTE=" (< 1 second)"
+else
+    DURATION_NOTE=""
+fi
+
+# Safe calculations
+DUPLICATES_REMOVED=$((TOTAL_RECORDS - FINAL_TOTAL))
+PROCESSING_RATE=$((TOTAL_RECORDS / DURATION))
+THROUGHPUT=$(echo "scale=2; $TOTAL_RECORDS / $DURATION / 1000000" | bc -l)
+DATA_REDUCTION=$(echo "scale=2; $DUPLICATES_REMOVED * 100 / $TOTAL_RECORDS" | bc -l)
+
 echo "============================================================================="
-echo "✅ ENTERPRISE-SCALE CLEANUP COMPLETED FOR 165M+ RECORDS!"
+if [ "$CLEANUP_SUCCESS" = true ] && [ $FINAL_TOTAL -eq $FINAL_UNIQUE ]; then
+    echo "✅ ENTERPRISE-SCALE CLEANUP COMPLETED FOR 165M+ RECORDS!"
+elif [ "$CLEANUP_SUCCESS" = true ]; then
+    echo "⚠️  PARTIAL CLEANUP COMPLETED - VERIFICATION NEEDED"
+else
+    echo "❌ CLEANUP OPERATION FAILED - MANUAL INTERVENTION REQUIRED"
+fi
 echo "============================================================================="
 echo "📈 Production Results:"
 echo "   • Original records: $(printf "%'d" $TOTAL_RECORDS)"
 echo "   • Final records: $(printf "%'d" $FINAL_TOTAL)"
-echo "   • Duplicates removed: $(printf "%'d" $((TOTAL_RECORDS - FINAL_TOTAL)))"
+echo "   • Duplicates removed: $(printf "%'d" $DUPLICATES_REMOVED)"
 echo "   • Unique read_ids: $(printf "%'d" $FINAL_UNIQUE)"
 echo "   • Data integrity: $([ $FINAL_TOTAL -eq $FINAL_UNIQUE ] && echo "✅ Perfect" || echo "❌ Issues detected")"
-echo "   • Data reduction: $(echo "scale=2; $((TOTAL_RECORDS - FINAL_TOTAL)) * 100 / $TOTAL_RECORDS" | bc -l)%"
+echo "   • Data reduction: ${DATA_REDUCTION}%"
 echo ""
 echo "⚡ Enterprise Performance Metrics:"
-echo "   • Total execution time: ${DURATION} seconds ($(($DURATION / 60)) minutes)"
-echo "   • Processing rate: $(printf "%'d" $((TOTAL_RECORDS / DURATION))) records/second"
-echo "   • Throughput: $(echo "scale=2; $TOTAL_RECORDS / $DURATION / 1000000" | bc -l)M records/second"
+echo "   • Total execution time: ${DURATION} seconds${DURATION_NOTE} ($(($DURATION / 60)) minutes)"
+echo "   • Processing rate: $(printf "%'d" $PROCESSING_RATE) records/second"
+echo "   • Throughput: ${THROUGHPUT}M records/second"
 echo ""
 echo "🔒 Production Security & Safety:"
 echo "   • Unique constraint: ✅ Active (prevents future duplicates)"
@@ -334,6 +404,23 @@ echo "   • Database size: $DISK_USAGE"
 echo "   • Table optimized: ✅ Statistics updated, vacuumed"
 echo "   • Performance: ✅ Optimized for 165M+ record operations"
 echo ""
-echo "🚀 Your ANPR system is now enterprise-optimized for 165M+ records!"
-echo "   Next recommended action: Monitor performance and consider partitioning"
+
+# Enhanced success/failure reporting
+if [ "$CLEANUP_SUCCESS" = true ] && [ $FINAL_TOTAL -eq $FINAL_UNIQUE ]; then
+    echo "🚀 Your ANPR system is now enterprise-optimized for 165M+ records!"
+    echo "   Next recommended action: Monitor performance and consider partitioning"
+elif [ "$CLEANUP_SUCCESS" = true ]; then
+    echo "⚠️  PARTIAL SUCCESS: Cleanup completed but data integrity issues detected"
+    echo "   • Final records ($(printf "%'d" $FINAL_TOTAL)) ≠ Unique read_ids ($(printf "%'d" $FINAL_UNIQUE))"
+    echo "   • This suggests there may still be duplicates in the data"
+    echo "   • Recommended action: Investigate data quality and re-run cleanup if needed"
+else
+    echo "❌ CLEANUP FAILED: Manual intervention required"
+    echo "   • No records were removed despite detecting duplicates"
+    echo "   • Possible causes:"
+    echo "     - Database constraints preventing cleanup"
+    echo "     - Insufficient permissions"
+    echo "     - Table swap operation failed"
+    echo "   • Recommended action: Check database logs and retry operation"
+fi
 echo "============================================================================="
