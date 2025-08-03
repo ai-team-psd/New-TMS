@@ -1,5 +1,14 @@
 """add_unique_constraint_anpr_read_id
 
+Adds a unique constraint on the read_id column of the anprdata table 
+to prevent duplicate ANPR records.
+
+IMPORTANT: Before running this migration, execute the cleanup script:
+    python scripts/cleanup_anpr_duplicates.py
+
+This will remove any existing duplicates that would prevent the 
+unique constraint from being created.
+
 Revision ID: 497ec3b33899
 Revises: 7e7f07738e18
 Create Date: 2025-08-03 11:29:05.552687
@@ -18,27 +27,9 @@ depends_on = None
 
 
 def upgrade():
-    # Create a temporary index to speed up duplicate detection
-    op.execute("CREATE INDEX IF NOT EXISTS idx_temp_anprdata_read_id_created_at ON anprdata (read_id, created_at);")
-    
-    # Clean up duplicates in smaller batches to avoid locking the table for too long
-    # Keep only the record with the earliest created_at for each read_id
-    op.execute("""
-        DELETE FROM anprdata 
-        WHERE id IN (
-            SELECT id FROM (
-                SELECT id, 
-                       ROW_NUMBER() OVER (PARTITION BY read_id ORDER BY created_at ASC) as rn
-                FROM anprdata
-            ) ranked 
-            WHERE rn > 1
-        );
-    """)
-    
-    # Drop the temporary index
-    op.execute("DROP INDEX IF EXISTS idx_temp_anprdata_read_id_created_at;")
-    
     # Add unique constraint on read_id column only if it doesn't exist
+    # Note: Run scripts/cleanup_anpr_duplicates.py before applying this migration
+    # to clean up any existing duplicates
     op.execute("""
         DO $$ 
         BEGIN
