@@ -25,15 +25,15 @@ SET work_mem = '2GB';
 SET maintenance_work_mem = '4GB';
 SET temp_buffers = '1GB';
 SET synchronous_commit = off;
-SET autovacuum = off;
+-- Note: autovacuum cannot be changed in session, skip it
 SET statement_timeout = '120min';
 
--- Step 3: Create temporary table with IDs to keep (oldest record for each read_id)
+-- Step 3: Create temporary table with IDs to keep (oldest record for each read_id based on created_at)
 \echo '🔍 Creating list of records to keep (this may take 5-10 minutes)...'
 CREATE TEMPORARY TABLE temp_keep_ids AS
-SELECT MIN(id) as keep_id, read_id
+SELECT DISTINCT ON (read_id) id as keep_id, read_id
 FROM anprdata
-GROUP BY read_id;
+ORDER BY read_id, created_at ASC;
 
 -- Add index for performance
 CREATE INDEX ON temp_keep_ids (keep_id);
@@ -55,7 +55,7 @@ ALTER TABLE anprdata ADD CONSTRAINT uq_anprdata_read_id UNIQUE (read_id);
 
 -- Step 7: Re-enable optimizations and update statistics
 \echo '⚙️  Re-enabling database optimizations...'
-SET autovacuum = on;
+-- Note: autovacuum was not changed, only reset synchronous_commit
 SET synchronous_commit = on;
 
 -- Update table statistics
