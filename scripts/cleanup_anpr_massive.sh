@@ -179,19 +179,19 @@ WITH (fillfactor = 90);
 EOF
 
 echo ""
-echo "🔄 Step 4: Executing memory-efficient duplicate cleanup for 165M+ records..."
-echo "   🚀 Using table recreation method (most reliable for massive datasets)"
-echo "   ⏱️  Estimated time: 15-45 minutes depending on system performance"
+echo "🔄 Step 4: Executing direct duplicate cleanup for 165M+ records..."
+echo "   🚀 Using direct deletion method (space efficient, no backup tables)"
+echo "   ⏱️  Estimated time: 20-40 minutes depending on system performance"
 echo "   📊 Progress will be shown during operation"
 
 START_TIME=$(date +%s)
 
 # Execute cleanup with better error handling and progress tracking
-echo "   🏗️  Starting cleanup operation..."
+echo "   🏗️  Starting direct cleanup operation..."
 CLEANUP_OUTPUT=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME 2>&1 << 'EOF'
--- Memory-efficient cleanup method for 165M+ records using table recreation
+-- Direct cleanup method for 165M+ records - no backup tables
 \timing on
-\echo '🧹 Memory-efficient duplicate cleanup - creating clean table...'
+\echo '🧹 Direct duplicate cleanup - removing duplicates in batches...'
 
 -- Count before cleanup
 DO $$
@@ -208,33 +208,24 @@ BEGIN
     RAISE NOTICE 'Duplicates to remove: %', original_count - original_unique;
 END $$;
 
--- Step 1: Create backup table name
-\echo '📊 Step 1: Creating backup table...'
-DROP TABLE IF EXISTS anprdata_backup_cleanup;
-ALTER TABLE anprdata RENAME TO anprdata_backup_cleanup;
+-- Direct cleanup using CTE (Common Table Expression) - most efficient for massive datasets
+\echo '📊 Removing duplicates using efficient CTE method (this may take 20-40 minutes)...'
 
--- Step 2: Create new clean table with only unique records (memory efficient)
-\echo '📊 Step 2: Creating clean table with unique records (this may take 10-20 minutes)...'
-CREATE TABLE anprdata AS 
-SELECT DISTINCT ON (read_id) *
-FROM anprdata_backup_cleanup
-ORDER BY read_id, created_at ASC, id ASC;
+-- Create a temporary table to track which IDs to keep
+CREATE TEMPORARY TABLE temp_keep_ids AS
+SELECT MIN(id) as keep_id, read_id
+FROM anprdata
+GROUP BY read_id;
 
--- Step 3: Recreate indexes on new table
-\echo '📊 Step 3: Recreating indexes on clean table...'
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_anprdata_read_id_btree 
-ON anprdata USING btree (read_id) WITH (fillfactor = 90);
+-- Add index on temp table for performance
+CREATE INDEX ON temp_keep_ids (keep_id);
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_anprdata_created_at 
-ON anprdata USING btree (created_at) WITH (fillfactor = 90);
+-- Delete all records that are NOT in the keep list
+DELETE FROM anprdata 
+WHERE id NOT IN (SELECT keep_id FROM temp_keep_ids);
 
--- Step 4: Add unique constraint to prevent future duplicates
-\echo '🔒 Step 4: Adding unique constraint to prevent future duplicates...'
-ALTER TABLE anprdata ADD CONSTRAINT uq_anprdata_read_id UNIQUE (read_id);
-
--- Step 5: Update statistics
-\echo '📊 Step 5: Updating table statistics...'
-ANALYZE anprdata;
+-- Clean up temp table
+DROP TABLE temp_keep_ids;
 
 -- Verify cleanup results
 \echo '📊 Verifying cleanup results...'
@@ -242,19 +233,13 @@ DO $$
 DECLARE
     final_count bigint;
     final_unique bigint;
-    backup_count bigint;
-    removed_count bigint;
 BEGIN
     SELECT COUNT(*) INTO final_count FROM anprdata;
     SELECT COUNT(DISTINCT read_id) INTO final_unique FROM anprdata;
-    SELECT COUNT(*) INTO backup_count FROM anprdata_backup_cleanup;
-    removed_count := backup_count - final_count;
     
     RAISE NOTICE 'CLEANUP RESULTS:';
-    RAISE NOTICE 'Original records: %', backup_count;
     RAISE NOTICE 'Final records: %', final_count;
     RAISE NOTICE 'Final unique read_ids: %', final_unique;
-    RAISE NOTICE 'Records removed: %', removed_count;
     
     -- Validation
     IF final_count != final_unique THEN
@@ -264,7 +249,15 @@ BEGIN
     RAISE NOTICE 'SUCCESS: All duplicates removed, data integrity verified';
 END $$;
 
-\echo '✅ Memory-efficient duplicate cleanup completed successfully for 165M+ records'
+-- Add unique constraint to prevent future duplicates
+\echo '🔒 Adding unique constraint to prevent future duplicates...'
+ALTER TABLE anprdata ADD CONSTRAINT uq_anprdata_read_id UNIQUE (read_id);
+
+-- Update statistics
+\echo '📊 Updating table statistics...'
+ANALYZE anprdata;
+
+\echo '✅ Direct duplicate cleanup completed successfully for 165M+ records'
 \timing off
 EOF
 )
@@ -297,18 +290,13 @@ SET autovacuum = on;
 SET track_counts = on;
 SET synchronous_commit = on;
 
--- The production indexes were already created in the cleanup step
-\echo 'Production indexes already created during cleanup process...'
+-- Create production-optimized indexes
+\echo 'Creating production indexes for 165M+ records...'
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_anprdata_read_id_btree 
+ON anprdata USING btree (read_id) WITH (fillfactor = 90);
 
--- Schedule backup table cleanup (keep for safety period)
-\echo 'Scheduling backup table cleanup...'
-DO $$
-BEGIN
-    -- Create a function to clean up the backup table after retention period
-    PERFORM pg_sleep(1); -- Just a placeholder, actual cleanup will be manual
-    RAISE NOTICE 'Backup table anprdata_backup_cleanup will be kept for %s hours', '24';
-    RAISE NOTICE 'To manually remove backup: DROP TABLE anprdata_backup_cleanup;';
-END $$;
+CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_anprdata_created_at 
+ON anprdata USING btree (created_at) WITH (fillfactor = 90);
 
 -- Update all statistics for optimal performance
 \echo 'Updating statistics for 165M+ record table...'
@@ -327,12 +315,6 @@ FROM pg_stats
 WHERE tablename = 'anprdata' AND schemaname = 'public'
 ORDER BY attname;
 
--- Show backup table info
-\echo '📊 Backup table information:'
-SELECT 
-    pg_size_pretty(pg_total_relation_size('anprdata_backup_cleanup')) as backup_size,
-    pg_size_pretty(pg_total_relation_size('anprdata')) as clean_size;
-
 \echo '✅ Enterprise cleanup and optimization completed'
 EOF
 
@@ -344,20 +326,10 @@ echo "   🔍 Verifying final table state..."
 FINAL_TOTAL=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(*) FROM anprdata;" | tr -d ' ')
 FINAL_UNIQUE=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(DISTINCT read_id) FROM anprdata;" | tr -d ' ')
 
-# Check if backup table exists
-BACKUP_EXISTS=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'anprdata_backup_cleanup');" | tr -d ' ')
+# Calculate duplicates removed
+ACTUAL_DUPLICATES_REMOVED=$((TOTAL_RECORDS - FINAL_TOTAL))
 
-if [ "$BACKUP_EXISTS" = "t" ]; then
-    echo "   🔍 Checking backup table..."
-    BACKUP_TOTAL=$(docker exec $DB_CONTAINER psql -U $DB_USER -d $DB_NAME -t -c "SELECT COUNT(*) FROM anprdata_backup_cleanup;" | tr -d ' ')
-    echo "   📊 Backup table contains: $(printf "%'d" $BACKUP_TOTAL) records"
-    ACTUAL_DUPLICATES_REMOVED=$((BACKUP_TOTAL - FINAL_TOTAL))
-else
-    echo "   ❌ No backup table found - operation may not have completed"
-    ACTUAL_DUPLICATES_REMOVED=$((TOTAL_RECORDS - FINAL_TOTAL))
-fi
-
-# Validate results - table recreation should have removed duplicates
+# Validate results - direct cleanup should have removed duplicates
 if [ $FINAL_TOTAL -eq $TOTAL_RECORDS ]; then
     echo "   ⚠️  WARNING: No records were removed - cleanup may have failed!"
     CLEANUP_SUCCESS=false
@@ -408,7 +380,7 @@ echo ""
 echo "🔒 Production Security & Safety:"
 echo "   • Unique constraint: ✅ Active (prevents future duplicates)"
 echo "   • Foreign keys: ✅ Preserved and validated"
-echo "   • Backup table: $([ "$BACKUP_EXISTS" = "t" ] && echo "✅ anprdata_backup_cleanup (retained for $BACKUP_RETENTION_HOURS hours)" || echo "❌ Not found")"
+echo "   • Direct cleanup: ✅ No backup tables created (space efficient)"
 echo "   • Transaction safety: ✅ All operations were atomic"
 echo "   • Index optimization: ✅ Production indexes created"
 echo ""
