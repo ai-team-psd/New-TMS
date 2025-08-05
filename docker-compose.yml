@@ -33,6 +33,12 @@ services:
           memory: 8G
   pgbouncer:
     image: myregistry/pgbouncer:12-custom
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'show pools' | psql -h db -p 6432 -U ${POSTGRES_USER} ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     restart: always
     depends_on:
       - db
@@ -106,6 +112,8 @@ services:
         restart: true
  #     prestart:
  #       condition: service_completed_successfully
+      pgbouncer:
+        condition: service_healthy
     env_file:
       - .env
     environment:
