@@ -14,10 +14,10 @@ FROM anprdata;
 
 -- Step 2: Configure for smart processing
 \echo '⚙️ Configuring for smart processing...'
-SET work_mem = '2GB';
-SET maintenance_work_mem = '4GB';
+SET work_mem = '12GB';
+SET maintenance_work_mem = '10GB';
 SET synchronous_commit = off;
-SET statement_timeout = '3hour';
+SET statement_timeout = '180min';
 SET lock_timeout = '30min';
 
 -- Step 3: Create smart cleanup using actual duplicate read_ids
