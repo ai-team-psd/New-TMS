@@ -40,12 +40,12 @@ scheduler = BackgroundScheduler()
 # )
 
 # 🔄 DATA SYNC TASKS
-# Update ANPR data from external sources - every 2 minutes (optimized to prevent overlapping runs)
+# Update ANPR data from external sources - every 5 minutes (optimized to prevent overlapping runs)
 if settings.ANPR_DATA_COLLECTION:
     scheduler.add_job(
         update_anpr_data_best_available, 
         'interval', 
-        minutes=2,  # Every 2 minutes for data collection (allows time for large datasets)
+        minutes=5,  # Every 5 minutes for data collection (allows time for large datasets)
         max_instances=1,  # Prevent overlapping runs
         id='update_anpr_data',
         name='Update ANPR Data from External Sources'
@@ -96,7 +96,7 @@ async def lifespan(app: FastAPI):
     app_logger.info("🚀 Starting application scheduler")
     app_logger.info("📋 Scheduled Tasks:")
     app_logger.info("   • Traffic Monitoring (All Roads): Every 15 minutes (7 AM - 9 PM) [DISABLED]")
-    app_logger.info("   • ANPR Data Sync: Every 2 minutes from MSSQL to PostgreSQL")
+    app_logger.info("   • ANPR Data Sync: Every 5 minutes from MSSQL to PostgreSQL")
     app_logger.info("   • ANPR Alert Processing: Every 60 seconds for real-time alerts")
     app_logger.info("   • Alert Cleanup: Daily at 2:00 AM for data maintenance")
     app_logger.info("   • Alert Statistics: Every hour (7 AM - 9 PM) for dashboard")
