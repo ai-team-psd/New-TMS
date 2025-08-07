@@ -34,16 +34,17 @@ def update_anpr_data_optimized():
     4. Optimized batch sizes
     5. Comprehensive error handling and statistics
     """
+    # Configuration optimized for 20-core Xeon Silver 4210 CPU
+    FETCH_BATCH_SIZE = 3000  # Increased for powerful hardware
+    INSERT_BATCH_SIZE = 1500  # Increased for better bulk insert performance
+    MAX_WORKERS = 14  # Set to 14 concurrent threads as requested
+    
     app_logger.info("🚀 Starting optimized ANPR data update from MSSQL")
+    app_logger.info(f"⚙️ Configuration: {FETCH_BATCH_SIZE} fetch size, {INSERT_BATCH_SIZE} insert size, {MAX_WORKERS} workers")
     
     if not PYODBC_AVAILABLE:
         app_logger.warning("❌ ANPR data update skipped: pyodbc not available (ODBC driver not installed)")
         return
-    
-    # Configuration optimized for 20-core Xeon Silver 4210 CPU
-    FETCH_BATCH_SIZE = 3000  # Increased for powerful hardware
-    INSERT_BATCH_SIZE = 1500  # Increased for better bulk insert performance
-    MAX_WORKERS = 8  # Increased to better utilize 20-core CPU (conservative)
     
     mssql_conn = None
     stats = {
@@ -96,7 +97,9 @@ def update_anpr_data_optimized():
                 return {'inserted': 0, 'skipped': 0}
             
             thread_id = threading.current_thread().ident
-            app_logger.debug(f"Thread {thread_id}: Processing batch of {len(batch_data)} records")
+            thread_name = threading.current_thread().name
+            batch_start_time = datetime.now()
+            app_logger.info(f"🔄 {thread_name}: Starting batch processing of {len(batch_data)} records")
             
             # Transform MSSQL data to ANPRData objects
             anpr_records = []
@@ -132,6 +135,8 @@ def update_anpr_data_optimized():
             inserted_count = 0
             try:
                 with Session(engine) as session:
+                    app_logger.debug(f"{thread_name}: Checking for existing read_ids in batch")
+                    
                     # Check for existing read_ids in this batch to avoid duplicates
                     read_ids = [record.read_id for record in anpr_records]
                     existing_read_ids = set()
@@ -142,6 +147,7 @@ def update_anpr_data_optimized():
                             select(ANPRData.read_id).where(ANPRData.read_id.in_(read_ids)).distinct()
                         ).all()
                         existing_read_ids = set(existing_records)
+                        app_logger.debug(f"{thread_name}: Found {len(existing_read_ids)} existing records out of {len(read_ids)} in batch")
                     
                     # Filter out duplicates - only keep records with read_ids not in database
                     new_records = []
@@ -162,11 +168,13 @@ def update_anpr_data_optimized():
                             session.commit()
                             inserted_count = len(new_records)
                             
-                            app_logger.debug(f"Thread {thread_id}: Successfully inserted {inserted_count} records, skipped {skipped_count} duplicates")
+                            processing_time = datetime.now() - batch_start_time
+                            app_logger.info(f"✅ {thread_name}: Successfully processed batch in {processing_time.total_seconds():.2f}s - "
+                                          f"inserted {inserted_count}, skipped {skipped_count} duplicates")
                         except Exception as insert_error:
                             # Handle unique constraint violations gracefully
                             session.rollback()
-                            app_logger.warning(f"Thread {thread_id}: Bulk insert failed, trying individual inserts: {insert_error}")
+                            app_logger.warning(f"⚠️ {thread_name}: Bulk insert failed, trying individual inserts: {insert_error}")
                             
                             # Try inserting records one by one to handle any remaining duplicates
                             for record in new_records:
@@ -178,14 +186,21 @@ def update_anpr_data_optimized():
                                     session.rollback()
                                     if "duplicate" in str(single_error).lower() or "unique" in str(single_error).lower():
                                         skipped_count += 1
-                                        app_logger.debug(f"Thread {thread_id}: Skipped duplicate read_id {record.read_id}")
+                                        app_logger.debug(f"{thread_name}: Skipped duplicate read_id {record.read_id}")
                                     else:
-                                        app_logger.error(f"Thread {thread_id}: Error inserting record {record.read_id}: {single_error}")
+                                        app_logger.error(f"❌ {thread_name}: Error inserting record {record.read_id}: {single_error}")
+                            
+                            processing_time = datetime.now() - batch_start_time
+                            app_logger.info(f"✅ {thread_name}: Completed individual inserts in {processing_time.total_seconds():.2f}s - "
+                                          f"inserted {inserted_count}, skipped {skipped_count}")
                     else:
-                        app_logger.debug(f"Thread {thread_id}: No new records to insert (all {skipped_count} were duplicates)")
+                        processing_time = datetime.now() - batch_start_time
+                        app_logger.info(f"⏭️ {thread_name}: Completed in {processing_time.total_seconds():.2f}s - "
+                                      f"no new records (all {skipped_count} were duplicates)")
                         
             except Exception as e:
-                app_logger.error(f"Thread {thread_id}: Error inserting batch: {e}")
+                processing_time = datetime.now() - batch_start_time
+                app_logger.error(f"❌ {thread_name}: Error processing batch after {processing_time.total_seconds():.2f}s: {e}")
                 if 'session' in locals():
                     session.rollback()
                 raise
@@ -196,6 +211,7 @@ def update_anpr_data_optimized():
         app_logger.info("🔄 Starting multi-threaded streaming data processing...")
         
         current_batch = []
+        batch_submit_times = {}  # Track when each batch was submitted
         
         # Use ThreadPoolExecutor for concurrent processing
         with ThreadPoolExecutor(max_workers=MAX_WORKERS, thread_name_prefix="ANPRWorker") as executor:
@@ -205,10 +221,14 @@ def update_anpr_data_optimized():
                 # Fetch records in batches from MSSQL
                 rows = mssql_cursor.fetchmany(FETCH_BATCH_SIZE)
                 if not rows:
+                    app_logger.info("📄 No more records to fetch from MSSQL")
                     break
                 
                 stats['total_fetched'] += len(rows)
                 current_batch.extend(rows)
+                
+                app_logger.debug(f"📥 Fetched {len(rows)} records from MSSQL "
+                               f"(cumulative: {stats['total_fetched']:,}, pending: {len(current_batch)})")
                 
                 # Process when we have enough records for a batch
                 while len(current_batch) >= INSERT_BATCH_SIZE:
@@ -219,38 +239,59 @@ def update_anpr_data_optimized():
                     future = executor.submit(process_batch_with_sqlmodel, batch_to_process)
                     futures.append(future)
                     stats['batches_processed'] += 1
+                    batch_submit_times[stats['batches_processed']] = datetime.now()
                     
                     app_logger.info(f"📦 Submitted batch {stats['batches_processed']} for processing "
                                   f"(fetched: {stats['total_fetched']:,})")
                     
                     # Manage concurrent futures to prevent memory buildup
-                    if len(futures) >= MAX_WORKERS * 2:
+                    if len(futures) >= MAX_WORKERS * 2:  # Now 28 futures (14 * 2)
                         # Wait for oldest future to complete
                         oldest_future = futures.pop(0)
+                        completed_batch_num = stats['batches_processed'] - len(futures)
+                        batch_submit_time = batch_submit_times.get(completed_batch_num, datetime.now())
+                        processing_duration = datetime.now() - batch_submit_time
+                        
                         try:
                             result = oldest_future.result(timeout=180)  # 3 min timeout
                             stats['total_inserted'] += result['inserted']
                             stats['duplicates_skipped'] += result['skipped']
+                            app_logger.info(f"✅ Batch {completed_batch_num} completed in {processing_duration.total_seconds():.1f}s: "
+                                          f"{result['inserted']} inserted, {result['skipped']} skipped "
+                                          f"(total so far: {stats['total_inserted']:,} inserted)")
+                            
+                            # Clean up timing info
+                            batch_submit_times.pop(completed_batch_num, None)
+                        except concurrent.futures.TimeoutError:
+                            app_logger.error(f"⏰ Batch {completed_batch_num} timed out after 3 minutes")
                         except Exception as e:
-                            app_logger.error(f"❌ Batch processing failed: {e}")
+                            app_logger.error(f"❌ Batch {completed_batch_num} processing failed: {e}")
             
             # Process remaining records
             if current_batch:
                 future = executor.submit(process_batch_with_sqlmodel, current_batch)
                 futures.append(future)
                 stats['batches_processed'] += 1
-                app_logger.info(f"📦 Submitted final batch {stats['batches_processed']} for processing")
+                app_logger.info(f"📦 Submitted final batch {stats['batches_processed']} for processing "
+                              f"({len(current_batch)} records)")
             
             # Wait for all futures to complete
-            app_logger.info("⏳ Waiting for all batch processing to complete...")
+            app_logger.info(f"⏳ Waiting for {len(futures)} remaining batches to complete...")
+            completed_batches = 0
             for i, future in enumerate(futures, 1):
                 try:
                     result = future.result(timeout=180)  # 3 min timeout per batch
                     stats['total_inserted'] += result['inserted']
                     stats['duplicates_skipped'] += result['skipped']
-                    app_logger.debug(f"✅ Batch {i}/{len(futures)} completed: {result['inserted']} inserted, {result['skipped']} skipped")
+                    completed_batches += 1
+                    
+                    if i % 5 == 0 or i == len(futures):  # Log every 5th batch or the last one
+                        app_logger.info(f"📊 Progress: {completed_batches}/{len(futures)} batches completed "
+                                      f"(running total: {stats['total_inserted']:,} inserted)")
+                except concurrent.futures.TimeoutError:
+                    app_logger.error(f"⏰ Batch {i}/{len(futures)} timed out after 3 minutes")
                 except Exception as e:
-                    app_logger.error(f"❌ Batch {i} processing failed: {e}")
+                    app_logger.error(f"❌ Batch {i}/{len(futures)} processing failed: {e}")
         
         # Final statistics
         duration = datetime.now() - stats['start_time']
@@ -266,6 +307,23 @@ def update_anpr_data_optimized():
         app_logger.info(f"  • Insertion rate: {records_per_second:.1f} records/second")
         app_logger.info(f"  • Batch size: {INSERT_BATCH_SIZE:,} records per batch")
         app_logger.info(f"  • Worker threads: {MAX_WORKERS}")
+        
+        # Log efficiency metrics
+        if stats['total_fetched'] > 0:
+            duplicate_rate = (stats['duplicates_skipped'] / stats['total_fetched']) * 100
+            app_logger.info(f"  • Duplicate rate: {duplicate_rate:.1f}%")
+            
+            if stats['batches_processed'] > 0:
+                avg_batch_time = duration.total_seconds() / stats['batches_processed']
+                app_logger.info(f"  • Avg batch processing time: {avg_batch_time:.2f} seconds")
+        
+        return {
+            'total_fetched': stats['total_fetched'],
+            'total_inserted': stats['total_inserted'],
+            'duplicates_skipped': stats['duplicates_skipped'],
+            'duration_seconds': duration.total_seconds(),
+            'records_per_second': records_per_second
+        }
         
     except Exception as e:
         error_message = str(e)
