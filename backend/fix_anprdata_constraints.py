@@ -193,7 +193,7 @@ def main():
                 # This is just a test - we'll rollback
                 session.exec(text("""
                     CREATE TABLE test_fk_table (
-                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                        id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
                         anpr_data_id UUID,
                         FOREIGN KEY(anpr_data_id) REFERENCES anprdata (id)
                     )
@@ -203,9 +203,25 @@ def main():
                 print("✅ Foreign key constraint test passed!")
                 
             except Exception as e:
-                session.rollback()
-                print(f"❌ Foreign key constraint test failed: {e}")
-                return False
+                # Try without the UUID generation function
+                try:
+                    session.rollback()
+                    session.exec(text("""
+                        CREATE TABLE test_fk_table (
+                            id SERIAL PRIMARY KEY,
+                            anpr_data_id UUID,
+                            FOREIGN KEY(anpr_data_id) REFERENCES anprdata (id)
+                        )
+                    """))
+                    session.exec(text("DROP TABLE test_fk_table"))
+                    session.rollback()  # Rollback the test
+                    print("✅ Foreign key constraint test passed (without UUID generation)!")
+                    
+                except Exception as e2:
+                    session.rollback()
+                    print(f"❌ Foreign key constraint test failed: {e2}")
+                    print("   Original error was:", str(e))
+                    return False
             
             print("\n🎉 All checks passed! The anprdata table is ready for foreign key references.")
             return True
