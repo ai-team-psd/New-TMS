@@ -1,7 +1,7 @@
 "use client"
 
 import { LocaleProvider } from "@chakra-ui/react"
-import React, { type PropsWithChildren } from "react"
+import { type PropsWithChildren } from "react"
 
 export interface RTLProviderProps extends PropsWithChildren {
   locale?: string

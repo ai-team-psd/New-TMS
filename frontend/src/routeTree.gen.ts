@@ -25,6 +25,7 @@ import { Route as LayoutItemsImport } from './routes/_layout/items'
 import { Route as LayoutEnvironmentalMonitoringNewImport } from './routes/_layout/environmental-monitoring-new'
 import { Route as LayoutEnvironmentalMonitoringImport } from './routes/_layout/environmental-monitoring'
 import { Route as LayoutAnprImport } from './routes/_layout/anpr'
+import { Route as LayoutAnalyticsImport } from './routes/_layout/analytics'
 import { Route as LayoutAiCctvImport } from './routes/_layout/ai-cctv'
 import { Route as LayoutAdminImport } from './routes/_layout/admin'
 import { Route as LayoutAccidentsImport } from './routes/_layout/accidents'
@@ -103,6 +104,11 @@ const LayoutAnprRoute = LayoutAnprImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
+const LayoutAnalyticsRoute = LayoutAnalyticsImport.update({
+  path: '/analytics',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
 const LayoutAiCctvRoute = LayoutAiCctvImport.update({
   path: '/ai-cctv',
   getParentRoute: () => LayoutRoute,
@@ -154,6 +160,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAiCctvImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/analytics': {
+      preLoaderRoute: typeof LayoutAnalyticsImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/anpr': {
       preLoaderRoute: typeof LayoutAnprImport
       parentRoute: typeof LayoutImport
@@ -200,6 +210,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutAccidentsRoute,
     LayoutAdminRoute,
     LayoutAiCctvRoute,
+    LayoutAnalyticsRoute,
     LayoutAnprRoute,
     LayoutEnvironmentalMonitoringRoute,
     LayoutEnvironmentalMonitoringNewRoute,

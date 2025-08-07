@@ -24,10 +24,9 @@ import {
   MapPin,
   Plus,
   RefreshCw,
-  Search,
   Settings,
 } from "lucide-react"
-import React, { useState, useCallback } from "react"
+import { useState, useCallback } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import {
   MapContainer,
@@ -386,7 +385,7 @@ const MaintenanceMapDashboard = () => {
                           position={[coords.latitude, coords.longitude]}
                           icon={getMaintenanceIcon(
                             maintenance.status,
-                            maintenance.priority,
+                            maintenance.priority || 'low',
                           )}
                         >
                           <Popup>
@@ -409,7 +408,7 @@ const MaintenanceMapDashboard = () => {
                                 </Badge>
                                 <Badge
                                   colorScheme={getPriorityColor(
-                                    maintenance.priority,
+                                    maintenance.priority || 'low',
                                   )}
                                 >
                                   {
@@ -608,7 +607,7 @@ const MaintenanceMapDashboard = () => {
                                 <Badge
                                   size="xs"
                                   colorScheme={getPriorityColor(
-                                    maintenance.priority,
+                                    maintenance.priority || 'low',
                                   )}
                                 >
                                   {

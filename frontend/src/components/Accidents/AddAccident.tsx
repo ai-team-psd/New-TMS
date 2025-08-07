@@ -261,7 +261,7 @@ const AddAccident = ({
                   dir="rtl"
                 />
               </Field>
-
+{/* 
               <Field
                 invalid={!!errors.responser_name}
                 errorText={errors.responser_name?.message}
@@ -300,7 +300,7 @@ const AddAccident = ({
                   placeholder="رقم CAD"
                   type="text"
                 />
-              </Field>
+              </Field> */}
 
               {/* Location Display */}
               <Box

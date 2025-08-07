@@ -11,7 +11,7 @@ import {
   Text,
   Textarea,
 } from "@chakra-ui/react"
-import React, { useState } from "react"
+import { useState } from "react"
 import { useRTL } from "../../hooks/useRTL"
 import { RTLBox } from "./rtl-box"
 

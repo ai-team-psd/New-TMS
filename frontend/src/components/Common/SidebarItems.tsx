@@ -11,11 +11,9 @@ import {
   Car,
   FileText,
   Home,
-  Leaf,
   Map as MapIcon,
   Settings,
 } from "lucide-react"
-import { FiUsers } from "react-icons/fi"
 import { AlertBadge } from "../Alerts/AlertBadge"
 
 const items = [
@@ -26,7 +24,7 @@ const items = [
   { icon: Car, title: "نظام قراءة اللوحات", path: "/anpr" },
   { icon: BarChart2, title: "التحليلات", path: "/analytics" },
   { icon: FileText, title: "التقارير", path: "/reports" },
-  { icon: Leaf, title: "المراقبة البيئية", path: "/environmental-monitoring" },
+  // { icon: Leaf, title: "المراقبة البيئية", path: "/environmental-monitoring" },
   { icon: Settings, title: "الإعدادات", path: "/settings" },
 ]
 const accidentItems = [
@@ -125,7 +123,7 @@ const SidebarItems = ({ onClose, isCollapsed = false }: SidebarItemsProps) => {
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
 
   const finalItems = currentUser?.is_superuser
-    ? [...items, { icon: FiUsers, title: "Admin", path: "/admin" }]
+    ? [...items] //, { icon: FiUsers, title: "Admin", path: "/admin" }]
     : currentUser?.role === "accident"
       ? accidentItems
       : currentUser?.role === "maintenance"

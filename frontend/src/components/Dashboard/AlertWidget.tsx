@@ -12,13 +12,12 @@ import {
   HStack,
   Heading,
   Icon,
-  Link,
   Spinner,
   Text,
   VStack,
 } from "@chakra-ui/react"
 import { Link as RouterLink } from "@tanstack/react-router"
-import { AlertCircle, AlertTriangle, Clock, TrendingUp } from "lucide-react"
+import { AlertCircle, AlertTriangle, Clock } from "lucide-react"
 import React from "react"
 import { AlertBadge } from "../Alerts/AlertBadge"
 
@@ -135,7 +134,7 @@ export const AlertWidget: React.FC<AlertWidgetProps> = ({
             <Icon as={AlertCircle} color="red.500" boxSize={5} />
             <Heading size="md">تنبيهات النظام</Heading>
           </HStack>
-          <RouterLink to="/alerts">
+          <RouterLink to="/anpr">
             <Text
               color="blue.500"
               fontSize="sm"
@@ -224,38 +223,38 @@ export const AlertWidget: React.FC<AlertWidgetProps> = ({
 
           {/* Quick Actions */}
           <Flex gap={2}>
-            <Link
-              as={RouterLink}
-              to="/alerts"
-              flex="1"
-              textAlign="center"
-              py={2}
-              px={3}
-              bg="blue.500"
-              color="white"
-              borderRadius="md"
-              fontSize="sm"
-              fontWeight="medium"
-              _hover={{ bg: "blue.600" }}
+            <RouterLink
+              to="/anpr"
+              style={{
+                flex: "1",
+                textAlign: "center",
+                padding: "8px 12px",
+                backgroundColor: "#3182CE",
+                color: "white",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "500",
+                textDecoration: "none"
+              }}
             >
               إدارة التنبيهات
-            </Link>
-            <Link
-              as={RouterLink}
+            </RouterLink>
+            <RouterLink
               to="/anpr"
-              flex="1"
-              textAlign="center"
-              py={2}
-              px={3}
-              bg="gray.100"
-              color="gray.700"
-              borderRadius="md"
-              fontSize="sm"
-              fontWeight="medium"
-              _hover={{ bg: "gray.200" }}
+              style={{
+                flex: "1",
+                textAlign: "center",
+                padding: "8px 12px",
+                backgroundColor: "#F7FAFC",
+                color: "#4A5568",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "500",
+                textDecoration: "none"
+              }}
             >
               نظام قراءة اللوحات
-            </Link>
+            </RouterLink>
           </Flex>
         </VStack>
       </Card.Body>

@@ -84,7 +84,7 @@ export const MaintenanceDashboard = () => {
         </Heading>
         <Flex gap={3}>
           <Link asChild>
-            <RouterLink to="/roads/maintenance/new">
+            <RouterLink to="/maintenance">
               <Button colorScheme="blue" size="lg">
                 <Plus size={20} />
                 إضافة صيانة جديدة
@@ -92,7 +92,7 @@ export const MaintenanceDashboard = () => {
             </RouterLink>
           </Link>
           <Link asChild>
-            <RouterLink to="/roads/maintenance">
+            <RouterLink to="/maintenance">
               <Button variant="outline" size="lg">
                 <BarChart3 size={20} />
                 إدارة الصيانة
@@ -284,7 +284,7 @@ export const MaintenanceDashboard = () => {
         <Card.Body>
           <Flex gap={4} justify="center" wrap="wrap">
             <Link asChild>
-              <RouterLink to="/roads/maintenance">
+              <RouterLink to="/maintenance">
                 <Button variant="outline" colorScheme="blue">
                   <BarChart3 size={16} />
                   عرض جميع الصيانة
@@ -292,21 +292,21 @@ export const MaintenanceDashboard = () => {
               </RouterLink>
             </Link>
             <Link asChild>
-              <RouterLink to="/roads/maintenance?status=in_progress">
+              <RouterLink to="/maintenance">
                 <Button variant="outline" colorScheme="yellow">
                   الصيانة الجارية
                 </Button>
               </RouterLink>
             </Link>
             <Link asChild>
-              <RouterLink to="/roads/maintenance?priority=urgent">
+              <RouterLink to="/maintenance">
                 <Button variant="outline" colorScheme="red">
                   الصيانة العاجلة
                 </Button>
               </RouterLink>
             </Link>
             <Link asChild>
-              <RouterLink to="/roads/maintenance/map">
+              <RouterLink to="/traffic-map">
                 <Button variant="outline" colorScheme="green">
                   <MapIcon size={16} />
                   عرض الخريطة
@@ -314,7 +314,7 @@ export const MaintenanceDashboard = () => {
               </RouterLink>
             </Link>
             <Link asChild>
-              <RouterLink to="/roads">
+              <RouterLink to="/road-status">
                 <Button variant="outline" colorScheme="gray">
                   <Settings size={16} />
                   إدارة الطرق

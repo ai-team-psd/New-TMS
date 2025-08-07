@@ -129,7 +129,7 @@ def read_anpr_data(
     session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100
 ) -> Any:
     """
-    Retrieve ANPR raw data from synchronized MSSQL records.
+    Retrieve ANPR raw data from synchronized POSTGRES records.
     """
     count_statement = select(func.count()).select_from(ANPRData)
     count = session.exec(count_statement).one()

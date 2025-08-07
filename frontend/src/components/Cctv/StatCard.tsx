@@ -1,6 +1,5 @@
 import { Card, HStack, Progress, Stack, Text } from "@chakra-ui/react"
-import { type DivideIcon, Heading } from "lucide-react"
-import React from "react"
+import { type DivideIcon } from "lucide-react"
 
 interface StatCardProps {
   title: string
