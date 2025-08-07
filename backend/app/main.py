@@ -45,7 +45,7 @@ if settings.ANPR_DATA_COLLECTION:
     scheduler.add_job(
         update_anpr_data_best_available, 
         'interval', 
-        minutes=60,  # Every 30 seconds for data collection
+        seconds=30,  # Every 30 seconds for data collection
         max_instances=1,  # Prevent overlapping runs
         id='update_anpr_data',
         name='Update ANPR Data from External Sources'
