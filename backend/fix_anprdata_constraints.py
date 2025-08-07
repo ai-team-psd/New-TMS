@@ -80,25 +80,82 @@ def main():
             
             primary_key_exists = False
             print("   Constraints:")
+            if not constraints:
+                print("     No constraints found in pg_constraint table")
             for con in constraints:
                 print(f"     - {con[0]}: {con[2]}")
                 if con[1] == 'p':  # Primary key
                     primary_key_exists = True
             
+            # Alternative check using information_schema
+            print("\n   Alternative constraint check using information_schema...")
+            result = session.exec(text("""
+                SELECT constraint_name, constraint_type
+                FROM information_schema.table_constraints
+                WHERE table_name = 'anprdata'
+            """))
+            alt_constraints = result.fetchall()
+            
+            for con in alt_constraints:
+                print(f"     - {con[0]}: {con[1]}")
+                if con[1] == 'PRIMARY KEY':
+                    primary_key_exists = True
+            
+            # Check if constraint exists but is broken
+            print("\n   Checking if primary key constraint exists in system catalog...")
+            result = session.exec(text("""
+                SELECT c.conname, c.contype, c.convalidated
+                FROM pg_constraint c
+                JOIN pg_class t ON c.conrelid = t.oid
+                WHERE t.relname = 'anprdata' AND c.conname = 'anprdata_pkey'
+            """))
+            pkey_info = result.fetchall()
+            
+            if pkey_info:
+                pkey_name, pkey_type, is_validated = pkey_info[0]
+                print(f"     Found constraint: {pkey_name}, type: {pkey_type}, validated: {is_validated}")
+                if is_validated:
+                    primary_key_exists = True
+                else:
+                    print("     ⚠️ Primary key constraint exists but is not validated!")
+            
             if not primary_key_exists:
-                print("❌ ERROR: No primary key constraint found on 'anprdata' table!")
-                print("   Attempting to add primary key constraint...")
+                print("❌ ERROR: No valid primary key constraint found on 'anprdata' table!")
                 
-                try:
-                    # Add primary key constraint
-                    session.exec(text("ALTER TABLE anprdata ADD CONSTRAINT anprdata_pkey PRIMARY KEY (id)"))
-                    session.commit()
-                    print("✅ Primary key constraint added successfully!")
-                except Exception as e:
-                    print(f"❌ Failed to add primary key constraint: {e}")
-                    return False
-            else:
-                print("✅ Primary key constraint exists")
+                # Check if constraint name exists but needs to be dropped and recreated
+                result = session.exec(text("""
+                    SELECT conname FROM pg_constraint 
+                    WHERE conname = 'anprdata_pkey'
+                """))
+                existing_pkey = result.fetchall()
+                
+                if existing_pkey:
+                    print("   Found existing 'anprdata_pkey' constraint, attempting to drop and recreate...")
+                    try:
+                        session.exec(text("ALTER TABLE anprdata DROP CONSTRAINT anprdata_pkey"))
+                        session.exec(text("ALTER TABLE anprdata ADD CONSTRAINT anprdata_pkey PRIMARY KEY (id)"))
+                        session.commit()
+                        print("✅ Primary key constraint recreated successfully!")
+                        primary_key_exists = True
+                    except Exception as e:
+                        print(f"❌ Failed to recreate primary key constraint: {e}")
+                        session.rollback()
+                        return False
+                else:
+                    print("   Attempting to add primary key constraint...")
+                    try:
+                        # Add primary key constraint
+                        session.exec(text("ALTER TABLE anprdata ADD CONSTRAINT anprdata_pkey PRIMARY KEY (id)"))
+                        session.commit()
+                        print("✅ Primary key constraint added successfully!")
+                        primary_key_exists = True
+                    except Exception as e:
+                        print(f"❌ Failed to add primary key constraint: {e}")
+                        session.rollback()
+                        return False
+            
+            if primary_key_exists:
+                print("✅ Primary key constraint exists and is valid")
             
             # Check if there are any data integrity issues
             print("\n4. Checking for data integrity issues...")
