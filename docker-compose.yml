@@ -112,8 +112,8 @@ services:
         restart: true
  #     prestart:
  #       condition: service_completed_successfully
-      pgbouncer:
-        condition: service_healthy
+      # pgbouncer:
+      #   condition: service_healthy
     env_file:
       - .env
     environment:

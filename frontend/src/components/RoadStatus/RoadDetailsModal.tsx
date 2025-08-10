@@ -137,14 +137,14 @@ export default function RoadDetailsModal({
                       </Card.Title>
                       <VStack gap={4} align="stretch">
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             حالة الطريق:
                           </Text>
                           <StatusBadge status={mockAnalysis.current_status} />
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             متوسط التأخير:
                           </Text>
                           <Text fontSize="xl" fontWeight="bold" color="red.500">
@@ -153,7 +153,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             الاتجاه:
                           </Text>
                           <TrendIndicator
@@ -163,7 +163,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             التأخير الحالي:
                           </Text>
                           <Text fontSize="xl" fontWeight="bold">
@@ -182,7 +182,7 @@ export default function RoadDetailsModal({
                       </Card.Title>
                       <VStack gap={4} align="stretch">
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             ذروة الصباح (7-9 ص):
                           </Text>
                           <Text
@@ -195,7 +195,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             ذروة المساء (5-7 م):
                           </Text>
                           <Text fontSize="lg" fontWeight="bold" color="red.500">
@@ -204,7 +204,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             خارج الذروة:
                           </Text>
                           <Text
@@ -227,7 +227,7 @@ export default function RoadDetailsModal({
                       </Card.Title>
                       <VStack gap={4} align="stretch">
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             المستوى الحالي للازدحام:
                           </Text>
                           <Badge colorScheme="blue" size="lg">
@@ -236,7 +236,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             موثوقية البيانات:
                           </Text>
                           <Text
@@ -249,7 +249,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             تغطية الرصد:
                           </Text>
                           <Text fontSize="lg" fontWeight="bold">
@@ -258,7 +258,7 @@ export default function RoadDetailsModal({
                         </HStack>
 
                         <HStack justify="space-between">
-                          <Text fontSize="sm" color="gray.600">
+                          <Text fontSize="sm" color="gray.100">
                             آخر تحديث:
                           </Text>
                           <Text fontSize="sm">
