@@ -8,12 +8,18 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.main import api_router
 from app.core.config import settings
 from app.core.logger import app_logger
-from app.tasks import (
+from app.tasks_module import (
     # monitor_all_roads_traffic,
     update_anpr_data_best_available,
     process_new_anpr_detections_sync,
     cleanup_old_alerts,
     generate_alert_statistics,
+)
+from app.tasks.anpr_aggregation_tasks import (
+    run_minutely_aggregation,
+    run_hourly_aggregation, 
+    run_daily_aggregation,
+    check_aggregation_health
 )
 
 
@@ -86,6 +92,53 @@ scheduler.add_job(
     name='Generate Alert Statistics for Dashboard'
 )
 
+# =============================================================================
+# 📊 ANPR DATA AGGREGATION TASKS
+# =============================================================================
+
+# Minutely ANPR aggregation - every minute at 30 seconds past
+scheduler.add_job(
+    run_minutely_aggregation,
+    'cron',
+    second=30,  # Run at 30 seconds past each minute
+    max_instances=1,
+    id='anpr_minutely_aggregation',
+    name='ANPR Minutely Data Aggregation'
+)
+
+# Hourly ANPR aggregation - at the start of each hour
+scheduler.add_job(
+    run_hourly_aggregation,
+    'cron',
+    minute=0,   # Run at minute 0 of each hour
+    second=0,   # At 0 seconds
+    max_instances=1,
+    id='anpr_hourly_aggregation', 
+    name='ANPR Hourly Data Aggregation'
+)
+
+# Daily ANPR aggregation - at midnight (00:01 AM)
+scheduler.add_job(
+    run_daily_aggregation,
+    'cron',
+    hour=0,     # Run at hour 0 (midnight)
+    minute=1,   # At minute 1 (00:01 AM)
+    second=0,   # At 0 seconds
+    max_instances=1,
+    id='anpr_daily_aggregation',
+    name='ANPR Daily Data Aggregation'
+)
+
+# Health check - every 15 minutes
+scheduler.add_job(
+    check_aggregation_health,
+    'cron',
+    minute='*/15',  # Every 15 minutes
+    max_instances=1,
+    id='anpr_aggregation_health_check',
+    name='ANPR Aggregation System Health Check'
+)
+
 
 if settings.SENTRY_DSN and settings.ENVIRONMENT != "local":
     sentry_sdk.init(dsn=str(settings.SENTRY_DSN), enable_tracing=True)
@@ -96,10 +149,14 @@ async def lifespan(app: FastAPI):
     app_logger.info("🚀 Starting application scheduler")
     app_logger.info("📋 Scheduled Tasks:")
     app_logger.info("   • Traffic Monitoring (All Roads): Every 15 minutes (7 AM - 9 PM) [DISABLED]")
-    app_logger.info("   • ANPR Data Sync: Every 5 minutes from MSSQL to PostgreSQL")
+    app_logger.info("   • ANPR Data Sync: Every 30 seconds from MSSQL to PostgreSQL")
     app_logger.info("   • ANPR Alert Processing: Every 60 seconds for real-time alerts")
     app_logger.info("   • Alert Cleanup: Daily at 2:00 AM for data maintenance")
     app_logger.info("   • Alert Statistics: Every hour (7 AM - 9 PM) for dashboard")
+    app_logger.info("   • ANPR Minutely Aggregation: Every minute at 30 seconds past")
+    app_logger.info("   • ANPR Hourly Aggregation: Every hour at minute 0")
+    app_logger.info("   • ANPR Daily Aggregation: Daily at 00:01 AM")
+    app_logger.info("   • ANPR Health Check: Every 15 minutes for system monitoring")
     
     scheduler.start()
     

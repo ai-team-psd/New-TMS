@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     ai_surveillance,
     anpr,
+    anpr_aggregation,
     cameras,
     items,
     login,
@@ -36,6 +37,9 @@ api_router.include_router(ai_surveillance.router)
 # ANPR Alert System Routes
 api_router.include_router(alert_rules.router, prefix="/alert-rules", tags=["alert-rules"])
 api_router.include_router(alerts.router, prefix="/alerts", tags=["alerts"])
+
+# ANPR Aggregation Management Routes
+api_router.include_router(anpr_aggregation.router, prefix="/anpr-aggregation", tags=["anpr-aggregation"])
 
 if settings.ENVIRONMENT == "local":
     api_router.include_router(private.router)
