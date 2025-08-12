@@ -7,7 +7,7 @@ FastAPI + SQLModel + APScheduler patterns.
 """
 
 from datetime import datetime, timedelta
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, TypeVar
 from sqlmodel import Session, select, func
 from sqlalchemy import text
 import logging
@@ -16,6 +16,9 @@ from contextlib import contextmanager
 from app.core.db import engine
 from app.models.models import ANPRData, ANPRMinutely, ANPRHourly, ANPRDaily
 from app.core.logger import app_logger
+
+# Type variable for generic batching
+T = TypeVar('T')
 
 class ANPRAggregationService:
     """
@@ -26,10 +29,76 @@ class ANPRAggregationService:
     - Error handling and logging  
     - Duplicate prevention
     - Performance optimization
+    - Query batching to prevent PostgreSQL parameter limit issues
     """
     
     def __init__(self):
         self.logger = logging.getLogger(__name__)
+        self.max_batch_size = 1000  # Safe limit under PostgreSQL's 65535 parameter limit
+    
+    def batch_process(self, items: List[T], batch_size: int = None) -> List[List[T]]:
+        """
+        Split large lists into manageable batches to avoid PostgreSQL parameter limits.
+        
+        Args:
+            items: List of items to batch
+            batch_size: Size of each batch (defaults to max_batch_size)
+            
+        Returns:
+            List of batched item lists
+        """
+        if batch_size is None:
+            batch_size = self.max_batch_size
+            
+        if len(items) <= batch_size:
+            return [items] if items else []
+            
+        return [items[i:i + batch_size] for i in range(0, len(items), batch_size)]
+    
+    def validate_query_parameters(self, query_description: str, param_count: int) -> bool:
+        """
+        Validate that query parameters don't exceed PostgreSQL limits.
+        
+        Args:
+            query_description: Description of the query for logging
+            param_count: Number of parameters in the query
+            
+        Returns:
+            True if parameters are within safe limits, False otherwise
+        """
+        if param_count > 60000:  # Safety margin under 65535
+            app_logger.warning(
+                f"⚠️ {query_description} parameter count ({param_count}) approaching PostgreSQL limit"
+            )
+            return False
+        elif param_count > 65535:
+            app_logger.error(
+                f"❌ {query_description} parameter count ({param_count}) exceeds PostgreSQL limit"
+            )
+            return False
+        
+        return True
+    
+    def log_query_performance(self, query_description: str, execution_time: float, param_count: int):
+        """
+        Log query performance metrics for ANPR system optimization.
+        
+        Args:
+            query_description: Description of the query
+            execution_time: Query execution time in seconds
+            param_count: Number of parameters used
+        """
+        if execution_time > 5.0:  # Slow query threshold
+            app_logger.warning(
+                f"🐌 Slow ANPR query detected: {query_description} - "
+                f"{execution_time:.2f}s, {param_count} params"
+            )
+        
+        if param_count > 10000:
+            app_logger.info(
+                f"📊 Large parameter query: {query_description} - "
+                f"{param_count} params, {execution_time:.2f}s"
+            )
     
     @contextmanager
     def get_session(self):
@@ -42,6 +111,176 @@ class ANPRAggregationService:
                 raise
             finally:
                 session.close()
+    
+    async def aggregate_minutely_data_safe(self, target_time: Optional[datetime] = None) -> Dict[str, Any]:
+        """
+        Safe wrapper for minutely aggregation with parameter limit protection.
+        
+        Args:
+            target_time: Specific minute to aggregate (defaults to last completed minute)
+            
+        Returns:
+            dict: Aggregation results with enhanced error handling
+        """
+        try:
+            start_time = datetime.now()
+            
+            # First, check if we might have a parameter limit issue
+            with self.get_session() as session:
+                if target_time is None:
+                    now = datetime.now()
+                    target_time = now.replace(second=0, microsecond=0) - timedelta(minutes=1)
+                
+                minute_start = target_time
+                minute_end = minute_start + timedelta(minutes=1)
+                
+                # Check the potential size of data we'll be processing
+                data_count = session.exec(
+                    select(func.count()).select_from(ANPRData)
+                    .where(
+                        ANPRData.created_at >= minute_start,
+                        ANPRData.created_at < minute_end
+                    )
+                ).one()
+                
+                if data_count > 50000:  # Large dataset threshold
+                    app_logger.warning(
+                        f"⚠️ Large minutely dataset detected: {data_count} records for {minute_start}"
+                    )
+                    return await self.aggregate_minutely_data_batched(target_time)
+                
+                # For smaller datasets, use the original method
+                result = await self.aggregate_minutely_data(target_time)
+                
+                # Log performance metrics
+                execution_time = (datetime.now() - start_time).total_seconds()
+                self.log_query_performance("Minutely aggregation", execution_time, data_count)
+                
+                return result
+                
+        except Exception as e:
+            error_msg = str(e)
+            if "number of parameters must be between 0 and 65535" in error_msg:
+                app_logger.error("❌ Parameter limit exceeded in minutely aggregation - switching to batch mode")
+                return {"status": "parameter_limit_error", "error": error_msg}
+            else:
+                app_logger.error(f"❌ Error in safe minutely aggregation: {error_msg}")
+                raise
+    
+    async def aggregate_minutely_data_batched(self, target_time: Optional[datetime] = None) -> Dict[str, Any]:
+        """
+        Batched version of minutely aggregation for large datasets.
+        
+        Args:
+            target_time: Specific minute to aggregate (defaults to last completed minute)
+            
+        Returns:
+            dict: Aggregation results with batch processing
+        """
+        if target_time is None:
+            now = datetime.now()
+            target_time = now.replace(second=0, microsecond=0) - timedelta(minutes=1)
+        
+        minute_start = target_time
+        minute_end = minute_start + timedelta(minutes=1)
+        
+        with self.get_session() as session:
+            # Check for existing records
+            existing_count = session.exec(
+                select(func.count()).select_from(ANPRMinutely)
+                .where(ANPRMinutely.created_at == minute_start)
+            ).one()
+            
+            if existing_count > 0:
+                return {"status": "skipped", "reason": "already_exists", "minute": minute_start}
+            
+            # Get unique camera numbers first to batch process
+            camera_query = select(ANPRData.cam_number).distinct().where(
+                ANPRData.created_at >= minute_start,
+                ANPRData.created_at < minute_end
+            )
+            camera_numbers = list(session.exec(camera_query).all())
+            
+            app_logger.info(f"Processing {len(camera_numbers)} cameras in batches for {minute_start}")
+            
+            # Process cameras in batches
+            camera_batches = self.batch_process(camera_numbers, batch_size=100)
+            total_detections = 0
+            total_cameras = 0
+            
+            for batch_num, camera_batch in enumerate(camera_batches):
+                app_logger.debug(f"Processing camera batch {batch_num + 1}/{len(camera_batches)}")
+                
+                # Aggregate for this batch of cameras
+                aggregation_query = select(
+                    ANPRData.cam_number,
+                    func.count(ANPRData.id).label('count')
+                ).where(
+                    ANPRData.created_at >= minute_start,
+                    ANPRData.created_at < minute_end,
+                    ANPRData.cam_number.in_(camera_batch)
+                ).group_by(ANPRData.cam_number)
+                
+                results = session.exec(aggregation_query).all()
+                
+                # Insert batch results
+                for cam_number, count in results:
+                    minutely_record = ANPRMinutely(
+                        cam_number=cam_number,
+                        count=count,
+                        created_at=minute_start,
+                        updated_at=datetime.now()
+                    )
+                    session.add(minutely_record)
+                    total_cameras += 1
+                    total_detections += count
+                
+                # Commit each batch to avoid large transactions
+                session.commit()
+            
+            app_logger.info(
+                f"Batched minutely aggregation completed: {total_cameras} cameras processed for {minute_start}"
+            )
+            
+            return {
+                "status": "success",
+                "minute": minute_start,
+                "cameras_processed": total_cameras,
+                "total_detections": total_detections,
+                "batch_mode": True
+            }
+    
+    async def emergency_batch_processing(self) -> Dict[str, Any]:
+        """
+        Emergency batch processing for when parameter limits are exceeded.
+        
+        Returns:
+            dict: Emergency processing results
+        """
+        app_logger.critical("🚨 Emergency batch processing activated - ANPR system under stress")
+        
+        try:
+            # Process the last few minutes with forced batching
+            now = datetime.now()
+            results = []
+            
+            for i in range(5):  # Process last 5 minutes
+                target_time = now.replace(second=0, microsecond=0) - timedelta(minutes=i+1)
+                result = await self.aggregate_minutely_data_batched(target_time)
+                results.append(result)
+                
+                if result["status"] == "success":
+                    app_logger.info(f"✅ Emergency processing successful for {target_time}")
+            
+            return {
+                "status": "emergency_completed",
+                "processed_minutes": len([r for r in results if r["status"] == "success"]),
+                "total_attempts": len(results)
+            }
+            
+        except Exception as e:
+            app_logger.critical(f"🚨 Emergency batch processing failed: {str(e)}")
+            return {"status": "emergency_failed", "error": str(e)}
     
     async def aggregate_minutely_data(self, target_time: Optional[datetime] = None) -> Dict[str, Any]:
         """

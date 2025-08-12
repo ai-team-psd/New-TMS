@@ -3,7 +3,7 @@ import asyncio
 from datetime import datetime, timedelta
 
 from pymongo import MongoClient
-from sqlmodel import Session, select, and_
+from sqlmodel import Session, select, and_, func
 
 # Optional import for pyodbc - gracefully handle missing ODBC driver
 try:
@@ -410,10 +410,12 @@ async def process_new_anpr_detections():
     Background task to process new ANPR detections for alert generation.
     
     This task:
-    1. Finds unprocessed ANPR data records
+    1. Finds unprocessed ANPR data records (using efficient batching)
     2. Processes them through the alert system
     3. Generates alerts based on configured rules
     4. Runs every 30 seconds for near real-time processing
+    
+    Enhanced with parameter limit protection to prevent PostgreSQL errors.
     """
     start_time = datetime.now()
     app_logger.info("Starting ANPR alert processing for new detections")
@@ -434,48 +436,84 @@ async def process_new_anpr_detections():
             else:
                 raise table_error
         
-        # Find ANPR data that hasn't been processed for alerts yet
-        # We check for ANPR records that don't have corresponding alerts
-        processed_anpr_ids = pg_session.exec(
-            select(ANPRAlert.anpr_data_id).distinct()
-        ).all()
-        processed_ids_set = set(processed_anpr_ids) if processed_anpr_ids else set()
-        
-        # Get recent unprocessed ANPR data (last 24 hours to limit scope)
+        # CRITICAL FIX: Use efficient batching instead of large notin_ query
+        # Get recent ANPR data (last 24 hours) in batches
         cutoff_time = datetime.now() - timedelta(hours=24)
-        unprocessed_query = select(ANPRData).where(
-            and_(
-                ANPRData.created_at >= cutoff_time,
-                ANPRData.id.notin_(processed_ids_set) if processed_ids_set else True
-            )
-        ).order_by(ANPRData.created_at.asc()).limit(100)  # Process in batches
         
-        unprocessed_detections = pg_session.exec(unprocessed_query).all()
+        # Step 1: Get total count to decide processing strategy
+        total_anpr_count = pg_session.exec(
+            select(func.count()).select_from(ANPRData)
+            .where(ANPRData.created_at >= cutoff_time)
+        ).one()
         
-        if not unprocessed_detections:
-            app_logger.debug("No new ANPR detections to process for alerts")
+        app_logger.info(f"Found {total_anpr_count} ANPR records in last 24 hours to check for alerts")
+        
+        if total_anpr_count == 0:
+            app_logger.debug("No ANPR data found in last 24 hours")
             return
         
-        app_logger.info(f"Found {len(unprocessed_detections)} new ANPR detections to process")
-        
+        # Step 2: Use efficient pagination instead of large IN/NOT IN queries
+        batch_size = 500  # Safe batch size
+        offset = 0
         total_processed = 0
         total_alerts_generated = 0
         
-        # Process each detection
-        for anpr_data in unprocessed_detections:
-            try:
-                # Process the detection through alert system
-                generated_alerts = await alert_processor.process_anpr_detection(anpr_data)
-                
-                total_processed += 1
-                total_alerts_generated += len(generated_alerts)
-                
-                if generated_alerts:
-                    app_logger.info(f"Generated {len(generated_alerts)} alerts for ANPR detection {anpr_data.id}")
-                
-            except Exception as e:
-                app_logger.error(f"Error processing ANPR detection {anpr_data.id}: {str(e)}")
-                continue
+        while offset < total_anpr_count:
+            # Get batch of ANPR records
+            anpr_batch = pg_session.exec(
+                select(ANPRData)
+                .where(ANPRData.created_at >= cutoff_time)
+                .order_by(ANPRData.created_at.desc())
+                .offset(offset)
+                .limit(batch_size)
+            ).all()
+            
+            if not anpr_batch:
+                break
+            
+            # For each record in batch, check if it already has alerts
+            unprocessed_detections = []
+            batch_ids = [anpr.id for anpr in anpr_batch]
+            
+            # Check which IDs already have alerts (using safe batch size)
+            existing_alerts = pg_session.exec(
+                select(ANPRAlert.anpr_data_id)
+                .where(ANPRAlert.anpr_data_id.in_(batch_ids))
+            ).all()
+            existing_ids_set = set(existing_alerts)
+            
+            # Filter to unprocessed records
+            for anpr in anpr_batch:
+                if anpr.id not in existing_ids_set:
+                    unprocessed_detections.append(anpr)
+            
+            app_logger.debug(
+                f"Batch {offset//batch_size + 1}: {len(unprocessed_detections)} "
+                f"unprocessed out of {len(anpr_batch)} records"
+            )
+            
+            # Process unprocessed detections in this batch
+            for anpr_data in unprocessed_detections:
+                try:
+                    # Process the detection through alert system
+                    generated_alerts = await alert_processor.process_anpr_detection(anpr_data)
+                    
+                    total_processed += 1
+                    total_alerts_generated += len(generated_alerts)
+                    
+                    if generated_alerts:
+                        app_logger.info(f"Generated {len(generated_alerts)} alerts for ANPR detection {anpr_data.id}")
+                    
+                except Exception as e:
+                    app_logger.error(f"Error processing ANPR detection {anpr_data.id}: {str(e)}")
+                    continue
+            
+            offset += batch_size
+            
+            # Break if we've processed enough for this run (prevent long-running tasks)
+            if total_processed >= 1000:
+                app_logger.info(f"Processed {total_processed} records, pausing to prevent long-running task")
+                break
         
         # Log processing results
         execution_time = datetime.now() - start_time
