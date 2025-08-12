@@ -8,10 +8,10 @@ from typing import Optional, List, Dict, Any
 from app.core.config import settings
 
 # Create logs directory if it doesn't exist
-logs_dir = Path("logs")
+logs_dir = Path("/app/logs")  # Docker container path
 logs_dir.mkdir(exist_ok=True)
 
-# Configure logging format
+# Configure logging format for production
 log_format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 date_format = "%Y-%m-%d %H:%M:%S"
 
@@ -28,6 +28,140 @@ class CustomLogger(logging.Logger):
 
 
 logging.setLoggerClass(CustomLogger)
+
+
+def setup_production_logging() -> logging.Logger:
+    """
+    Configure optimized logging for production TMS deployment.
+    
+    This setup provides:
+    - Efficient batch logging for high-volume ANPR data
+    - Structured log levels for different system components
+    - Log rotation to prevent disk space issues
+    - Performance optimization for Arabic-first TMS operations
+    
+    Returns:
+        Configured application logger
+    """
+    
+    # Create main application logger
+    logger = logging.getLogger("app")
+    logger.setLevel(logging.INFO)  # INFO level for production
+    
+    # Clear any existing handlers
+    logger.handlers.clear()
+    
+    # Console handler for container logs (structured)
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(logging.INFO)
+    
+    # File handler for persistent logs with rotation (50MB per file, 10 backups)
+    file_handler = RotatingFileHandler(
+        "/app/logs/anpr_production.log",
+        maxBytes=50 * 1024 * 1024,  # 50MB per file
+        backupCount=10,  # Keep 10 backup files (500MB total)
+        encoding="utf-8"
+    )
+    file_handler.setLevel(logging.DEBUG)
+    
+    # Optimized formatter for production
+    production_formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        datefmt='%Y-%m-%d %H:%M:%S'
+    )
+    
+    console_handler.setFormatter(production_formatter)
+    file_handler.setFormatter(production_formatter)
+    
+    logger.addHandler(console_handler)
+    logger.addHandler(file_handler)
+    
+    # Configure specific log levels for TMS components
+    configure_component_logging()
+    
+    # Suppress overly verbose third-party logs
+    suppress_third_party_logs()
+    
+    logger.info("🚀 Production logging configured for Arabic TMS ANPR system")
+    return logger
+
+
+def configure_component_logging():
+    """Configure specific log levels for different TMS system components."""
+    
+    # ANPR Alert Processing - INFO level (batch logging enabled)
+    logging.getLogger("app.services.alert_processor").setLevel(logging.INFO)
+    
+    # ANPR Aggregation Tasks - INFO level with performance monitoring
+    logging.getLogger("app.tasks.anpr_aggregation_tasks").setLevel(logging.INFO)
+    
+    # ANPR Aggregation Service - DEBUG level for detailed metrics
+    logging.getLogger("app.services.anpr_aggregation_service").setLevel(logging.DEBUG)
+    
+    # Background Tasks - INFO level
+    logging.getLogger("app.tasks_module").setLevel(logging.INFO)
+    
+    # Database operations - WARNING level (reduces noise)
+    logging.getLogger("app.core.db").setLevel(logging.WARNING)
+    
+    # API routes - INFO level
+    logging.getLogger("app.api").setLevel(logging.INFO)
+
+
+def suppress_third_party_logs():
+    """Suppress overly verbose third-party library logs for production."""
+    
+    # SQLAlchemy - only warnings and errors
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.WARNING)
+    logging.getLogger("sqlalchemy.pool").setLevel(logging.WARNING)
+    logging.getLogger("sqlalchemy.dialects").setLevel(logging.WARNING)
+    
+    # Uvicorn access logs - warning level only
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
+    logging.getLogger("uvicorn.error").setLevel(logging.INFO)
+    
+    # FastAPI - info level
+    logging.getLogger("fastapi").setLevel(logging.INFO)
+    
+    # APScheduler - warning level
+    logging.getLogger("apscheduler").setLevel(logging.WARNING)
+    
+    # HTTP clients - warning level
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+
+
+def get_performance_logger(component_name: str) -> logging.Logger:
+    """
+    Create a specialized performance logger for TMS components.
+    
+    Args:
+        component_name: Name of the TMS component
+        
+    Returns:
+        Performance-optimized logger
+    """
+    perf_logger = logging.getLogger(f"perf.{component_name}")
+    perf_logger.setLevel(logging.INFO)
+    
+    if not perf_logger.handlers:
+        # Dedicated performance log file
+        perf_handler = RotatingFileHandler(
+            f"/app/logs/performance_{component_name}.log",
+            maxBytes=20 * 1024 * 1024,  # 20MB per file
+            backupCount=5,
+            encoding="utf-8"
+        )
+        
+        perf_formatter = logging.Formatter(
+            '%(asctime)s - PERF - %(message)s',
+            datefmt='%H:%M:%S'
+        )
+        
+        perf_handler.setFormatter(perf_formatter)
+        perf_logger.addHandler(perf_handler)
+    
+    return perf_logger
 
 
 def get_logger(
@@ -71,7 +205,7 @@ def get_logger(
     
     # File handler
     if file_path is None:
-        file_path = f"logs/{name}.log"
+        file_path = f"/app/logs/{name}.log"
     
     # Ensure parent directory exists
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
@@ -89,5 +223,10 @@ def get_logger(
     return logger
 
 
-# Application-wide logger instance
-app_logger = get_logger("app", file_path="logs/app.log") 
+# Initialize production logging system
+app_logger = setup_production_logging()
+
+# Create specialized performance loggers for key TMS components
+anpr_perf_logger = get_performance_logger("anpr")
+alert_perf_logger = get_performance_logger("alert")
+aggregation_perf_logger = get_performance_logger("aggregation") 

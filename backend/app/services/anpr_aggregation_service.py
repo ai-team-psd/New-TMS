@@ -15,7 +15,7 @@ from contextlib import contextmanager
 
 from app.core.db import engine
 from app.models.models import ANPRData, ANPRMinutely, ANPRHourly, ANPRDaily
-from app.core.logger import app_logger
+from app.core.logger import app_logger, aggregation_perf_logger
 
 # Type variable for generic batching
 T = TypeVar('T')
@@ -88,6 +88,12 @@ class ANPRAggregationService:
             execution_time: Query execution time in seconds
             param_count: Number of parameters used
         """
+        # Log to performance logger for detailed analysis
+        aggregation_perf_logger.info(
+            f"{query_description} - {execution_time:.3f}s - {param_count} params"
+        )
+        
+        # Log warnings/alerts to main logger
         if execution_time > 5.0:  # Slow query threshold
             app_logger.warning(
                 f"🐌 Slow ANPR query detected: {query_description} - "
@@ -98,6 +104,13 @@ class ANPRAggregationService:
             app_logger.info(
                 f"📊 Large parameter query: {query_description} - "
                 f"{param_count} params, {execution_time:.2f}s"
+            )
+            
+        # Production optimization alerts
+        if execution_time > 10.0:
+            app_logger.error(
+                f"🚨 Critical slow query - TMS performance impact: {query_description} - "
+                f"{execution_time:.2f}s"
             )
     
     @contextmanager

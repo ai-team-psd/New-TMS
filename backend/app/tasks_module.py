@@ -515,16 +515,29 @@ async def process_new_anpr_detections():
                 app_logger.info(f"Processed {total_processed} records, pausing to prevent long-running task")
                 break
         
-        # Log processing results
+        # Log processing results with optimized batch logging
         execution_time = datetime.now() - start_time
-        app_logger.info(f"✅ ANPR alert processing completed!")
-        app_logger.info(f"📊 Processing metrics:")
-        app_logger.info(f"   • Detections processed: {total_processed}")
-        app_logger.info(f"   • Alerts generated: {total_alerts_generated}")
-        app_logger.info(f"   • Execution time: {execution_time.total_seconds():.2f} seconds")
         
+        # Enhanced production metrics
         if total_processed > 0:
-            app_logger.info(f"   • Alert rate: {total_alerts_generated / total_processed:.2%}")
+            alert_rate = (total_alerts_generated / total_processed) * 100
+            processing_rate = total_processed / execution_time.total_seconds()
+            
+            app_logger.info(f"✅ ANPR alert processing completed!")
+            app_logger.info(f"📊 Production Metrics:")
+            app_logger.info(f"   • Detections processed: {total_processed}")
+            app_logger.info(f"   • Alerts generated: {total_alerts_generated}")
+            app_logger.info(f"   • Alert rate: {alert_rate:.1f}%")
+            app_logger.info(f"   • Processing rate: {processing_rate:.1f} detections/sec")
+            app_logger.info(f"   • Execution time: {execution_time.total_seconds():.2f}s")
+            
+            # Performance warnings for Arabic TMS optimization
+            if processing_rate < 10:
+                app_logger.warning(f"⚠️ Low processing rate detected: {processing_rate:.1f} det/sec")
+            if alert_rate > 50:
+                app_logger.warning(f"⚠️ High alert rate detected: {alert_rate:.1f}% - review rules")
+        else:
+            app_logger.debug("No new ANPR detections to process for alerts")
         
     except Exception as e:
         app_logger.error(f"❌ Error in ANPR alert processing: {str(e)}")

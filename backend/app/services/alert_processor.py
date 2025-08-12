@@ -21,8 +21,9 @@ from app.models.models import (
     ANPRAlertCreate
 )
 from app.core.db import engine
+from app.core.logger import app_logger, alert_perf_logger
 
-logger = logging.getLogger(__name__)
+# Remove redundant module-level logger - using optimized app_logger instead
 
 
 class AlertProcessor:
@@ -34,14 +35,20 @@ class AlertProcessor:
     - Evaluating alert rules against detected vehicles
     - Generating alerts based on rule criteria
     - Critical plate number matching with concatenated format
+    - Optimized production logging with batch processing
     """
 
     def __init__(self):
-        self.logger = logging.getLogger(__name__)
+        # Use optimized app_logger instead of creating new logger instance
+        # Batch logging counters for production efficiency
+        self._detection_count = 0
+        self._alert_count = 0
+        self._last_batch_log = datetime.now()
+        self._high_priority_alerts = 0
 
     async def process_anpr_detection(self, anpr_data: ANPRData) -> List[ANPRAlert]:
         """
-        Main processing method for ANPR detections.
+        Main processing method for ANPR detections with optimized production logging.
         
         Args:
             anpr_data: The ANPR detection data to process
@@ -50,15 +57,18 @@ class AlertProcessor:
             List of generated alerts (if any)
         """
         try:
+            # Increment counters for batch logging
+            self._detection_count += 1
+            
             with Session(engine) as session:
                 # Step 1: Find matching vehicle by plate number
                 vehicle = await self.match_vehicle_by_plate(session, anpr_data.plate_number)
                 
                 if not vehicle:
-                    self.logger.debug(f"No vehicle found for plate: {anpr_data.plate_number}")
+                    # Only log missing vehicles occasionally to avoid log spam
+                    if self._detection_count % 100 == 0:  # Every 100th detection
+                        app_logger.debug(f"🔍 No vehicle found for plate: {anpr_data.plate_number}")
                     return []
-                
-                self.logger.info(f"Found vehicle {vehicle.id} for plate: {anpr_data.plate_number}")
                 
                 # Step 2: Get all active alert rules
                 active_rules = await self.get_active_alert_rules(session)
@@ -69,12 +79,80 @@ class AlertProcessor:
                     alerts = await self.evaluate_alert_rule(session, rule, vehicle, anpr_data)
                     generated_alerts.extend(alerts)
                 
-                self.logger.info(f"Generated {len(generated_alerts)} alerts for detection {anpr_data.id}")
+                # Update alert counters
+                self._alert_count += len(generated_alerts)
+                
+                # Check for high-priority alerts
+                high_priority_count = sum(1 for alert in generated_alerts 
+                                        if self._is_high_priority_alert(alert))
+                self._high_priority_alerts += high_priority_count
+                
+                # Batch logging every 50 detections or 5 minutes
+                now = datetime.now()
+                if (self._detection_count % 50 == 0 or 
+                    (now - self._last_batch_log).total_seconds() > 300):
+                    
+                    app_logger.info(
+                        f"📊 ANPR Processing Status: {self._detection_count} detections, "
+                        f"{self._alert_count} alerts generated, "
+                        f"{self._high_priority_alerts} high-priority (last batch)"
+                    )
+                    self._last_batch_log = now
+                    # Reset counters for next batch
+                    if self._detection_count >= 50:
+                        self._detection_count = 0
+                        self._alert_count = 0
+                        self._high_priority_alerts = 0
+                
+                # Only log individual alerts for high-priority cases
+                if generated_alerts:
+                    if high_priority_count > 0:
+                        app_logger.warning(
+                            f"🚨 HIGH PRIORITY: Generated {len(generated_alerts)} alerts "
+                            f"({high_priority_count} high-priority) for vehicle {vehicle.id} "
+                            f"plate {anpr_data.plate_number} on camera {anpr_data.cam_number}"
+                        )
+                    else:
+                        # Normal priority - only debug level
+                        app_logger.debug(
+                            f"Generated {len(generated_alerts)} alerts for detection {anpr_data.id}"
+                        )
+                
                 return generated_alerts
                 
         except Exception as e:
-            self.logger.error(f"Error processing ANPR detection {anpr_data.id}: {str(e)}")
+            # Always log errors at ERROR level
+            app_logger.error(
+                f"❌ ANPR alert processing failed for detection {anpr_data.id}: {str(e)}", 
+                exc_info=True
+            )
             raise
+    
+    def _is_high_priority_alert(self, alert: ANPRAlert) -> bool:
+        """
+        Check if an alert is high priority based on vehicle criteria.
+        
+        Args:
+            alert: The ANPR alert to check
+            
+        Returns:
+            True if alert is high priority, False otherwise
+        """
+        try:
+            # Define high-priority criteria for Arabic TMS
+            high_priority_types = [
+                "stolen_vehicle", 
+                "wanted_person", 
+                "security_alert", 
+                "diplomatic_vehicle",
+                "emergency_vehicle"
+            ]
+            
+            return (alert.alert_type and 
+                    any(priority_type in str(alert.alert_type).lower() 
+                        for priority_type in high_priority_types))
+        except Exception:
+            return False
 
     async def match_vehicle_by_plate(self, session: Session, plate_number: str) -> Optional[Vehicles]:
         """
@@ -109,7 +187,7 @@ class AlertProcessor:
             result = session.exec(statement).first()
             
             if result:
-                self.logger.debug(f"Found vehicle with exact match for plate: {clean_plate}")
+                app_logger.debug(f"Found vehicle with exact match for plate: {clean_plate}")
                 return result
             
             # Fallback: Case-insensitive match for OCR errors
@@ -120,17 +198,17 @@ class AlertProcessor:
             result = session.exec(statement_lower).first()
             
             if result:
-                self.logger.debug(f"Found vehicle with case-insensitive match for plate: {clean_plate}")
+                app_logger.debug(f"Found vehicle with case-insensitive match for plate: {clean_plate}")
                 return result
             
             # Additional fallback: Try fuzzy matching for OCR errors
             # This could be implemented later for handling OCR recognition errors
             
-            self.logger.debug(f"No vehicle found for plate: {clean_plate}")
+            app_logger.debug(f"No vehicle found for plate: {clean_plate}")
             return None
             
         except Exception as e:
-            self.logger.error(f"Error matching vehicle by plate {plate_number}: {str(e)}")
+            app_logger.error(f"Error matching vehicle by plate {plate_number}: {str(e)}")
             return None
 
     async def get_active_alert_rules(self, session: Session) -> List[AlertRule]:
@@ -147,7 +225,7 @@ class AlertProcessor:
             statement = select(AlertRule).where(AlertRule.is_active == True)
             return list(session.exec(statement).all())
         except Exception as e:
-            self.logger.error(f"Error fetching active alert rules: {str(e)}")
+            app_logger.error(f"Error fetching active alert rules: {str(e)}")
             return []
 
     async def evaluate_alert_rule(
@@ -180,7 +258,7 @@ class AlertProcessor:
             if rule.check_veh_need and vehicle.veh_need:
                 should_alert = True
                 alert_reasons.append("veh_need")
-                self.logger.debug(f"Vehicle {vehicle.id} matches veh_need criteria")
+                app_logger.debug(f"Vehicle {vehicle.id} matches veh_need criteria")
             
             # Check vehicle class if specified in rule
             if rule.vehicle_classes and vehicle.veh_class:
@@ -190,7 +268,7 @@ class AlertProcessor:
                     if target_class.lower() in vehicle_class_lower:
                         should_alert = True
                         alert_reasons.append("veh_class")
-                        self.logger.debug(f"Vehicle {vehicle.id} matches class criteria: {target_class}")
+                        app_logger.debug(f"Vehicle {vehicle.id} matches class criteria: {target_class}")
                         break
             
             # Generate alert if criteria are met
@@ -202,7 +280,7 @@ class AlertProcessor:
             return alerts_to_generate
             
         except Exception as e:
-            self.logger.error(f"Error evaluating alert rule {rule.id}: {str(e)}")
+            app_logger.error(f"Error evaluating alert rule {rule.id}: {str(e)}")
             return []
 
     async def generate_alert(
@@ -268,7 +346,10 @@ class AlertProcessor:
             session.commit()
             session.refresh(db_alert)
             
-            self.logger.info(f"Generated alert {db_alert.id} for vehicle {vehicle.id} on camera {anpr_data.cam_number}")
+            # Log to performance tracker
+            alert_perf_logger.info(f"Alert generated - Rule: {rule.rule_name} - Vehicle: {vehicle.id} - Camera: {anpr_data.cam_number}")
+            
+            app_logger.info(f"Generated alert {db_alert.id} for vehicle {vehicle.id} on camera {anpr_data.cam_number}")
             
             # Send notifications (implement later)
             # await self.send_notifications(db_alert)
@@ -276,7 +357,7 @@ class AlertProcessor:
             return db_alert
             
         except Exception as e:
-            self.logger.error(f"Error generating alert: {str(e)}")
+            app_logger.error(f"Error generating alert: {str(e)}")
             session.rollback()
             return None
 
@@ -319,7 +400,7 @@ class AlertProcessor:
             return message
             
         except Exception as e:
-            self.logger.error(f"Error generating alert message: {str(e)}")
+            app_logger.error(f"Error generating alert message: {str(e)}")
             # Fallback message
             return f"Vehicle {anpr_data.plate_number} detected on camera {anpr_data.cam_number} - Alert rule: {rule.rule_name}"
 
@@ -337,7 +418,7 @@ class AlertProcessor:
         # - Email notifications
         # - SMS notifications
         # - Push notifications
-        self.logger.info(f"Notifications sent for alert {alert.id}")
+        app_logger.info(f"Notifications sent for alert {alert.id}")
 
 
 # Global instance
