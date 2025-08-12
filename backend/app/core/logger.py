@@ -7,9 +7,23 @@ from typing import Optional, List, Dict, Any
 
 from app.core.config import settings
 
-# Create logs directory if it doesn't exist
-logs_dir = Path("/app/logs")  # Docker container path
-logs_dir.mkdir(exist_ok=True)
+# Determine logs directory based on environment
+def get_logs_directory() -> Path:
+    """Determine the appropriate logs directory for current environment."""
+    
+    # Check if we're in Docker container
+    if os.path.exists("/app"):
+        logs_dir = Path("/app/logs")
+    else:
+        # Development environment - use local logs directory
+        logs_dir = Path("logs")
+    
+    # Create directory if it doesn't exist
+    logs_dir.mkdir(exist_ok=True, parents=True)
+    return logs_dir
+
+# Get the logs directory for current environment
+LOGS_DIR = get_logs_directory()
 
 # Configure logging format for production
 log_format = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -39,6 +53,7 @@ def setup_production_logging() -> logging.Logger:
     - Structured log levels for different system components
     - Log rotation to prevent disk space issues
     - Performance optimization for Arabic-first TMS operations
+    - Adaptive paths for development and production environments
     
     Returns:
         Configured application logger
@@ -56,8 +71,9 @@ def setup_production_logging() -> logging.Logger:
     console_handler.setLevel(logging.INFO)
     
     # File handler for persistent logs with rotation (50MB per file, 10 backups)
+    log_file_path = LOGS_DIR / "anpr_production.log"
     file_handler = RotatingFileHandler(
-        "/app/logs/anpr_production.log",
+        str(log_file_path),
         maxBytes=50 * 1024 * 1024,  # 50MB per file
         backupCount=10,  # Keep 10 backup files (500MB total)
         encoding="utf-8"
@@ -82,7 +98,10 @@ def setup_production_logging() -> logging.Logger:
     # Suppress overly verbose third-party logs
     suppress_third_party_logs()
     
-    logger.info("🚀 Production logging configured for Arabic TMS ANPR system")
+    environment = "PRODUCTION" if str(LOGS_DIR).startswith("/app") else "DEVELOPMENT"
+    logger.info(f"🚀 {environment} logging configured for Arabic TMS ANPR system")
+    logger.info(f"📁 Logs directory: {LOGS_DIR}")
+    
     return logger
 
 
@@ -145,9 +164,10 @@ def get_performance_logger(component_name: str) -> logging.Logger:
     perf_logger.setLevel(logging.INFO)
     
     if not perf_logger.handlers:
-        # Dedicated performance log file
+        # Dedicated performance log file with adaptive path
+        perf_log_path = LOGS_DIR / f"performance_{component_name}.log"
         perf_handler = RotatingFileHandler(
-            f"/app/logs/performance_{component_name}.log",
+            str(perf_log_path),
             maxBytes=20 * 1024 * 1024,  # 20MB per file
             backupCount=5,
             encoding="utf-8"
@@ -205,7 +225,7 @@ def get_logger(
     
     # File handler
     if file_path is None:
-        file_path = f"/app/logs/{name}.log"
+        file_path = str(LOGS_DIR / f"{name}.log")
     
     # Ensure parent directory exists
     os.makedirs(os.path.dirname(file_path), exist_ok=True)
