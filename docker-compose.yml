@@ -116,6 +116,7 @@ services:
       #   condition: service_healthy
     volumes:
     - /etc/localtime:/etc/localtime:ro
+    - /home/admins/logs:/app/logs/:ro
     env_file:
       - .env
     environment:
