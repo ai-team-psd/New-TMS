@@ -23,7 +23,7 @@ memory-profiler==0.61.0   # Memory usage profiling
 
 # HTTP testing
 httpx==0.25.2              # Async HTTP client (already in main requirements)
-respx==0.20.2              # HTTP request/response mocking
+respx==0.22.0              # HTTP request/response mocking
 
 # Database testing
 pytest-postgresql==5.0.0  # PostgreSQL testing utilities
