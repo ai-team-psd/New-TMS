@@ -36,7 +36,7 @@ sqlalchemy-utils==0.41.1  # Database testing helpers
 coverage[toml]==7.3.2      # Coverage measurement with TOML support
 
 # Additional testing utilities
-pytest-timeout==2.2.0     # Test timeout handling
+pytest-timeout==2.4.0     # Test timeout handling
 pytest-clarity==1.0.1     # Better assertion output
 pytest-sugar==0.9.7       # Better test output formatting
 pytest-picked==0.4.6      # Run tests based on git changes
